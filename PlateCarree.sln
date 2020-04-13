@@ -9,6 +9,11 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wavefront Formats", "Wavefr
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MeshRenderer", "MeshRenderer\MeshRenderer.vcxproj", "{4B9A793E-3F90-46F3-B3BB-390457F4D153}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{65582B13-D0C6-4F38-AC8A-1BB369899B6C}"
+	ProjectSection(SolutionItems) = preProject
+		README.md = README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM = Debug|ARM
@@ -83,20 +88,5 @@ Global
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {DEE24604-5687-4970-BE27-FC46375BCFA9}
-	EndGlobalSection
-	GlobalSection(TeamFoundationVersionControl) = preSolution
-		SccNumberOfProjects = 4
-		SccEnterpriseProvider = {4CA58AB2-18FA-4F8D-95D4-32DDF27D184C}
-		SccTeamFoundationServer = https://terminus.visualstudio.com/
-		SccLocalPath0 = .
-		SccProjectUniqueName1 = PlateCarree\\PlateCarree.csproj
-		SccProjectName1 = PlateCarree
-		SccLocalPath1 = PlateCarree
-		SccProjectUniqueName2 = Wavefront\u0020Formats\\Wavefront\u0020Formats.csproj
-		SccProjectName2 = Wavefront\u0020Formats
-		SccLocalPath2 = Wavefront\u0020Formats
-		SccProjectUniqueName3 = MeshRenderer\\MeshRenderer.vcxproj
-		SccProjectName3 = MeshRenderer
-		SccLocalPath3 = MeshRenderer
 	EndGlobalSection
 EndGlobal
