@@ -1,0 +1,194 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using Windows.Data.Xml.Dom;
+using Windows.Foundation;
+using Windows.Graphics.Imaging;
+using Windows.Storage;
+using Windows.Storage.Pickers;
+using Windows.Storage.Streams;
+using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Media.Imaging;
+
+using PlateCarree.Model;
+using PlateCarree.Model.Projection;
+using PlateCarree.Model.World;
+using Geometry = PlateCarree.Model.World.Geometry;
+
+namespace PlateCarree.ViewModel
+{
+    public class WorldTab : Tab
+    {
+        private static int newCount = 0;
+
+        private WorldTab()
+        {
+            CalculateResolution = new RelayCommand(() =>
+            {
+                //if(IsAutoResolution)
+                //    Resolution = (int)MathF.Floor((MathF.Log(topographyData.GetLength(0)) + MathF.Log(MathF.Cos(MathF.Asin(-1f / 3)) / 3)) / MathF.Log(2));
+            }, () => IsTopographyLoaded); // TODO: does not get called when topo image changes. Also, should be the minimum of topo, bath and veg.
+            GenerateWorld = new RelayCommand<View.MeshRenderer>(async (renderer) =>
+            {
+                World world;
+                if (Geometry == Geometry.Projection)
+                    world = new ProjectionWorld(1024, 1024); // TODO: Add Resolution property to Picker and load from that.
+                else
+                    world = new PlatonicSolidWorld(Resolution, Geometry);
+                //if (Geometry == Model.Geometry.Projection)
+                //    world = Model.World.FromMaps(Model.Geometry.Projection, topographyData, bathymetryData, vegetationData, Model.Geoids.WGS84);
+                //else
+                //{
+                //    world = new Model.PlatonicSolidWorld(Resolution, Geometry);
+                //    world.ApplyMaps(topographyData, bathymetryData, vegetationData, Model.Geoids.WGS84);
+                //}
+                world = new PlatonicSolidWorld(Resolution, Geometry);
+                await world.ApplyMaps(Geoids.WGS84,
+                    (lon, lat) => TopographyPicker.GetElevation(lon, lat, 8.848f),
+                    (lon, lat) => BathymetryPicker.GetElevation(lon, lat, -8f),
+                    (lon, lat, offset) => VegetationPicker.GetElevation(lon, lat, 1f, offset)
+                    );
+
+                renderer.Mesh = View.Mesh.FromColors(world.GetVertexBuffer().ToArray(), world.GetColorBuffer().ToArray(), world.GetIndexBuffer().ToArray());
+                renderer.Camera.MinRadius = 6400;
+                renderer.Camera.Radius = 15000;
+            });
+        }
+
+        public WorldTab(Geometry geometry) : this()
+        {
+            SaveFile = null;
+            Title = "World" + ++newCount;
+            Geometry = geometry;
+        }
+
+        public WorldTab(StorageFile file) : this()
+        {
+            SaveFile = file;
+            Title = "loading...";
+            Geometry = Geometry.Unknown;
+        }
+
+        public StorageFile SaveFile { get; set; }
+        public string Name { get; set; } // TODO: either set by loadfromsave or set to title
+        public Geometry Geometry { get; set; } // TODO: update this along with title from loadfromsave
+        public bool IsPlatonicGeometry => Geometry != Geometry.Unknown && Geometry != Geometry.Projection;
+        public List<Geometry> PlatonicGeometries => Enum.GetValues(typeof(Geometry)).Cast<Geometry>().Skip(2).ToList();
+
+        public async Task LoadFromSaveFile() // TODO: should be static.
+        {
+            if (SaveFile == null)
+                throw new ArgumentNullException("SaveFile", "A save file must be set before it can be loaded from.");
+
+            IRandomAccessStream stream = await SaveFile.OpenAsync(FileAccessMode.Read);
+
+            XmlDocument document = await XmlDocument.LoadFromFileAsync(SaveFile);
+
+
+        }
+
+        public async Task StoreToSaveFile()
+        {
+            if (SaveFile == null)
+                throw new ArgumentNullException("SaveFile", "A save file must be set before it can be stored to.");
+
+            IRandomAccessStream stream = await SaveFile.OpenAsync(FileAccessMode.ReadWrite);
+        }
+
+        public async Task ExportToObjFile(StorageFile file)
+        {
+            if (file == null)
+                throw new ArgumentNullException("file", "An output file must be set before it can be exported to.");
+
+            IRandomAccessStream stream = await file.OpenAsync(FileAccessMode.ReadWrite);
+        }
+
+        private ProjectionPicker topographyPicker = new ProjectionPicker();
+        public ProjectionPicker TopographyPicker
+        {
+            get => topographyPicker;
+            set
+            {
+                if(value != topographyPicker)
+                {
+                    topographyPicker = value;
+                    OnPropertyChanged(nameof(TopographyPicker));
+                }
+            }
+        }
+
+        private ProjectionPicker bathymetryPicker = new ProjectionPicker();
+        public ProjectionPicker BathymetryPicker
+        {
+            get => bathymetryPicker;
+            set
+            {
+                if (value != bathymetryPicker)
+                {
+                    bathymetryPicker = value;
+                    OnPropertyChanged(nameof(BathymetryPicker));
+                }
+            }
+        }
+
+        private ProjectionPicker vegetationPicker = new ProjectionPicker();
+        public ProjectionPicker VegetationPicker
+        {
+            get => vegetationPicker;
+            set
+            {
+                if (value != vegetationPicker)
+                {
+                    vegetationPicker = value;
+                    OnPropertyChanged(nameof(VegetationPicker));
+                }
+            }
+        }
+
+
+        public bool IsTopographyLoaded => TopographyPicker.IsComplete;
+        public bool IsBathymetryLoaded => BathymetryPicker.IsComplete;
+        public bool IsVegetationLoaded => VegetationPicker.IsComplete;
+
+        private int resolution = 10;
+        public int Resolution
+        {
+            get => resolution;
+            set
+            {
+                resolution = value;
+                OnPropertyChanged(nameof(Resolution));
+            }
+        }
+        private bool isAutoResolution = false;
+        public bool IsAutoResolution
+        {
+            get => isAutoResolution;
+            set
+            {
+                isAutoResolution = value;
+                OnPropertyChanged(nameof(IsAutoResolution));
+                OnPropertyChanged(nameof(IsManualResolution));
+            }
+        }
+        public bool IsManualResolution => !IsAutoResolution;
+        public RelayCommand CalculateResolution { get; private set; }
+
+        private bool isSplitMap = false;
+        public bool IsSplitMap
+        {
+            get => isSplitMap;
+            set
+            {
+                isSplitMap = value;
+                OnPropertyChanged(nameof(IsSplitMap));
+                OnPropertyChanged(nameof(IsSingleMap));
+            }
+        }
+        public bool IsSingleMap => !IsSplitMap;
+
+        public RelayCommand<View.MeshRenderer> GenerateWorld { get; private set; }
+    }
+}

@@ -1,0 +1,21 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" 
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:PlateCarree">
+    <SolidColorBrush Color="#002b36" x:Key="PrimaryBackgroundBrush"/>
+    <SolidColorBrush Color="#073642" x:Key="SecondaryBackgroundBrush"/>
+    <!-- AKA Comments -->
+    <SolidColorBrush Color="#586e75" x:Key="SecondaryContentBrush"/>
+    <!-- AKA Body / Code -->
+    <SolidColorBrush Color="#839496" x:Key="PrimaryContentBrush"/>
+    <!-- ie HighlightContent? -->
+    <SolidColorBrush Color="#93a1a1" x:Key="EmphesizedContentBrush"/>
+    <SolidColorBrush Color="#b58900" x:Key="AccentYellowBrush"/>
+    <SolidColorBrush Color="#cb4b16" x:Key="AccentOrangeBrush"/>
+    <SolidColorBrush Color="#dc322f" x:Key="AccentRedBrush"/>
+    <SolidColorBrush Color="#d33682" x:Key="AccentMagentaBrush"/>
+    <SolidColorBrush Color="#6c71c4" x:Key="AccentVioletBrush"/>
+    <SolidColorBrush Color="#268bd2" x:Key="AccentBlueBrush"/>
+    <SolidColorBrush Color="#2aa198" x:Key="AccentCyanBrush"/>
+    <SolidColorBrush Color="#859900" x:Key="AccentGreenBrush"/>
+</ResourceDictionary>
