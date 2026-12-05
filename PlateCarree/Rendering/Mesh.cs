@@ -44,8 +44,10 @@ namespace PlateCarree.Rendering
         /// </summary>
         public static Mesh FromCoordinates(float[] vertices, float[] coordinates, int[] indices, byte[] texturePixels, int textureWidth, int textureHeight)
         {
-            if (coordinates.Length / 2 != vertices.Length / 3)
+            if (vertices.Length % 3 != 0 || coordinates.Length % 2 != 0 || coordinates.Length / 2 != vertices.Length / 3)
                 throw new ArgumentException("There must be one coordinate pair per vertex.", nameof(coordinates));
+            if (textureWidth < 1 || textureHeight < 1 || texturePixels.Length != (long)textureWidth * textureHeight * 4)
+                throw new ArgumentException("Expected textureWidth × textureHeight BGRA pixels.", nameof(texturePixels));
 
             Mesh mesh = new Mesh()
             {
@@ -54,14 +56,14 @@ namespace PlateCarree.Rendering
                 IndexCount = indices.Length
             };
 
-            float[] vertexData = new float[vertices.Length + coordinates.Length];
-            for (int i = 0, v = 0, c = 0; i < vertexData.Length; i += 5, v += 3, c += 2)
+            mesh.VertexData = new float[vertices.Length + coordinates.Length];
+            for (int i = 0, v = 0, c = 0; i < mesh.VertexData.Length; i += 5, v += 3, c += 2)
             {
-                vertexData[i + 0] = vertices[v + 0];
-                vertexData[i + 1] = vertices[v + 1];
-                vertexData[i + 2] = vertices[v + 2];
-                vertexData[i + 3] = coordinates[c + 0];
-                vertexData[i + 4] = coordinates[c + 1];
+                mesh.VertexData[i + 0] = vertices[v + 0];
+                mesh.VertexData[i + 1] = vertices[v + 1];
+                mesh.VertexData[i + 2] = vertices[v + 2];
+                mesh.VertexData[i + 3] = coordinates[c + 0];
+                mesh.VertexData[i + 4] = coordinates[c + 1];
             }
 
             mesh.IndexData = (int[])indices.Clone();

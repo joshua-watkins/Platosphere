@@ -29,7 +29,7 @@ namespace PlateCarree.Rendering
         }
 
         private const int ColoredVertexStride = sizeof(float) * 6;
-        private const int TexturedVertexStride = sizeof(float) * 6;
+        private const int TexturedVertexStride = sizeof(float) * 5; // Position (3) + texture coordinates (2).
         private const Format BackBufferFormat = Format.B8G8R8A8_UNorm;
         private const uint BackBufferCount = 2;
 
@@ -220,21 +220,16 @@ namespace PlateCarree.Rendering
                 InputElementDescription[] vertexDesc =
                 {
                     new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0),
-                    new InputElementDescription("COORDINATES", 0, Format.R32G32_Float, 8, 0),
+                    // Must match the shader's semantic (TEXCOORD0) and follow the 12-byte position.
+                    new InputElementDescription("TEXCOORD", 0, Format.R32G32_Float, 12, 0),
                 };
-                try
-                {
-                    coordInputLayout = device.CreateInputLayout(vertexDesc, vsByteCode.Span);
-                }
-                catch (SharpGen.Runtime.SharpGenException)
-                {
-                    // The C++ renderer ignored this failure; the textured path is not used yet.
-                    coordInputLayout = null;
-                }
+                coordInputLayout = device.CreateInputLayout(vertexDesc, vsByteCode.Span);
 
+                // Wrap horizontally (longitude continues across the date line); clamp vertically, or the
+                // filter would blend the north pole's row into the south pole's.
                 samplerState = device.CreateSamplerState(new SamplerDescription(
-                    Filter.MinMagMipLinear, TextureAddressMode.Wrap, TextureAddressMode.Wrap, TextureAddressMode.Wrap,
-                    0.0f, 16, ComparisonFunction.Always, new Color4(0, 0, 0, 0), 0.0f, float.MaxValue));
+                    Filter.MinMagMipLinear, TextureAddressMode.Wrap, TextureAddressMode.Clamp, TextureAddressMode.Clamp,
+                    0.0f, 1, ComparisonFunction.Never, new Color4(0, 0, 0, 0), 0.0f, float.MaxValue));
             }
         }
 
@@ -332,6 +327,7 @@ namespace PlateCarree.Rendering
                 {
                     vertexBuffer = device.CreateBuffer(Mesh.VertexData, BindFlags.VertexBuffer);
                     indexBuffer = device.CreateBuffer(Mesh.IndexData, BindFlags.IndexBuffer);
+                    indexCount = (uint)Mesh.IndexCount;
 
                     using (ID3D11Texture2D texture = device.CreateTexture2D(Mesh.TexturePixels, Format.B8G8R8A8_UNorm,
                         (uint)Mesh.TextureWidth, (uint)Mesh.TextureHeight, 1, 1, BindFlags.ShaderResource,

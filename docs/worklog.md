@@ -662,6 +662,43 @@ tab's accessible name, so screen readers announced every tab as
 shows the first world unchanged, and the second tab renders while selected.
 UI Automation now reports the tabs as "Test world" and "World2".
 
+## 14. Textured render path (item 10)
+
+These four bugs were carried over from the C++ renderer on purpose (see
+section 1). Each one alone stopped the textured path from drawing anything:
+
+- **Vertex data never assigned:** `FromCoordinates` built `vertexData` and
+  then dropped it, so the vertex buffer was created from null.
+- **Wrong stride:** 6 floats for a 5-float vertex (position plus UV).
+- **Wrong input element:** the semantic was `COORDINATES` (the shader
+  declares `TEXCOORD0`) at offset 8 (it follows the 12-byte position).
+  Creating the input layout failed, and the C++ code ignored the failure. The
+  try/catch I'd ported to mirror that is gone, so a mismatch now fails loudly
+  at start-up.
+- **Index count never set** for textured meshes, so it would have drawn
+  0 indices.
+
+**Also fixed:**
+
+- The sampler wrapped vertically. For a world map, the bottom row (south
+  pole) would bleed into the top row (north pole). It now wraps horizontally
+  (across the date line) and clamps vertically. Anisotropy was set to 16,
+  which only applies to anisotropic filtering, so it's now 1.
+- `FromCoordinates` now checks that the texture size matches its pixel
+  buffer, and that the arrays are whole vertices.
+
+**Verified:** nothing in the app builds textured meshes yet, so I tested with
+a temporary change to Generate, then reverted it. The change gave each vertex
+UVs from its longitude and latitude, and used the vegetation image as the
+texture. The globe rendered with pixel-sharp continent edges, rather than the
+per-vertex colour blur, in the right places and orientation.
+
+**For later:** a real textured mode needs the UV seam at the date line
+handled. Triangles that cross it interpolate u from about 1 back to 0 and
+smear the whole map across one thin strip. The usual fix is to duplicate the
+vertices on the seam with u = 1. It would give full map resolution
+independent of mesh resolution, so it's probably worth doing.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start
