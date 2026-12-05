@@ -4,6 +4,42 @@ This log records the decisions made while working through the issue list
 without supervision, so they can be reviewed afterwards. Each section maps to
 one or more commits. Item numbers refer to the 27-item list from the review.
 
+## At a glance
+
+All 21 items that weren't skipped are done, each in its own commit. 122 unit
+tests pass, and the main flows were checked in the running app (see each
+section's **Verified** paragraph).
+
+| Section | Items | Commit |
+| --- | --- | --- |
+| 1. Migrate to WinUI 3 | 27, 6, 23 | `9e78a5a` |
+| 2. Unit test project | 24 | `769dda3` |
+| 3. Projections | 13 | `41dec5d` |
+| 4. Other Platonic solids | 1, 20 | `9ad0968` |
+| 5. ProjectionWorld | 9 | `66ca69b` |
+| 6. Serialization | 11 | `f54746e` |
+| 7. OBJ writer | 12 | `aa28eea` |
+| 8. Bilinear map sampling | 5 | `a7071a9` |
+| 9. Wasted work in the model | 8 | `0c39fa6` |
+| 10. Responsiveness and error handling | 2, 3, 4 | `7360df2` |
+| 11. Slider naming and Tilt | 19, 21 | `2798e9c` |
+| 12. Save, Open and Export | 14, 15 | `b1deec3` |
+| 13. Render only the active tab | 7 | `17af3ad` |
+| 14. Textured render path | 10 | `6d2168c` |
+
+**Decisions most worth your review:**
+
+- The renderer was rewritten in C# with Vortice instead of C++/WinRT
+  (section 1).
+- The Resolution slider now applies to projection worlds, and they are no
+  longer one vertex per pixel (section 5).
+- The setup file format is `.xtw` XML with relative map paths. The generated
+  mesh isn't saved (section 12).
+- Exported OBJ files are left +Z-up rather than rotated to +Y-up (section 7).
+- Positive tilt now leans the opposite way to before, which is the
+  mathematically correct direction (section 11).
+- I added a command-line argument for opening a `.xtw` (section 12).
+
 ## Order of work
 
 Items were not done in list order. The WinUI 3 migration (item 27) was done
@@ -27,6 +63,7 @@ order. Each has its own commit.
 ## 1. Migrate to WinUI 3 (item 27; also items 6 and 23)
 
 **Target stack:**
+
 - **.NET 10** (current LTS), Windows App SDK **2.7.0**, Windows SDK 10.0.26100.
 - **Unpackaged and self-contained** (`WindowsPackageType=None`,
   `WindowsAppSDKSelfContained=true`). The app runs straight from `bin\` with
@@ -38,7 +75,7 @@ order. Each has its own commit.
 **Project layout:**
 
 | Project | Was | Now |
-|---|---|---|
+| --- | --- | --- |
 | `PlateCarree` | UWP app (.NET Native) | WinUI 3 app, SDK-style project |
 | `PlateCarree.Core` | — | New `net10.0` library holding `Model/`, moved unchanged from the app. Has no UI dependencies, so it is unit-testable. |
 | `Wavefront Formats` | UWP class library | SDK-style `net10.0` library, code unchanged |
@@ -84,6 +121,7 @@ available (Vortice.WIC 3.8.3 has no build for this framework), and decoding is
 better done asynchronously by the caller anyway.
 
 **Other changes forced by the platform:**
+
 - **No `Window.Current` in WinUI 3.** `App` exposes `MainWindow`, `RootFrame`
   and `MainWindowHandle`. `MainWindow` is a new window that hosts the frame.
   Pages still provide their own title bar element.
@@ -144,6 +182,7 @@ in the x formula and never normalized, so it returned values in roughly ±1.41.
 Every `ImageToCoord` rejects anything outside [-1, 1].
 
 **Implemented:**
+
 - **Sinusoidal:** inverse.
 - **Hammer:** inverse.
 - **Mollweide:** forward and inverse. The forward direction solves
@@ -152,6 +191,7 @@ Every `ImageToCoord` rejects anything outside [-1, 1].
   the full latitude range).
 
 **API additions:**
+
 - `Contains(x, y)` reports whether an image point is on the map.
 - `ImageToCoord` throws `ArgumentOutOfRangeException` for points inside the
   square but outside a curved map's outline, matching the existing
@@ -163,6 +203,7 @@ Every `ImageToCoord` rejects anything outside [-1, 1].
 poles. `2z² − 1` rounds to −ε there, and `atan2(0, −ε)` is π. Fixed.
 
 **Tests:**
+
 - Origin and edge points map correctly.
 - Forward then inverse round-trips over a grid, for all four projections.
 - Out-of-range input (including NaN) throws.
@@ -703,3 +744,21 @@ independent of mesh resolution, so it's probably worth doing.
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start
 page / New tab duplication), 25 (README) and 26 (signing certificate).
+
+## Noticed but not fixed
+
+These came up during the work but weren't on the list:
+
+- **No Close Tab command.** Tabs, and their GPU resources, live until the app
+  exits (section 13).
+- **Auto resolution is still a stub.** `CalculateResolution` does nothing
+  (item 17, skipped).
+- **The image picker's file-name text overlays the map preview.** This is a
+  layout issue in `ProjectionPicker`'s template.
+- **Curved projections blend background pixels** within half a pixel of the
+  map outline (section 8). Nothing produces such maps yet.
+- **The textured path needs seam vertices** at the date line before it can be
+  used (section 14).
+- **`.stw` export** is a two-line change if you want it enabled (section 12).
+- **The file dialogs weren't tested by automation**, so Open, Save As and
+  Export through the dialogs deserve a manual click-through.
