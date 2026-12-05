@@ -634,6 +634,34 @@ characters in the name), relative paths surviving a folder move, invariant
 culture, defaults for missing elements, and rejection of 11 kinds of invalid
 file.
 
+## 13. Render only the active tab (item 7)
+
+Every world view subscribed to `CompositionTarget.Rendering` in its
+constructor and never unsubscribed. Every tab ever opened therefore redrew its
+scene every frame (about 60 times a second), visible or not. The static event
+also kept each view, and its GPU device and buffers, alive for the life of the
+process.
+
+- `Tab` has a new `IsActive` property, kept up to date by `Main.ActiveTab`.
+- A world view subscribes to `Rendering` only while it is **loaded and its
+  tab is active**, and unsubscribes otherwise. Hidden tabs cost nothing, and
+  unloaded views can be garbage-collected.
+- The background colour is read from resources once, not looked up in the
+  resource dictionary every frame.
+
+I kept each tab's renderer (device, mesh and swap chain) alive while it's
+hidden, so switching back is instant and the generated mesh isn't lost. The
+cost is GPU memory per open tab. There is no Close Tab command yet, so tabs
+can't be released individually anyway.
+
+**Accessibility fix found while testing:** the Pivot used `ToString()` as each
+tab's accessible name, so screen readers announced every tab as
+"PlateCarree.ViewModel.WorldTab". `Tab.ToString()` now returns the title.
+
+**Verified:** with two world tabs open (one generated), switching away and back
+shows the first world unchanged, and the second tab renders while selected.
+UI Automation now reports the tabs as "Test world" and "World2".
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start

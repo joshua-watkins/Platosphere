@@ -14,7 +14,30 @@ namespace PlateCarree.View
         {
             InitializeComponent();
             Renderer.AttachTo(RenderPanel);
-            CompositionTarget.Rendering += UpdateRendererFrame;
+            background = ((SolidColorBrush)Application.Current.Resources["PrimaryBackgroundBrush"]).Color;
+
+            Loaded += (sender, e) => { isLoaded = true; UpdateRenderLoop(); };
+            Unloaded += (sender, e) => { isLoaded = false; UpdateRenderLoop(); };
+        }
+
+        private readonly Windows.UI.Color background;
+        private bool isLoaded, isRendering;
+
+        /// <summary>
+        /// Draws every frame only while this view is on screen and its tab is selected. Hidden tabs cost nothing,
+        /// and an unloaded view drops its subscription, so CompositionTarget no longer keeps it alive.
+        /// </summary>
+        private void UpdateRenderLoop()
+        {
+            bool shouldRender = isLoaded && VM?.IsActive == true;
+            if (shouldRender == isRendering)
+                return;
+
+            isRendering = shouldRender;
+            if (shouldRender)
+                CompositionTarget.Rendering += UpdateRendererFrame;
+            else
+                CompositionTarget.Rendering -= UpdateRendererFrame;
         }
 
         private ViewModel.WorldTab vm;
@@ -31,6 +54,7 @@ namespace PlateCarree.View
                     vm.PropertyChanged += ApplyViewSettings;
                     ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.Tilt)));
                 }
+                UpdateRenderLoop();
             }
         }
 
@@ -39,6 +63,8 @@ namespace PlateCarree.View
         {
             if (e.PropertyName == nameof(ViewModel.WorldTab.Tilt))
                 Renderer.ModelTransform = Matrix4x4.CreateRotationX(MathF.PI * VM.Tilt / 180f);
+            else if (e.PropertyName == nameof(ViewModel.WorldTab.IsActive))
+                UpdateRenderLoop();
         }
 
         public MeshRenderer Renderer { get; } = new MeshRenderer();
@@ -46,7 +72,7 @@ namespace PlateCarree.View
         private void UpdateRendererFrame(object sender, object e)
         {
             if (Renderer.IsReady)
-                Renderer.UpdateFrame(((SolidColorBrush)Application.Current.Resources["PrimaryBackgroundBrush"]).Color);
+                Renderer.UpdateFrame(background);
         }
 
         private void ResizeRenderer(object sender, SizeChangedEventArgs e)

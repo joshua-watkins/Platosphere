@@ -103,10 +103,16 @@ namespace PlateCarree.ViewModel
             set
             {
                 if (activeTab != null)
+                {
                     activeTab.PropertyChanged -= OnActiveTabChanged;
+                    activeTab.IsActive = false;
+                }
                 activeTab = value;
                 if (activeTab != null)
+                {
                     activeTab.PropertyChanged += OnActiveTabChanged;
+                    activeTab.IsActive = true;
+                }
 
                 OnPropertyChanged(nameof(ActiveTab));
                 SaveTab.OnCanExecuteChanged();
