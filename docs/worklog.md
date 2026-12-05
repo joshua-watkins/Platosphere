@@ -280,6 +280,57 @@ longitude, consistent winding, closed mesh, rejection of degenerate sizes,
 vertex count matching the Platonic solids per level, and `World.Create`
 dispatch.
 
+## 6. Serialization (item 11)
+
+**Bugs in the old `PlatonicSolidWorld` serializer:**
+
+- **Writing:** vertex 0 was written at byte 0, over the vertex count. The
+  vertex offset left out the 4-byte header.
+- **Reading:** it set `List.Capacity` and then assigned `list[i]`. Capacity
+  doesn't add elements, so the first read threw
+  `ArgumentOutOfRangeException`. Loading never worked.
+- **Reading:** it loaded into a new tetrahedron, so the result would have
+  started with that tetrahedron's 4 vertices and 4 faces.
+- Geometry, geoid and vertex colours weren't stored (there was a TODO for the
+  first two).
+- The sync wrappers blocked on `Task.Run(...).Result`. The "async" versions
+  wrote to one array from two tasks, which bought nothing: the work is
+  memory-bound and takes milliseconds.
+
+**Rewritten** as `World.Serialize(Stream)` and `World.Deserialize(Stream)`,
+with `ToSerializedData()` and `FromSerializedData(byte[])` wrappers. It now
+lives on the base class, so projection worlds serialize too. The format uses
+`BinaryWriter`, which is always little-endian, so x64 and ARM64 files are
+interchangeable:
+
+| Field | Type |
+| --- | --- |
+| Magic `PCWD` | 4 bytes |
+| Format version (1) | int |
+| Geometry | int |
+| Geoid A, B, C | 3 × float |
+| Vertex count, then vertices | int, n × 3 floats |
+| Colour count (0 or vertex count), then colours | int, n × 3 floats |
+| Face count, then faces | int, n × 3 ints |
+
+**Loading validates everything:** the magic and version, the geometry value,
+counts against the bytes left (so a corrupt count can't trigger a huge
+allocation), the colour count against the vertex count, and every face index.
+Any failure, including truncation, throws `InvalidDataException`, so callers
+catch one exception type.
+
+`Geometry` and `Geoid` on `World` are now publicly readable (setters are still
+protected or private). Saving and loading needs them, and so do the tests.
+
+**Where it's used:** nothing calls it yet. The Save file (item 14) stores the
+setup, not the generated mesh, as you asked. Keeping a working mesh format
+costs little, and is useful if generated worlds are cached later.
+
+**Tests:** round trips for unmapped worlds of three geometries and for a
+mapped world (with colours and geoid); the header bytes; rejection of other
+data, an unknown version, truncation at five points and a bad face index; and
+reading from the middle of a stream.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start

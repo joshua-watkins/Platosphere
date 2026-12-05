@@ -8,6 +8,11 @@ namespace PlateCarree.Model.World
     /// </summary>
     public class ProjectionWorld : World
     {
+        /// <summary>An empty world, filled in by <see cref="World.Deserialize"/>.</summary>
+        internal ProjectionWorld()
+        {
+        }
+
         /// <param name="numLongitudes">Vertices per ring of latitude (at least 3).</param>
         /// <param name="numLatitudes">Rows of the grid, counting each pole as one row (at least 3).</param>
         public ProjectionWorld(int numLongitudes, int numLatitudes)

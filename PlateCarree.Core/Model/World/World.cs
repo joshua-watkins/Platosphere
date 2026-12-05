@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 
 namespace PlateCarree.Model.World
@@ -21,8 +22,8 @@ namespace PlateCarree.Model.World
             };
         }
 
-        protected Geometry Geometry { get; set; } = Geometry.Unknown;
-        protected Geoid Geoid { get; private set; } = Geoids.UnitSphere;
+        public Geometry Geometry { get; protected set; } = Geometry.Unknown;
+        public Geoid Geoid { get; private set; } = Geoids.UnitSphere;
         protected Dictionary<Vertex, int> VertexMap { get; } = new Dictionary<Vertex, int>();
         protected List<Vertex> VertexList { get; } = new List<Vertex>();
         protected List<Face> Faces { get; } = new List<Face>();
@@ -100,6 +101,125 @@ namespace PlateCarree.Model.World
                 });
             }
             Geoid = geoid;
+        }
+
+        // Binary format: magic, version, geometry, geoid axes, then counted vertex, colour and face arrays.
+        // BinaryWriter is always little-endian, so files are portable between x64 and ARM64.
+        private const uint SerializationMagic = 0x44574350; // "PCWD" read as little-endian ASCII.
+        private const int SerializationVersion = 1;
+
+        /// <summary>Writes the mesh, its colours, geometry and geoid to <paramref name="stream"/>.</summary>
+        public void Serialize(Stream stream)
+        {
+            using BinaryWriter writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
+            writer.Write(SerializationMagic);
+            writer.Write(SerializationVersion);
+            writer.Write((int)Geometry);
+            writer.Write(Geoid.A);
+            writer.Write(Geoid.B);
+            writer.Write(Geoid.C);
+
+            writer.Write(VertexList.Count);
+            foreach (Vertex v in VertexList)
+            {
+                writer.Write(v.X);
+                writer.Write(v.Y);
+                writer.Write(v.Z);
+            }
+            writer.Write(Colors.Count);
+            foreach (Vertex c in Colors)
+            {
+                writer.Write(c.X);
+                writer.Write(c.Y);
+                writer.Write(c.Z);
+            }
+            writer.Write(Faces.Count);
+            foreach (Face f in Faces)
+            {
+                writer.Write(f.A);
+                writer.Write(f.B);
+                writer.Write(f.C);
+            }
+        }
+
+        /// <summary>Reads a world written by <see cref="Serialize"/>.</summary>
+        /// <exception cref="InvalidDataException">The data is not a serialized world, or is corrupt.</exception>
+        public static World Deserialize(Stream stream)
+        {
+            using BinaryReader reader = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
+            try
+            {
+                if (reader.ReadUInt32() != SerializationMagic)
+                    throw new InvalidDataException("Not a serialized world.");
+                int version = reader.ReadInt32();
+                if (version != SerializationVersion)
+                    throw new InvalidDataException($"Unsupported world format version {version}.");
+
+                Geometry geometry = (Geometry)reader.ReadInt32();
+                World world = geometry switch
+                {
+                    Geometry.Projection => new ProjectionWorld(),
+                    Geometry.Tetrahedron or Geometry.Cube or Geometry.Octahedron or Geometry.Dodecahedron or Geometry.Icosahedron
+                        => new PlatonicSolidWorld(),
+                    _ => throw new InvalidDataException($"Unrecognized geometry {(int)geometry}.")
+                };
+                world.Geometry = geometry;
+                world.Geoid = Geoid.FromAxes(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+
+                int vertexCount = ReadCount(reader, 3 * sizeof(float));
+                world.VertexList.Capacity = vertexCount;
+                for (int i = 0; i < vertexCount; i++)
+                {
+                    Vertex v = new Vertex() { X = reader.ReadSingle(), Y = reader.ReadSingle(), Z = reader.ReadSingle() };
+                    world.VertexList.Add(v);
+                    world.VertexMap.TryAdd(v, i);
+                }
+
+                int colorCount = ReadCount(reader, 3 * sizeof(float));
+                if (colorCount != 0 && colorCount != vertexCount)
+                    throw new InvalidDataException("Colour count doesn't match vertex count.");
+                world.Colors.Capacity = colorCount;
+                for (int i = 0; i < colorCount; i++)
+                    world.Colors.Add(new Vertex() { X = reader.ReadSingle(), Y = reader.ReadSingle(), Z = reader.ReadSingle() });
+
+                int faceCount = ReadCount(reader, 3 * sizeof(int));
+                world.Faces.Capacity = faceCount;
+                for (int i = 0; i < faceCount; i++)
+                {
+                    Face f = new Face() { A = reader.ReadInt32(), B = reader.ReadInt32(), C = reader.ReadInt32() };
+                    if ((uint)f.A >= (uint)vertexCount || (uint)f.B >= (uint)vertexCount || (uint)f.C >= (uint)vertexCount)
+                        throw new InvalidDataException($"Face {i} refers to a vertex that doesn't exist.");
+                    world.Faces.Add(f);
+                }
+                return world;
+            }
+            catch (EndOfStreamException e)
+            {
+                throw new InvalidDataException("The world data is truncated.", e);
+            }
+        }
+
+        /// <summary>Reads an element count, rejecting values the rest of the stream can't hold.</summary>
+        private static int ReadCount(BinaryReader reader, int elementSize)
+        {
+            int count = reader.ReadInt32();
+            Stream s = reader.BaseStream;
+            if (count < 0 || (s.CanSeek && (long)count * elementSize > s.Length - s.Position))
+                throw new InvalidDataException("The world data is truncated or corrupt.");
+            return count;
+        }
+
+        public byte[] ToSerializedData()
+        {
+            using MemoryStream stream = new MemoryStream();
+            Serialize(stream);
+            return stream.ToArray();
+        }
+
+        public static World FromSerializedData(byte[] data)
+        {
+            using MemoryStream stream = new MemoryStream(data, writable: false);
+            return Deserialize(stream);
         }
 
         public IEnumerable<float> GetVertexBuffer()
