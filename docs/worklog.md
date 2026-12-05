@@ -498,6 +498,45 @@ are now get-only (nothing replaced them), so the subscription is made once.
 I couldn't click through the file picker to check that it then enables.
 Section 11's command-line open made that possible, and it's verified there.
 
+## 11. Slider naming and Tilt (items 19, 21)
+
+**Item 19: the names didn't just mismatch, the camera was wrong.** The slider
+labelled "Latitude" was bound to `Camera.Azimuth`, and "Longitude" to
+`Camera.Inclination`. In spherical coordinates, azimuth is normally the
+longitude-like angle, so the names were backwards. Looking into it turned up
+real camera bugs:
+
+- `GetViewMatrix` applied the longitude rotation (about Z) *before* the
+  latitude rotation (about the fixed X axis). At longitude ±90° the camera
+  sits on the X axis, so the **Latitude slider did nothing**. At other
+  longitudes it moved the camera along a skewed path.
+- Up was a fixed +Z, which is parallel to the view direction at ±90°
+  latitude. `LookAt` degenerates there, and the slider's range reaches
+  exactly ±90.
+- The starting position was (0, −r, 0), so slider value 0 showed longitude
+  −90°.
+
+**Fixed:** the properties are renamed `Latitude` and `Longitude` to match the
+labels. The camera position is now computed directly as
+r·(cos φ cos λ, cos φ sin λ, sin φ), so the slider values are the latitude
+and longitude at the centre of the view (0/0 looks at the prime meridian on
+the equator). Up is the local north tangent, which is well defined
+everywhere. Latitude is clamped to ±90. All sliders also get tooltips and
+automation IDs for UI tests (`ViewLatitude`, `ViewLongitude`, `ViewDistance`,
+`Resolution`, `Tilt`). "r" stays as the label because the column is 40 px
+wide; its tooltip explains it.
+
+**Item 21: Tilt moved into the view model.** `WorldTab.Tilt` (degrees) is now
+the source of truth and is saved with the setup (section 12). The renderer no
+longer knows about "tilt". It has a general `ModelTransform` matrix instead,
+and the view sets it from `VM.Tilt` when that changes. The model matrix is now
+also transposed for HLSL like the view matrix, which it wasn't before. The
+only visible effect is that positive tilt now leans the other way, which is
+now the mathematically correct direction.
+
+**Verified:** screenshots show the latitude and tilt sliders changing the
+view.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start

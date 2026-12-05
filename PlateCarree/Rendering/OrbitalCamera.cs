@@ -54,7 +54,7 @@ namespace PlateCarree.Rendering
         }
 
         private float radius = 4;
-        /// <summary>r</summary>
+        /// <summary>Distance from the focus point.</summary>
         public float Radius
         {
             get => radius;
@@ -65,20 +65,26 @@ namespace PlateCarree.Rendering
             }
         }
 
-        private float inclination;
-        /// <summary>theta, in degrees.</summary>
-        public float Inclination
+        private float latitude;
+        /// <summary>
+        /// Latitude of the camera around the focus, in degrees: 90 looks down on the north pole (+Z),
+        /// −90 up at the south pole.
+        /// </summary>
+        public float Latitude
         {
-            get => inclination;
-            set => SetField(ref inclination, value);
+            get => latitude;
+            set => SetField(ref latitude, Math.Clamp(value, -90f, 90f));
         }
 
-        private float azimuth;
-        /// <summary>phi, in degrees.</summary>
-        public float Azimuth
+        private float longitude;
+        /// <summary>
+        /// Longitude of the camera around the focus, in degrees, measured like the map's: 0 is on the +X axis,
+        /// 90 on +Y. The point at this latitude and longitude is in the centre of the view.
+        /// </summary>
+        public float Longitude
         {
-            get => azimuth;
-            set => SetField(ref azimuth, value);
+            get => longitude;
+            set => SetField(ref longitude, value);
         }
 
         public void Rotate(float pitch, float roll, float yaw)
@@ -108,18 +114,15 @@ namespace PlateCarree.Rendering
         {
             Vector3 focus = new Vector3(FocusX, FocusY, FocusZ);
 
-            Matrix4x4 transformation = Matrix4x4.Identity;
-            transformation *= Matrix4x4.CreateTranslation(0, -Radius, 0);
-            transformation *= Matrix4x4.CreateTranslation(-focus);
-            transformation *= Matrix4x4.CreateRotationZ(MathF.PI * Inclination / 180.0f);
-            transformation *= Matrix4x4.CreateRotationX(MathF.PI * Azimuth / 180.0f);
-            transformation *= Matrix4x4.CreateTranslation(focus);
-
-            Vector4 position4 = Vector4.Transform(new Vector4(focus, 1.0f), transformation);
-            Vector3 position = new Vector3(position4.X, position4.Y, position4.Z);
+            // Place the camera on a sphere around the focus. Up is the local "north" direction, so the view never
+            // degenerates at the poles (a fixed +Z up would be parallel to the view direction there).
+            float lat = MathF.PI * Latitude / 180f, lon = MathF.PI * Longitude / 180f;
+            Vector3 outward = new Vector3(MathF.Cos(lat) * MathF.Cos(lon), MathF.Cos(lat) * MathF.Sin(lon), MathF.Sin(lat));
+            Vector3 north = new Vector3(-MathF.Sin(lat) * MathF.Cos(lon), -MathF.Sin(lat) * MathF.Sin(lon), MathF.Cos(lat));
+            Vector3 position = focus + Radius * outward;
 
             Matrix4x4 viewMatrix = LockToFocus
-                ? Matrix4x4.CreateLookAt(position, focus, upDirection)
+                ? Matrix4x4.CreateLookAt(position, focus, north)
                 : Matrix4x4.CreateLookAt(position, position + outDirection, upDirection);
 
             return Matrix4x4.Transpose(viewMatrix);

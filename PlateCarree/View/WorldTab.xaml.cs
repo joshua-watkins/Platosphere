@@ -1,3 +1,6 @@
+using System;
+using System.ComponentModel;
+using System.Numerics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -14,7 +17,29 @@ namespace PlateCarree.View
             CompositionTarget.Rendering += UpdateRendererFrame;
         }
 
-        public ViewModel.WorldTab VM { get; set; }
+        private ViewModel.WorldTab vm;
+        public ViewModel.WorldTab VM
+        {
+            get => vm;
+            set
+            {
+                if (vm != null)
+                    vm.PropertyChanged -= ApplyViewSettings;
+                vm = value;
+                if (vm != null)
+                {
+                    vm.PropertyChanged += ApplyViewSettings;
+                    ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.Tilt)));
+                }
+            }
+        }
+
+        /// <summary>Passes the view model's display settings to the renderer.</summary>
+        private void ApplyViewSettings(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ViewModel.WorldTab.Tilt))
+                Renderer.ModelTransform = Matrix4x4.CreateRotationX(MathF.PI * VM.Tilt / 180f);
+        }
 
         public MeshRenderer Renderer { get; } = new MeshRenderer();
 

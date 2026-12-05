@@ -227,6 +227,21 @@ namespace PlateCarree.ViewModel
         }
         public bool IsSingleMap => !IsSplitMap;
 
+        private float tilt;
+        /// <summary>Axial tilt of the world in the view, in degrees.</summary>
+        public float Tilt
+        {
+            get => tilt;
+            set
+            {
+                if (value != tilt)
+                {
+                    tilt = value;
+                    OnPropertyChanged(nameof(Tilt));
+                }
+            }
+        }
+
         public AsyncRelayCommand<Rendering.MeshRenderer> GenerateWorld { get; private set; }
 
         private bool isGenerating;

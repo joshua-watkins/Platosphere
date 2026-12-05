@@ -118,12 +118,8 @@ namespace PlateCarree.Rendering
             }
         }
 
-        private float tilt;
-        public float Tilt // TODO: this belongs in the ViewModel, not here.
-        {
-            get => tilt;
-            set => SetField(ref tilt, value);
-        }
+        /// <summary>Places the mesh in the scene (for example, the world's axial tilt). Identity by default.</summary>
+        public Matrix4x4 ModelTransform { get; set; } = Matrix4x4.Identity;
 
         /// <summary>
         /// Connects the renderer to the panel it draws into. Call <see cref="Resize"/> afterwards with the panel's size.
@@ -357,7 +353,7 @@ namespace PlateCarree.Rendering
         private void UpdateView()
         {
             constants.View = Camera.GetViewMatrix();
-            constants.Model = Matrix4x4.CreateRotationX(MathF.PI * Tilt / 180.0f);
+            constants.Model = Matrix4x4.Transpose(ModelTransform); // HLSL constant buffers are column-major.
 
             context.UpdateSubresource(in constants, constantBuffer);
         }
