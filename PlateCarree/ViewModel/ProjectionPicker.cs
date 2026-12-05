@@ -16,8 +16,7 @@ namespace PlateCarree.ViewModel
     {
         public ProjectionPicker()
         {
-            PickSingleImage = new RelayCommand(async () => await LoadImage());
-            //OnPropertyChanged(nameof(IsComplete));
+            PickSingleImage = new AsyncRelayCommand(LoadImage, "Couldn't load the image");
         }
 
         public bool IsComplete => Single != null || A1 != null && A2 != null && B1 != null && B2 != null && C1 != null && C2 != null && D1 != null && D2 != null;
@@ -32,10 +31,12 @@ namespace PlateCarree.ViewModel
                 {
                     single = value;
                     OnPropertyChanged(nameof(Single));
+                    OnPropertyChanged(nameof(IsComplete));
                 }
             }
         }
-        private Model.MapImage Map { get; set; }
+        /// <summary>The loaded map, or null. Immutable, so safe to sample from a background thread.</summary>
+        public Model.MapImage Map { get; private set; }
 
         private BitmapImage a1 = null;
         public BitmapImage A1
@@ -145,7 +146,7 @@ namespace PlateCarree.ViewModel
             }
         }
 
-        public RelayCommand PickSingleImage { get; private set; }
+        public AsyncRelayCommand PickSingleImage { get; private set; }
         public RelayCommand PickPartImage { get; private set; }
 
         private async Task<IRandomAccessStream> ImagePicker()

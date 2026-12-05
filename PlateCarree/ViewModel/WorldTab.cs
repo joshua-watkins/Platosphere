@@ -29,25 +29,58 @@ namespace PlateCarree.ViewModel
             {
                 //if(IsAutoResolution)
                 //    Resolution = (int)MathF.Floor((MathF.Log(topographyData.GetLength(0)) + MathF.Log(MathF.Cos(MathF.Asin(-1f / 3)) / 3)) / MathF.Log(2));
-            }, () => IsTopographyLoaded); // TODO: does not get called when topo image changes. Also, should be the minimum of topo, bath and veg.
-            GenerateWorld = new RelayCommand<Rendering.MeshRenderer>(async (renderer) =>
+            }, () => IsTopographyLoaded); // TODO: should be the minimum of topo, bath and veg.
+            GenerateWorld = new AsyncRelayCommand<Rendering.MeshRenderer>(Generate, _ => IsTopographyLoaded, "Couldn't generate the world");
+
+            // Generate (and the auto-resolution check) become available once a topography map is loaded.
+            TopographyPicker.PropertyChanged += (sender, e) =>
             {
-                // Topography is required; bathymetry defaults to 0 and vegetation to white when not loaded.
-                if (!IsTopographyLoaded)
-                    return;
-                bool hasBathymetry = IsBathymetryLoaded, hasVegetation = IsVegetationLoaded;
+                if (e.PropertyName == nameof(ProjectionPicker.IsComplete))
+                {
+                    OnPropertyChanged(nameof(IsTopographyLoaded));
+                    GenerateWorld.OnCanExecuteChanged();
+                    CalculateResolution.OnCanExecuteChanged();
+                }
+            };
+        }
 
-                World world = World.Create(Geometry, Resolution);
-                world.ApplyMaps(Geoids.WGS84,
-                    (lon, lat) => TopographyPicker.GetElevation(lon, lat, 8.848f),
-                    (lon, lat) => hasBathymetry ? -MaxOceanDepth * BathymetryDepth(lon, lat) : 0f,
-                    (lon, lat, channel) => hasVegetation ? VegetationPicker.GetChannel(lon, lat, channel) : 1f
-                    );
+        /// <summary>
+        /// Builds the mesh on a background thread, so the window stays responsive, then hands it to the renderer.
+        /// Topography is required; bathymetry defaults to sea level and vegetation to white when not loaded.
+        /// </summary>
+        private async Task Generate(Rendering.MeshRenderer renderer)
+        {
+            // Snapshot everything the worker reads, so changes made in the UI while it runs can't affect it.
+            Geometry geometry = Geometry;
+            int resolution = Resolution;
+            MapImage topography = TopographyPicker.Map, bathymetry = BathymetryPicker.Map, vegetation = VegetationPicker.Map;
+            bool brightIsDeep = IsBathymetryBrightDeep;
+            if (topography == null)
+                return;
 
-                renderer.Mesh = Rendering.Mesh.FromColors(world.GetVertexBuffer(), world.GetColorBuffer(), world.GetIndexBuffer());
-                renderer.Camera.MinRadius = 6400;
-                renderer.Camera.Radius = 15000;
-            });
+            Rendering.Mesh mesh;
+            IsGenerating = true;
+            try
+            {
+                mesh = await Task.Run(() =>
+                {
+                    World world = World.Create(geometry, resolution);
+                    world.ApplyMaps(Geoids.WGS84,
+                        (lon, lat) => topography.GetBrightness(lon, lat) * MaxElevation,
+                        (lon, lat) => bathymetry == null ? 0f : -MaxOceanDepth * BathymetryDepth(bathymetry, brightIsDeep, lon, lat),
+                        (lon, lat, channel) => vegetation == null ? 1f : vegetation.GetChannel(lon, lat, channel));
+                    return Rendering.Mesh.FromColors(world.GetVertexBuffer(), world.GetColorBuffer(), world.GetIndexBuffer());
+                });
+            }
+            finally
+            {
+                IsGenerating = false;
+            }
+
+            // Back on the UI thread.
+            renderer.Mesh = mesh;
+            renderer.Camera.MinRadius = 6400;
+            renderer.Camera.Radius = 15000;
         }
 
         public WorldTab(Geometry geometry) : this()
@@ -123,49 +156,12 @@ namespace PlateCarree.ViewModel
             IRandomAccessStream stream = await file.OpenAsync(FileAccessMode.ReadWrite);
         }
 
-        private ProjectionPicker topographyPicker = new ProjectionPicker();
-        public ProjectionPicker TopographyPicker
-        {
-            get => topographyPicker;
-            set
-            {
-                if(value != topographyPicker)
-                {
-                    topographyPicker = value;
-                    OnPropertyChanged(nameof(TopographyPicker));
-                }
-            }
-        }
+        // Each tab owns its pickers for its lifetime; the views bind to them once.
+        public ProjectionPicker TopographyPicker { get; } = new ProjectionPicker();
+        public ProjectionPicker BathymetryPicker { get; } = new ProjectionPicker();
+        public ProjectionPicker VegetationPicker { get; } = new ProjectionPicker();
 
-        private ProjectionPicker bathymetryPicker = new ProjectionPicker();
-        public ProjectionPicker BathymetryPicker
-        {
-            get => bathymetryPicker;
-            set
-            {
-                if (value != bathymetryPicker)
-                {
-                    bathymetryPicker = value;
-                    OnPropertyChanged(nameof(BathymetryPicker));
-                }
-            }
-        }
-
-        private ProjectionPicker vegetationPicker = new ProjectionPicker();
-        public ProjectionPicker VegetationPicker
-        {
-            get => vegetationPicker;
-            set
-            {
-                if (value != vegetationPicker)
-                {
-                    vegetationPicker = value;
-                    OnPropertyChanged(nameof(VegetationPicker));
-                }
-            }
-        }
-
-
+        private const float MaxElevation = 8.848f; // km, the height of the brightest topography pixel (Mount Everest).
         private const float MaxOceanDepth = 8f; // km, deepest value a bathymetry map can express.
 
         private bool isBathymetryBrightDeep = true;
@@ -184,10 +180,10 @@ namespace PlateCarree.ViewModel
         }
 
         /// <summary>Normalized depth at a coordinate, 0 (sea level) to 1 (MaxOceanDepth).</summary>
-        private float BathymetryDepth(float longitude, float latitude)
+        private static float BathymetryDepth(MapImage bathymetry, bool brightIsDeep, float longitude, float latitude)
         {
-            float brightness = BathymetryPicker.GetElevation(longitude, latitude, 1f);
-            return IsBathymetryBrightDeep ? brightness : 1f - brightness;
+            float brightness = bathymetry.GetBrightness(longitude, latitude);
+            return brightIsDeep ? brightness : 1f - brightness;
         }
 
         public bool IsTopographyLoaded => TopographyPicker.IsComplete;
@@ -231,6 +227,17 @@ namespace PlateCarree.ViewModel
         }
         public bool IsSingleMap => !IsSplitMap;
 
-        public RelayCommand<Rendering.MeshRenderer> GenerateWorld { get; private set; }
+        public AsyncRelayCommand<Rendering.MeshRenderer> GenerateWorld { get; private set; }
+
+        private bool isGenerating;
+        public bool IsGenerating
+        {
+            get => isGenerating;
+            private set
+            {
+                isGenerating = value;
+                OnPropertyChanged(nameof(IsGenerating));
+            }
+        }
     }
 }

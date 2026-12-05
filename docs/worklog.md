@@ -451,6 +451,53 @@ with alpha ignored; argument validation.
 mesh went from **201 ms to 34 ms**, and the three buffers from 10 ms to 2 ms.
 Each level is ×4, so at level 11 that's roughly 13 s → 2 s.
 
+## 10. Responsiveness and error handling (items 2, 3, 4)
+
+**Item 3: `async void` crashes.** Every async command was written as
+`new RelayCommand(async () => …)`. An async lambda passed as an `Action`
+compiles to `async void`, so any exception (a locked file, an unreadable
+image, a cancelled picker that returns something unexpected) went straight to
+the dispatcher and killed the process. This affected Open, Save, Save As,
+Export, Generate and the image pickers.
+
+**New `AsyncRelayCommand` / `AsyncRelayCommand<T>`:**
+
+- Takes a `Func<Task>`, awaits it, and catches any exception. It shows the
+  exception in a dialog titled with the failed action ("Couldn't generate the
+  world", and so on).
+- **Disabled while running**, so a double-click can't start two generations
+  at once.
+- Has a public `ExecuteAsync` so commands can await each other. Save calls
+  Save As this way.
+- The one remaining `async void` is its `ICommand.Execute`, which `ICommand`
+  requires. It can't throw, because `ExecuteAsync` catches everything.
+
+`App.ShowErrorAsync` shows the dialog. WinUI allows only one `ContentDialog`
+at a time, so errors raised while one is open are written to the debug output
+and not shown. **Safety net:** `Application.UnhandledException` is now marked
+handled and reported the same way, so anything that still escapes doesn't
+close the app and lose the user's work.
+
+**Item 2: UI freeze.** Generation now runs on a background thread
+(`Task.Run`). Before it runs, Generate copies everything the worker reads:
+the geometry, the resolution, the three `MapImage`s and the "bright is deep"
+setting. Changes in the UI mid-run therefore can't race with it. `MapImage`
+is immutable, so sampling it from the worker is safe. The finished mesh is
+handed to the renderer back on the UI thread. An indeterminate progress bar
+shows under the button while it works (`IsGenerating`). Image decoding was
+already asynchronous through WinRT, and section 8 removed the synchronous
+pixel copy that followed it.
+
+**Item 4: Generate disabled until ready.** Generate's `CanExecute` is "a
+topography map is loaded and not already generating". `ProjectionPicker` now
+raises `PropertyChanged` for `IsComplete`. `WorldTab` listens and raises
+`CanExecuteChanged` for Generate and the auto-resolution check. The pickers
+are now get-only (nothing replaced them), so the subscription is made once.
+
+**Verified:** in the running app, Generate World is disabled on a new tab.
+I couldn't click through the file picker to check that it then enables.
+Section 11's command-line open made that possible, and it's verified there.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start

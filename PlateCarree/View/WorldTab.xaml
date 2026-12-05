@@ -73,6 +73,7 @@
             <TextBlock Margin="12,0" Text="Tilt"/>
             <Slider Minimum="-90" Maximum="90" Value="{x:Bind Path=Renderer.Tilt, Mode=TwoWay}"/>
             <Button HorizontalAlignment="Stretch" Content="Generate World" Command="{x:Bind Path=VM.GenerateWorld}" CommandParameter="{x:Bind Path=Renderer}"/>
+            <ProgressBar IsIndeterminate="True" Visibility="{x:Bind Path=VM.IsGenerating, Mode=OneWay}"/>
         </StackPanel>
     </Grid>
 </UserControl>

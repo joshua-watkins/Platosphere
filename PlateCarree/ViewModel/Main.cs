@@ -16,7 +16,7 @@ namespace PlateCarree.ViewModel
                 OpenTabs.Add(newTab);
                 ActiveTab = newTab;
             });
-            OpenTab = new RelayCommand(async () =>
+            OpenTab = new AsyncRelayCommand(async () =>
             {
                 FileOpenPicker filePicker = new FileOpenPicker();
                 WinRT.Interop.InitializeWithWindow.Initialize(filePicker, App.MainWindowHandle);
@@ -30,16 +30,16 @@ namespace PlateCarree.ViewModel
                     OpenTabs.Add(worldTab);
                     ActiveTab = worldTab;
                 }
-            });
-            SaveTab = new RelayCommand(async () =>
+            }, "Couldn't open the world");
+            SaveTab = new AsyncRelayCommand(async () =>
             {
                 WorldTab worldTab = (WorldTab)ActiveTab;
                 if (worldTab.SaveFile == null)
-                    SaveTabAs.Execute();
+                    await SaveTabAs.ExecuteAsync();
                 else
                     await worldTab.StoreToSaveFile();
-            }, () => ActiveTab is WorldTab);
-            SaveTabAs = new RelayCommand(async () =>
+            }, () => ActiveTab is WorldTab, "Couldn't save the world");
+            SaveTabAs = new AsyncRelayCommand(async () =>
             {
                 WorldTab worldTab = (WorldTab)ActiveTab;
                 FileSavePicker filePicker = new FileSavePicker();
@@ -51,8 +51,8 @@ namespace PlateCarree.ViewModel
                     worldTab.SaveFile = file;
                     await ((WorldTab)ActiveTab).StoreToSaveFile();
                 }
-            }, () => ActiveTab is WorldTab);
-            ExportTab = new RelayCommand(async () =>
+            }, () => ActiveTab is WorldTab, "Couldn't save the world");
+            ExportTab = new AsyncRelayCommand(async () =>
             {
                 WorldTab worldTab = (WorldTab)ActiveTab;
                 FileSavePicker filePicker = new FileSavePicker();
@@ -62,7 +62,7 @@ namespace PlateCarree.ViewModel
                 StorageFile file = await filePicker.PickSaveFileAsync();
                 if(file != null)
                     await worldTab.ExportToObjFile(file);
-            }, () => ActiveTab is WorldTab);
+            }, () => ActiveTab is WorldTab, "Couldn't export the world");
         }
 
         private Tab activeTab;
@@ -82,13 +82,13 @@ namespace PlateCarree.ViewModel
 
         public RelayCommand NewTab { get; private set; }
 
-        public RelayCommand OpenTab { get; private set; }
+        public AsyncRelayCommand OpenTab { get; private set; }
 
-        public RelayCommand SaveTab { get; private set; }
+        public AsyncRelayCommand SaveTab { get; private set; }
 
-        public RelayCommand SaveTabAs { get; private set; }
+        public AsyncRelayCommand SaveTabAs { get; private set; }
 
-        public RelayCommand ExportTab { get; private set; }
+        public AsyncRelayCommand ExportTab { get; private set; }
 
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged(string propName)

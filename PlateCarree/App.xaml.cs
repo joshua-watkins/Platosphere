@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -17,6 +18,14 @@ namespace PlateCarree
         public App()
         {
             InitializeComponent();
+
+            // Last resort for exceptions that escape onto the UI thread (commands catch their own).
+            // Reporting and carrying on loses less work than letting the process die.
+            UnhandledException += async (sender, e) =>
+            {
+                e.Handled = true;
+                await ShowErrorAsync("Something went wrong", e.Exception);
+            };
         }
 
         /// <summary>The application's only window.</summary>
@@ -38,6 +47,36 @@ namespace PlateCarree
             RootFrame.NavigationFailed += OnNavigationFailed;
             RootFrame.Navigate(typeof(View.Start), args.Arguments);
             MainWindow.Activate();
+        }
+
+        private static bool isShowingError;
+
+        /// <summary>
+        /// Tells the user an operation failed. Only one dialog can be open at a time in a window,
+        /// so errors raised while one is showing are dropped (the first is usually the cause).
+        /// </summary>
+        public static async Task ShowErrorAsync(string title, Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine($"{title}: {exception}");
+            if (isShowingError || MainWindow?.Content?.XamlRoot == null)
+                return;
+
+            isShowingError = true;
+            try
+            {
+                ContentDialog dialog = new ContentDialog()
+                {
+                    Title = title,
+                    Content = new TextBlock() { Text = exception.Message, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
+                    CloseButtonText = "OK",
+                    XamlRoot = MainWindow.Content.XamlRoot,
+                };
+                await dialog.ShowAsync();
+            }
+            finally
+            {
+                isShowingError = false;
+            }
         }
 
         /// <summary>
