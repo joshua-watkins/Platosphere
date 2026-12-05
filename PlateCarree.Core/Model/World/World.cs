@@ -1,7 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading.Tasks;
 
 namespace PlateCarree.Model.World
 {
@@ -57,9 +56,16 @@ namespace PlateCarree.Model.World
             Faces.Add(pointsOutward ? new Face() { A = a, B = c, C = b } : new Face() { A = a, B = b, C = c });
         }
 
-        public async Task ApplyMaps(Geoid geoid, Func<float, float, float> topoPicker, Func<float, float, float> bathPicker, Func<float, float, int, float> vegiPicker)
+        /// <summary>
+        /// Moves each vertex onto the geoid, raised by topography and lowered by bathymetry, and colours it from
+        /// the vegetation map. The pickers take longitude and latitude in degrees. CPU-bound: run it off the UI thread.
+        /// </summary>
+        public void ApplyMaps(Geoid geoid, Func<float, float, float> topoPicker, Func<float, float, float> bathPicker, Func<float, float, int, float> vegiPicker)
         {
+            // The map is only for finding shared vertices while the mesh is built; positions change from here on.
+            VertexMap.Clear();
             Colors.Clear();
+            Colors.Capacity = VertexList.Count;
             for (int i = 0; i < VertexList.Count; i++)
             {
                 // TODO: if the current model is transformed, unwind the transform (hopefully on the fly).
@@ -87,11 +93,7 @@ namespace PlateCarree.Model.World
                 }.Normalize();
                 // bathPicker returns signed depth (negative below sea level), so it is added, not subtracted.
                 Vertex elevation = normal * (topoPicker(longitude, latitude) + bathPicker(longitude, latitude));
-                Vertex position = ellipsoid + elevation;
-
-                VertexMap.Remove(VertexList[i]);
-                VertexList[i] = position;
-                VertexMap.Add(VertexList[i], i);
+                VertexList[i] = ellipsoid + elevation;
 
                 Colors.Add(new Vertex()
                 {
@@ -172,7 +174,6 @@ namespace PlateCarree.Model.World
                 {
                     Vertex v = new Vertex() { X = reader.ReadSingle(), Y = reader.ReadSingle(), Z = reader.ReadSingle() };
                     world.VertexList.Add(v);
-                    world.VertexMap.TryAdd(v, i);
                 }
 
                 int colorCount = ReadCount(reader, 3 * sizeof(float));
@@ -247,34 +248,35 @@ namespace PlateCarree.Model.World
                 writer.WriteFaceElement(f.A + 1, f.C + 1, f.B + 1);
         }
 
-        public IEnumerable<float> GetVertexBuffer()
-        {
-            for (int i = 0; i < VertexList.Count; i++)
-            {
-                yield return VertexList[i].X;
-                yield return VertexList[i].Y;
-                yield return VertexList[i].Z;
-            }
-        }
+        /// <summary>Vertex positions as x, y, z triples, ready for a vertex buffer.</summary>
+        public float[] GetVertexBuffer() => Flatten(VertexList);
 
-        public IEnumerable<float> GetColorBuffer()
-        {
-            for (int i = 0; i < Colors.Count; i++)
-            {
-                yield return Colors[i].X;
-                yield return Colors[i].Y;
-                yield return Colors[i].Z;
-            }
-        }
+        /// <summary>Vertex colours as r, g, b triples (empty until maps are applied).</summary>
+        public float[] GetColorBuffer() => Flatten(Colors);
 
-        public IEnumerable<int> GetIndexBuffer()
+        /// <summary>Triangle vertex indices, three per face.</summary>
+        public int[] GetIndexBuffer()
         {
+            int[] buffer = new int[Faces.Count * 3];
             for (int i = 0; i < Faces.Count; i++)
             {
-                yield return Faces[i].A;
-                yield return Faces[i].B;
-                yield return Faces[i].C;
+                buffer[3 * i] = Faces[i].A;
+                buffer[3 * i + 1] = Faces[i].B;
+                buffer[3 * i + 2] = Faces[i].C;
             }
+            return buffer;
+        }
+
+        private static float[] Flatten(List<Vertex> vertices)
+        {
+            float[] buffer = new float[vertices.Count * 3];
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                buffer[3 * i] = vertices[i].X;
+                buffer[3 * i + 1] = vertices[i].Y;
+                buffer[3 * i + 2] = vertices[i].Z;
+            }
+            return buffer;
         }
     }
 }

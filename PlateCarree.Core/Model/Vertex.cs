@@ -2,8 +2,17 @@
 
 namespace PlateCarree.Model
 {
-    public struct Vertex
+    public struct Vertex : IEquatable<Vertex>
     {
+        // Explicit equality: the default for a struct of floats compares fields by reflection, which made
+        // every dictionary lookup during mesh building slow. float.Equals treats 0 and −0 as equal, and
+        // float.GetHashCode hashes them the same, so both agree.
+        public readonly bool Equals(Vertex other) => X.Equals(other.X) && Y.Equals(other.Y) && Z.Equals(other.Z);
+        public override readonly bool Equals(object obj) => obj is Vertex other && Equals(other);
+        public override readonly int GetHashCode() => HashCode.Combine(X, Y, Z);
+        public static bool operator ==(Vertex a, Vertex b) => a.Equals(b);
+        public static bool operator !=(Vertex a, Vertex b) => !a.Equals(b);
+
         public float X { get; set; }
         public float Y { get; set; }
         public float Z { get; set; }

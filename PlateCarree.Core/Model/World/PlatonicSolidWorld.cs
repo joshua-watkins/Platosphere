@@ -1,6 +1,5 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace PlateCarree.Model.World
 {
@@ -52,68 +51,19 @@ namespace PlateCarree.Model.World
 
         private void IncreaseResolution()
         {
-            List<Face> faces = new List<Face>();
+            // Each triangle splits into four at its edge midpoints (pushed out onto the sphere). Neighbouring
+            // triangles compute the same midpoint for a shared edge, and AddVertex finds it, so none are duplicated.
+            List<Face> faces = new List<Face>(Faces.Count * 4);
             foreach (Face face in Faces)
             {
-                Vertex AB, BC, CA;
-                AB = new Vertex()
-                {
-                    X = (VertexList[face.A].X + VertexList[face.B].X) / 2,
-                    Y = (VertexList[face.A].Y + VertexList[face.B].Y) / 2,
-                    Z = (VertexList[face.A].Z + VertexList[face.B].Z) / 2
-                }.Normalize();
-                if (!VertexMap.ContainsKey(AB))
-                {
-                    VertexMap.Add(AB, VertexMap.Count);
-                    VertexList.Add(AB);
-                }
-                BC = new Vertex()
-                {
-                    X = (VertexList[face.B].X + VertexList[face.C].X) / 2,
-                    Y = (VertexList[face.B].Y + VertexList[face.C].Y) / 2,
-                    Z = (VertexList[face.B].Z + VertexList[face.C].Z) / 2
-                }.Normalize();
-                if (!VertexMap.ContainsKey(BC))
-                {
-                    VertexMap.Add(BC, VertexMap.Count);
-                    VertexList.Add(BC);
-                }
-                CA = new Vertex()
-                {
-                    X = (VertexList[face.C].X + VertexList[face.A].X) / 2,
-                    Y = (VertexList[face.C].Y + VertexList[face.A].Y) / 2,
-                    Z = (VertexList[face.C].Z + VertexList[face.A].Z) / 2
-                }.Normalize();
-                if (!VertexMap.ContainsKey(CA))
-                {
-                    VertexMap.Add(CA, VertexMap.Count);
-                    VertexList.Add(CA);
-                }
+                int ab = AddVertex(((VertexList[face.A] + VertexList[face.B]) / 2).Normalize());
+                int bc = AddVertex(((VertexList[face.B] + VertexList[face.C]) / 2).Normalize());
+                int ca = AddVertex(((VertexList[face.C] + VertexList[face.A]) / 2).Normalize());
 
-                faces.Add(new Face()
-                {
-                    A = face.A,
-                    B = VertexMap[AB],
-                    C = VertexMap[CA]
-                });
-                faces.Add(new Face()
-                {
-                    A = VertexMap[AB],
-                    B = face.B,
-                    C = VertexMap[BC]
-                });
-                faces.Add(new Face()
-                {
-                    A = VertexMap[CA],
-                    B = VertexMap[BC],
-                    C = face.C
-                });
-                faces.Add(new Face()
-                {
-                    A = VertexMap[AB],
-                    B = VertexMap[BC],
-                    C = VertexMap[CA]
-                });
+                faces.Add(new Face() { A = face.A, B = ab, C = ca });
+                faces.Add(new Face() { A = ab, B = face.B, C = bc });
+                faces.Add(new Face() { A = ca, B = bc, C = face.C });
+                faces.Add(new Face() { A = ab, B = bc, C = ca });
             }
             Faces.Clear();
             Faces.AddRange(faces);

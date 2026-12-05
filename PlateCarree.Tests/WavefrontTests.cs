@@ -97,10 +97,10 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
-        public async Task ExportObj_IncludesColoursOnceMapped()
+        public void ExportObj_IncludesColoursOnceMapped()
         {
             World world = World.Create(Geometry.Tetrahedron, 1);
-            await world.ApplyMaps(Geoids.UnitSphere, (lon, lat) => 0, (lon, lat) => 0, (lon, lat, channel) => 0.5f);
+            world.ApplyMaps(Geoids.UnitSphere, (lon, lat) => 0, (lon, lat) => 0, (lon, lat, channel) => 0.5f);
 
             string[] vertexLines = Export(world).Where(l => l.StartsWith("v ")).ToArray();
 

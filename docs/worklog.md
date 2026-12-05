@@ -420,6 +420,37 @@ centres; interpolation at ½ and ¼ steps and at a four-pixel centre; wrapping
 at ±180°; clamping at the poles and at a non-wrapping edge; BGR channel order
 with alpha ignored; argument validation.
 
+## 9. Wasted work in the model (item 8)
+
+(The per-pixel image copy was removed in section 8.)
+
+- **`Vertex` equality was reflection-based.** A struct without its own
+  `Equals` and `GetHashCode` uses `ValueType.Equals`. That compares fields
+  bitwise when it can, but structs containing floats can't use the bitwise
+  path, so it falls back to reflection. Every `VertexMap` lookup during
+  subdivision went through that. `Vertex` now implements `IEquatable<Vertex>`,
+  `GetHashCode` (`HashCode.Combine`) and `==`/`!=`. A test checks that 0 and
+  −0 compare and hash the same, so dedupe can't miss a vertex on the sign of
+  zero.
+- **Subdivision** looked each midpoint up three times (`ContainsKey`, `Add`,
+  then indexer reads when building faces). It now does one lookup through
+  `AddVertex`, and is 15 lines instead of 60.
+- **`ApplyMaps` removed and re-added every vertex in `VertexMap`.** The map
+  is only needed to find shared vertices while the mesh is built, so
+  `ApplyMaps` now clears it. Deserialization doesn't fill it either.
+- **`ApplyMaps` was `async Task` with no `await`.** It ran synchronously on
+  the caller's thread, so it only looked asynchronous. It's now a plain
+  `void`, documented as CPU-bound. The app runs it on a background thread
+  (item 2), which is where the asynchrony belongs.
+- **`GetVertexBuffer`/`GetColorBuffer`/`GetIndexBuffer`** returned lazy
+  `IEnumerable`s that every caller immediately `ToArray`'d. That costs an
+  iterator step per float and repeated array growth. They now return
+  arrays sized exactly.
+
+**Measured** (Release, tetrahedron at level 8, 131 074 vertices): building the
+mesh went from **201 ms to 34 ms**, and the three buffers from 10 ms to 2 ms.
+Each level is ×4, so at level 11 that's roughly 13 s → 2 s.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start

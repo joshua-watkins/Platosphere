@@ -38,13 +38,13 @@ namespace PlateCarree.ViewModel
                 bool hasBathymetry = IsBathymetryLoaded, hasVegetation = IsVegetationLoaded;
 
                 World world = World.Create(Geometry, Resolution);
-                await world.ApplyMaps(Geoids.WGS84,
+                world.ApplyMaps(Geoids.WGS84,
                     (lon, lat) => TopographyPicker.GetElevation(lon, lat, 8.848f),
                     (lon, lat) => hasBathymetry ? -MaxOceanDepth * BathymetryDepth(lon, lat) : 0f,
                     (lon, lat, channel) => hasVegetation ? VegetationPicker.GetChannel(lon, lat, channel) : 1f
                     );
 
-                renderer.Mesh = Rendering.Mesh.FromColors(world.GetVertexBuffer().ToArray(), world.GetColorBuffer().ToArray(), world.GetIndexBuffer().ToArray());
+                renderer.Mesh = Rendering.Mesh.FromColors(world.GetVertexBuffer(), world.GetColorBuffer(), world.GetIndexBuffer());
                 renderer.Camera.MinRadius = 6400;
                 renderer.Camera.Radius = 15000;
             });

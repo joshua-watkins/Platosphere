@@ -24,10 +24,10 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
-        public async Task RoundTrip_PreservesMappedWorld()
+        public void RoundTrip_PreservesMappedWorld()
         {
             World original = World.Create(Geometry.Cube, 2);
-            await original.ApplyMaps(Geoids.WGS84,
+            original.ApplyMaps(Geoids.WGS84,
                 (lon, lat) => (lon + 180) / 360,
                 (lon, lat) => -lat / 90,
                 (lon, lat, channel) => channel / 2f);
