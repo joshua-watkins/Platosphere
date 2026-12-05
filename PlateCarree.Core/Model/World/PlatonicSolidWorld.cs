@@ -86,32 +86,6 @@ namespace PlateCarree.Model.World
             }
         }
 
-        private int AddVertex(Vertex vertex)
-        {
-            if (!VertexMap.TryGetValue(vertex, out int i))
-            {
-                i = VertexList.Count;
-                VertexMap.Add(vertex, i);
-                VertexList.Add(vertex);
-            }
-            return i;
-        }
-
-        /// <summary>
-        /// Adds a triangle wound like the original tetrahedron's faces, which the renderer draws as front-facing:
-        /// (B − A) × (C − A) points into the sphere.
-        /// </summary>
-        private void AddTriangle(int a, int b, int c)
-        {
-            Vertex va = VertexList[a], vb = VertexList[b], vc = VertexList[c];
-            float nx = (vb.Y - va.Y) * (vc.Z - va.Z) - (vb.Z - va.Z) * (vc.Y - va.Y);
-            float ny = (vb.Z - va.Z) * (vc.X - va.X) - (vb.X - va.X) * (vc.Z - va.Z);
-            float nz = (vb.X - va.X) * (vc.Y - va.Y) - (vb.Y - va.Y) * (vc.X - va.X);
-            bool pointsOutward = nx * (va.X + vb.X + vc.X) + ny * (va.Y + vb.Y + vc.Y) + nz * (va.Z + vb.Z + vc.Z) > 0;
-
-            Faces.Add(pointsOutward ? new Face() { A = a, B = c, C = b } : new Face() { A = a, B = b, C = c });
-        }
-
         public PlatonicSolidWorld(int resolutionLevel, Geometry geometry) : this(geometry)
         {
             for (int i = 0; i < resolutionLevel; i++)

@@ -37,8 +37,7 @@ namespace PlateCarree.ViewModel
                     return;
                 bool hasBathymetry = IsBathymetryLoaded, hasVegetation = IsVegetationLoaded;
 
-                // TODO: ProjectionWorld's face indexing is broken, so projection tabs use a subdivided tetrahedron for now.
-                World world = new PlatonicSolidWorld(Resolution, IsPlatonicGeometry ? Geometry : Geometry.Tetrahedron);
+                World world = World.Create(Geometry, Resolution);
                 await world.ApplyMaps(Geoids.WGS84,
                     (lon, lat) => TopographyPicker.GetElevation(lon, lat, 8.848f),
                     (lon, lat) => hasBathymetry ? -MaxOceanDepth * BathymetryDepth(lon, lat) : 0f,

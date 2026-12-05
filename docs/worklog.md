@@ -236,6 +236,50 @@ icosahedron on screen. Generating needs a topography image, and the file
 picker can't be driven from automation. Save/Open (item 14) will make that
 possible by opening a setup file from the command line.
 
+## 5. ProjectionWorld (item 9)
+
+`ProjectionWorld` builds a latitude/longitude grid: one vertex at each pole and
+rings in between. Its face indexing had several independent bugs:
+
+- Longitudes were spaced by 2π / (n + 0.5) instead of 2π / n, leaving a gap at
+  the date line.
+- The south cap's loop stopped one triangle early and then closed the ring
+  from the wrong index.
+- The band between rings built its last quad from the *next* ring
+  (`i + numLongitudes`), so every band had a stray triangle.
+- The north cap's loop condition was always false, so the north cap was never
+  closed except for one triangle.
+- Winding wasn't consistent.
+
+The construction is short, so I **rewrote it** rather than patching each
+index. The new version has a small `At(ring, longitude)` index function that
+wraps around the date line. It also rejects grids smaller than 3×3.
+
+**Shared helpers:** `AddVertex` (dedupe) and `AddTriangle` (orient to the
+front-facing winding) moved from `PlatonicSolidWorld` up to `World`, and both
+world types use them.
+
+**Resolution for projections (decision):** the Resolution slider now applies
+to projection worlds too, and is no longer hidden on projection tabs. Level R
+gives 2^(R+1) longitudes by 2^R + 1 latitudes. That is about 2·4^R vertices,
+the same as a Platonic solid subdivided to level R, so the slider means the
+same thing for every geometry. The default (6) gives a 128 × 65 grid.
+
+The alternative was one vertex per map pixel, which is what the unused
+`World.FromMaps` did. I rejected it because a typical 21600 × 10800 Blue
+Marble image would mean 233 million vertices.
+
+**Removed:** `World.FromMaps` and the array-based `ApplyMaps` overload it
+called. Nothing used them. The app samples maps through the callback overload
+instead, and the array version had its own bugs (radians fed to the degree
+maths, and a subtracted bathymetry). They are replaced by
+`World.Create(geometry, resolution)`, which the Generate command now uses.
+
+**Tests:** vertex and face counts, vertices at the expected latitude and
+longitude, consistent winding, closed mesh, rejection of degenerate sizes,
+vertex count matching the Platonic solids per level, and `World.Create`
+dispatch.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start

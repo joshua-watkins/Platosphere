@@ -2,102 +2,62 @@
 
 namespace PlateCarree.Model.World
 {
+    /// <summary>
+    /// A latitude/longitude grid on the unit sphere: a vertex at each pole, and rings of vertices
+    /// at evenly spaced latitudes and longitudes in between.
+    /// </summary>
     public class ProjectionWorld : World
     {
+        /// <param name="numLongitudes">Vertices per ring of latitude (at least 3).</param>
+        /// <param name="numLatitudes">Rows of the grid, counting each pole as one row (at least 3).</param>
         public ProjectionWorld(int numLongitudes, int numLatitudes)
         {
-            Geometry = Geometry.Projection;
+            if (numLongitudes < 3)
+                throw new ArgumentOutOfRangeException(nameof(numLongitudes), numLongitudes, "At least 3 longitudes are needed.");
+            if (numLatitudes < 3)
+                throw new ArgumentOutOfRangeException(nameof(numLatitudes), numLatitudes, "At least 3 latitudes (both poles and one ring) are needed.");
 
-            Vertex v;
-            VertexMap[v = new Vertex()
+            Geometry = Geometry.Projection;
+            int rings = numLatitudes - 2;
+
+            int south = AddVertex(new Vertex() { X = 0, Y = 0, Z = -1 });
+            for (int a = 1; a <= rings; a++)
             {
-                X = 0f,
-                Y = 0f,
-                Z = -1f
-            }] = VertexMap.Count;
-            VertexList.Add(v);
-            for (int a = 1; a < numLatitudes - 1; a++)
+                float latitude = MathF.PI * a / (numLatitudes - 1) - MathF.PI / 2;
                 for (int o = 0; o < numLongitudes; o++)
                 {
-                    float longitude, latitude;
-                    longitude = 2 * MathF.PI * o / (numLongitudes + 0.5f) - MathF.PI;
-                    latitude = MathF.PI * a / (numLatitudes - 1) - MathF.PI / 2;
-
-                    VertexMap[v = new Vertex()
+                    float longitude = 2 * MathF.PI * o / numLongitudes - MathF.PI;
+                    AddVertex(new Vertex()
                     {
                         X = MathF.Cos(latitude) * MathF.Cos(longitude),
                         Y = MathF.Cos(latitude) * MathF.Sin(longitude),
                         Z = MathF.Sin(latitude)
-                    }] = VertexMap.Count;
-                    VertexList.Add(v);
-                }
-            VertexMap[v = new Vertex()
-            {
-                X = 0f,
-                Y = 0f,
-                Z = 1f
-            }] = VertexMap.Count;
-            VertexList.Add(v);
-
-            int i = 1, firstLongitude = i;
-            while (i < numLongitudes)
-                Faces.Add(new Face()
-                {
-                    A = 0,
-                    B = i,
-                    C = ++i
-                });
-            Faces.Add(new Face()
-            {
-                A = 0,
-                B = i++,
-                C = firstLongitude
-            });
-            for (int a = 1; a < numLatitudes - 1; a++, i++)
-            {
-                firstLongitude = i;
-                for (int o = 1; o < numLongitudes; o++, i++)
-                {
-                    Faces.Add(new Face()
-                    {
-                        A = i - numLongitudes,
-                        B = i,
-                        C = i + 1
-                    });
-                    Faces.Add(new Face()
-                    {
-                        A = i + 1,
-                        B = i + 1 - numLongitudes,
-                        C = i - numLongitudes
                     });
                 }
-                Faces.Add(new Face()
-                {
-                    A = i - numLongitudes,
-                    B = i,
-                    C = firstLongitude
-                });
-                Faces.Add(new Face()
-                {
-                    A = firstLongitude,
-                    B = firstLongitude - numLongitudes,
-                    C = i + numLongitudes
-                });
             }
-            firstLongitude = i;
-            while (i < numLongitudes)
-                Faces.Add(new Face()
-                {
-                    A = i,
-                    B = VertexList.Count - 1,
-                    C = ++i
-                });
-            Faces.Add(new Face()
+            int north = AddVertex(new Vertex() { X = 0, Y = 0, Z = 1 });
+
+            // Index of the vertex in ring r (0 = southernmost) at longitude o, wrapping around the date line.
+            int At(int r, int o) => 1 + r * numLongitudes + o % numLongitudes;
+
+            for (int o = 0; o < numLongitudes; o++)
             {
-                A = i,
-                B = VertexList.Count - 1,
-                C = firstLongitude
-            });
+                AddTriangle(south, At(0, o), At(0, o + 1));
+                for (int r = 0; r + 1 < rings; r++)
+                {
+                    AddTriangle(At(r, o), At(r + 1, o), At(r + 1, o + 1));
+                    AddTriangle(At(r, o), At(r + 1, o + 1), At(r, o + 1));
+                }
+                AddTriangle(north, At(rings - 1, o), At(rings - 1, o + 1));
+            }
+        }
+
+        /// <summary>
+        /// The grid for a resolution level: 2^(level+1) longitudes by 2^level + 1 latitudes. That gives about
+        /// 2·4^level vertices, the same as a Platonic solid subdivided to that level.
+        /// </summary>
+        public ProjectionWorld(int resolutionLevel) : this(2 << resolutionLevel, (1 << resolutionLevel) + 1)
+        {
         }
     }
 }

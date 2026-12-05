@@ -6,28 +6,19 @@ namespace PlateCarree.Model.World
 {
     public abstract class World
     {
-        public static World FromMaps(Geometry geometry, float[,] topography, float[,] bathymetry, byte[,,] vegetation, Geoid geoid)
+        /// <summary>
+        /// An unmapped world on the unit sphere. <paramref name="resolutionLevel"/> sets the mesh density;
+        /// every geometry has about 2·4^level vertices at a given level.
+        /// </summary>
+        public static World Create(Geometry geometry, int resolutionLevel)
         {
-            World world;
-            switch (geometry)
+            return geometry switch
             {
-                case Geometry.Unknown:
-                case Geometry.Projection:
-                    world = new ProjectionWorld(topography.GetLength(0), topography.GetLength(1));
-                    break;
-                case Geometry.Tetrahedron:
-                case Geometry.Cube:
-                case Geometry.Octahedron:
-                case Geometry.Dodecahedron:
-                case Geometry.Icosahedron:
-                    int resolution = (int)Math.Round(Math.Log(topography.GetLength(0) * topography.GetLength(1)) / Math.Log(4)) - 1;
-                    world = new PlatonicSolidWorld(resolution, geometry);
-                    break;
-                default:
-                    throw new NotSupportedException("Unrecognized Geometry.");
-            }
-            world.ApplyMaps(topography, bathymetry, vegetation, geoid);
-            return world;
+                Geometry.Projection => new ProjectionWorld(resolutionLevel),
+                Geometry.Tetrahedron or Geometry.Cube or Geometry.Octahedron or Geometry.Dodecahedron or Geometry.Icosahedron
+                    => new PlatonicSolidWorld(resolutionLevel, geometry),
+                _ => throw new ArgumentOutOfRangeException(nameof(geometry), geometry, "Unrecognized geometry.")
+            };
         }
 
         protected Geometry Geometry { get; set; } = Geometry.Unknown;
@@ -37,51 +28,32 @@ namespace PlateCarree.Model.World
         protected List<Face> Faces { get; } = new List<Face>();
         protected List<Vertex> Colors { get; } = new List<Vertex>();
 
-        public void ApplyMaps(float[,] topography, float[,] bathymetry, byte[,,] vegetation, Geoid geoid)
+        /// <summary>Adds a vertex, or finds the existing one at the same position. Returns its index.</summary>
+        protected int AddVertex(Vertex vertex)
         {
-            Colors.Clear();
-            for (int i = 0; i < VertexList.Count; i++)
+            if (!VertexMap.TryGetValue(vertex, out int i))
             {
-                // TODO: if the current model is transformed, unwind the transform (hopefully on the fly).
-                // ASSUMPTION (for now): the vertices are on a sphere.
-
-                Vertex normal = VertexList[i].Normalize();
-                float longitude, latitude;
-                longitude = MathF.Atan2(normal.Y, normal.X);
-                latitude = MathF.Asin(normal.Z);
-
-                int x, y; // ASSUMPTION: topo, bath and veg all have the same dimensions.
-                x = (int)Math.Round((longitude + Math.PI) / (2 * Math.PI) * (topography.GetLength(0) - 1));
-                y = (int)Math.Round((1 - (latitude + Math.PI / 2) / Math.PI) * (topography.GetLength(1) - 1));
-
-                Vertex ellipsoid = new Vertex()
-                {
-                    X = geoid.A * MathF.Cos(latitude) * MathF.Cos(longitude),
-                    Y = geoid.B * MathF.Cos(latitude) * MathF.Sin(longitude),
-                    Z = geoid.C * MathF.Sin(latitude)
-                };
-                // Surface normal is the gradient of x²/A² + y²/B² + z²/C².
-                normal = new Vertex()
-                {
-                    X = ellipsoid.X / (geoid.A * geoid.A),
-                    Y = ellipsoid.Y / (geoid.B * geoid.B),
-                    Z = ellipsoid.Z / (geoid.C * geoid.C)
-                }.Normalize();
-                Vertex elevation = normal * (topography[x, y] - bathymetry[x, y]);
-                Vertex position = ellipsoid + elevation;
-
-                VertexMap.Remove(VertexList[i]);
-                VertexList[i] = position;
-                VertexMap.Add(VertexList[i], i);
-
-                Colors.Add(new Vertex()
-                {
-                    X = vegetation[x, y, 0] / 255f,
-                    Y = vegetation[x, y, 1] / 255f,
-                    Z = vegetation[x, y, 2] / 255f
-                });
+                i = VertexList.Count;
+                VertexMap.Add(vertex, i);
+                VertexList.Add(vertex);
             }
-            Geoid = geoid;
+            return i;
+        }
+
+        /// <summary>
+        /// Adds a triangle of a mesh around the origin, wound the way the renderer draws as front-facing:
+        /// (B − A) × (C − A) points towards the origin. The order of <paramref name="b"/> and
+        /// <paramref name="c"/> is swapped if needed.
+        /// </summary>
+        protected void AddTriangle(int a, int b, int c)
+        {
+            Vertex va = VertexList[a], vb = VertexList[b], vc = VertexList[c];
+            float nx = (vb.Y - va.Y) * (vc.Z - va.Z) - (vb.Z - va.Z) * (vc.Y - va.Y);
+            float ny = (vb.Z - va.Z) * (vc.X - va.X) - (vb.X - va.X) * (vc.Z - va.Z);
+            float nz = (vb.X - va.X) * (vc.Y - va.Y) - (vb.Y - va.Y) * (vc.X - va.X);
+            bool pointsOutward = nx * (va.X + vb.X + vc.X) + ny * (va.Y + vb.Y + vc.Y) + nz * (va.Z + vb.Z + vc.Z) > 0;
+
+            Faces.Add(pointsOutward ? new Face() { A = a, B = c, C = b } : new Face() { A = a, B = b, C = c });
         }
 
         public async Task ApplyMaps(Geoid geoid, Func<float, float, float> topoPicker, Func<float, float, float> bathPicker, Func<float, float, int, float> vegiPicker)
