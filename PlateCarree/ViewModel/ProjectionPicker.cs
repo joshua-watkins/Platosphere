@@ -35,7 +35,8 @@ namespace PlateCarree.ViewModel
                 }
             }
         }
-        private float[,] SingleCache { get; set; }
+        // [x, y, channel] with channels in BGR order, matching the Bgra8 decode.
+        private byte[,,] SingleCache { get; set; }
 
         private BitmapImage a1 = null;
         public BitmapImage A1
@@ -178,40 +179,58 @@ namespace PlateCarree.ViewModel
                 if (file == null)
                     return;
 
-                BitmapImage image = new BitmapImage();
-                await image.SetSourceAsync(file);
-                Single = image;
-
+                // Force BGRA8 so the 4-bytes-per-pixel indexing below holds for greyscale and 16-bit images too.
                 BitmapDecoder decoder = await BitmapDecoder.CreateAsync(file);
-                using (SoftwareBitmap bitmap = await decoder.GetSoftwareBitmapAsync())
+                using (SoftwareBitmap bitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore))
                 using (BitmapBuffer buffer = bitmap.LockBuffer(BitmapBufferAccessMode.Read))
                 using (IMemoryBufferReference reference = buffer.CreateReference())
                     unsafe
                     {
                         ((IMemoryBufferByteAccess)reference).GetBuffer(out byte *imageData, out uint capacity);
                         BitmapPlaneDescription layout = buffer.GetPlaneDescription(0);
-                        SingleCache = new float[layout.Width, layout.Height];
-                        for (int w = 0; w < layout.Width; w++)
-                            for (int h = 0; h < layout.Height; h++)
+                        byte[,,] cache = new byte[layout.Width, layout.Height, 3];
+                        for (int h = 0; h < layout.Height; h++)
+                        {
+                            int row = layout.StartIndex + layout.Stride * h;
+                            for (int w = 0; w < layout.Width; w++)
                             {
-                                float r, g, b, avg;
-                                r = imageData[layout.StartIndex + layout.Stride * h + 4 * w + 2];
-                                g = imageData[layout.StartIndex + layout.Stride * h + 4 * w + 1];
-                                b = imageData[layout.StartIndex + layout.Stride * h + 4 * w + 0];
-                                avg = (r + b + g) / 3f; // r g and b should all be the same...
-                                SingleCache[w, h] = avg / 255f;
+                                cache[w, h, 0] = imageData[row + 4 * w + 0]; // B
+                                cache[w, h, 1] = imageData[row + 4 * w + 1]; // G
+                                cache[w, h, 2] = imageData[row + 4 * w + 2]; // R
                             }
+                        }
+                        SingleCache = cache;
                     }
+
+                // The decoder has consumed the stream; rewind it for the preview image.
+                file.Seek(0);
+                BitmapImage image = new BitmapImage();
+                await image.SetSourceAsync(file);
+                Single = image;
             }
         }
 
-        public float GetElevation(float longitude, float latitude, float limit, int offset = 0) // 8.848 for Earth Mt Everest. -8 for NASA bathymetry data
+        private void CoordToPixel(float longitude, float latitude, out int x, out int y)
         {
             Model.Projection.Projection projection = Model.Projection.Projections.PlateCarree;
-            projection.CoordToImage(longitude, latitude, out float x, out float y);
+            projection.CoordToImage(longitude, latitude, out float u, out float v);
 
-            x = (x + 1f) / 2f * (SingleCache.GetLength(0) - 1);
-            y = (y + 1f) / 2f * (SingleCache.GetLength(1) - 1);
+            // Image row 0 is north (+90), so v = +1 maps to the top row.
+            x = (int)MathF.Round((u + 1f) / 2f * (SingleCache.GetLength(0) - 1));
+            y = (int)MathF.Round((1f - v) / 2f * (SingleCache.GetLength(1) - 1));
+        }
+
+        /// <summary>Samples one colour channel (0 = B, 1 = G, 2 = R) as 0..1.</summary>
+        public float GetChannel(float longitude, float latitude, int channel)
+        {
+            CoordToPixel(longitude, latitude, out int x, out int y);
+            return SingleCache[x, y, channel] / 255f;
+        }
+
+        /// <summary>Samples brightness (mean of R, G, B) scaled to 0..limit.</summary>
+        public float GetElevation(float longitude, float latitude, float limit) // 8.848 for Earth Mt Everest. -8 for NASA bathymetry data
+        {
+            CoordToPixel(longitude, latitude, out int x, out int y);
 
             //int minX = (int)Math.Floor(x), maxX = (int)Math.Ceiling(x), minY = (int)Math.Floor(y), maxY = (int)Math.Ceiling(y);
             //float minXdata, maxXdata, minYdata, maxYdata;
@@ -226,8 +245,8 @@ namespace PlateCarree.ViewModel
 
             //float data = (maxY - y) * minYdata + (y - minY) * maxYdata;
 
-            float data = SingleCache[(int)Math.Round(x), (int)Math.Round(y)];
-                    
+            float data = (SingleCache[x, y, 0] + SingleCache[x, y, 1] + SingleCache[x, y, 2]) / (3f * 255f);
+
             return data * limit;
         }
 

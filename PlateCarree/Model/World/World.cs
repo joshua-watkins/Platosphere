@@ -60,11 +60,12 @@ namespace PlateCarree.Model.World
                     Y = geoid.B * MathF.Cos(latitude) * MathF.Sin(longitude),
                     Z = geoid.C * MathF.Sin(latitude)
                 };
+                // Surface normal is the gradient of x²/A² + y²/B² + z²/C².
                 normal = new Vertex()
                 {
-                    X = 2 * geoid.A * ellipsoid.X,
-                    Y = 2 * geoid.B * ellipsoid.Y,
-                    Z = 2 * geoid.C * ellipsoid.Z
+                    X = ellipsoid.X / (geoid.A * geoid.A),
+                    Y = ellipsoid.Y / (geoid.B * geoid.B),
+                    Z = ellipsoid.Z / (geoid.C * geoid.C)
                 }.Normalize();
                 Vertex elevation = normal * (topography[x, y] - bathymetry[x, y]);
                 Vertex position = ellipsoid + elevation;
@@ -92,23 +93,27 @@ namespace PlateCarree.Model.World
                 // ASSUMPTION (for now): the vertices are on a sphere.
 
                 Vertex normal = VertexList[i].Normalize();
-                float longitude, latitude;
-                longitude = MathF.Atan2(normal.Y, normal.X) * 180f / MathF.PI;
-                latitude = MathF.Asin(normal.Z) * 180f / MathF.PI;
+                // Trig uses radians; the pickers take degrees. Clamp to guard against float error (Asin of 1.0000001 is NaN).
+                float longitudeRad = MathF.Atan2(normal.Y, normal.X);
+                float latitudeRad = MathF.Asin(MathF.Max(-1f, MathF.Min(1f, normal.Z)));
+                float longitude = MathF.Max(-180f, MathF.Min(180f, longitudeRad * 180f / MathF.PI));
+                float latitude = MathF.Max(-90f, MathF.Min(90f, latitudeRad * 180f / MathF.PI));
 
                 Vertex ellipsoid = new Vertex()
                 {
-                    X = geoid.A * MathF.Cos(latitude) * MathF.Cos(longitude),
-                    Y = geoid.B * MathF.Cos(latitude) * MathF.Sin(longitude),
-                    Z = geoid.C * MathF.Sin(latitude)
+                    X = geoid.A * MathF.Cos(latitudeRad) * MathF.Cos(longitudeRad),
+                    Y = geoid.B * MathF.Cos(latitudeRad) * MathF.Sin(longitudeRad),
+                    Z = geoid.C * MathF.Sin(latitudeRad)
                 };
+                // Surface normal is the gradient of x²/A² + y²/B² + z²/C².
                 normal = new Vertex()
                 {
-                    X = 2 * geoid.A * ellipsoid.X,
-                    Y = 2 * geoid.B * ellipsoid.Y,
-                    Z = 2 * geoid.C * ellipsoid.Z
+                    X = ellipsoid.X / (geoid.A * geoid.A),
+                    Y = ellipsoid.Y / (geoid.B * geoid.B),
+                    Z = ellipsoid.Z / (geoid.C * geoid.C)
                 }.Normalize();
-                Vertex elevation = normal * (topoPicker(longitude, latitude) - bathPicker(longitude, latitude));
+                // bathPicker returns signed depth (negative below sea level), so it is added, not subtracted.
+                Vertex elevation = normal * (topoPicker(longitude, latitude) + bathPicker(longitude, latitude));
                 Vertex position = ellipsoid + elevation;
 
                 VertexMap.Remove(VertexList[i]);

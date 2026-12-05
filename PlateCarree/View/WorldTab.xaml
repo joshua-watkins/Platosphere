@@ -62,7 +62,7 @@
                 <TextBlock Grid.Column="2" TextAlignment="Right" Text="auto"/>
                 <CheckBox Grid.Column="4" IsChecked="{x:Bind Path=VM.IsAutoResolution, Mode=TwoWay}" Command="{x:Bind Path=VM.CalculateResolution}"/>
             </Grid>
-            <Slider Minimum="5" Maximum="15" IsEnabled="{x:Bind Path=VM.IsManualResolution, Mode=OneWay}" Value="{x:Bind Path=VM.Resolution, Mode=TwoWay}" Visibility="{x:Bind Path=VM.IsPlatonicGeometry}"/>
+            <Slider Minimum="5" Maximum="11" IsEnabled="{x:Bind Path=VM.IsManualResolution, Mode=OneWay}" Value="{x:Bind Path=VM.Resolution, Mode=TwoWay}" Visibility="{x:Bind Path=VM.IsPlatonicGeometry}"/>
             <TextBlock Margin="12,0" Text="Tilt"/>
             <Slider Minimum="-90" Maximum="90" Value="{x:Bind Path=Renderer.Tilt, Mode=TwoWay}"/>
             <Button HorizontalAlignment="Stretch" Content="Generate World" Command="{x:Bind Path=VM.GenerateWorld}" CommandParameter="{x:Bind Path=Renderer}"/>

@@ -32,23 +32,18 @@ namespace PlateCarree.ViewModel
             }, () => IsTopographyLoaded); // TODO: does not get called when topo image changes. Also, should be the minimum of topo, bath and veg.
             GenerateWorld = new RelayCommand<View.MeshRenderer>(async (renderer) =>
             {
-                World world;
-                if (Geometry == Geometry.Projection)
-                    world = new ProjectionWorld(1024, 1024); // TODO: Add Resolution property to Picker and load from that.
-                else
-                    world = new PlatonicSolidWorld(Resolution, Geometry);
-                //if (Geometry == Model.Geometry.Projection)
-                //    world = Model.World.FromMaps(Model.Geometry.Projection, topographyData, bathymetryData, vegetationData, Model.Geoids.WGS84);
-                //else
-                //{
-                //    world = new Model.PlatonicSolidWorld(Resolution, Geometry);
-                //    world.ApplyMaps(topographyData, bathymetryData, vegetationData, Model.Geoids.WGS84);
-                //}
-                world = new PlatonicSolidWorld(Resolution, Geometry);
+                // Topography is required; bathymetry defaults to 0 and vegetation to white when not loaded.
+                if (!IsTopographyLoaded)
+                    return;
+                bool hasBathymetry = IsBathymetryLoaded, hasVegetation = IsVegetationLoaded;
+
+                // TODO: ProjectionWorld's face indexing is broken and PlatonicSolidWorld always builds a tetrahedron,
+                // so every geometry currently goes through the subdivided tetrahedron.
+                World world = new PlatonicSolidWorld(Resolution, Geometry);
                 await world.ApplyMaps(Geoids.WGS84,
                     (lon, lat) => TopographyPicker.GetElevation(lon, lat, 8.848f),
-                    (lon, lat) => BathymetryPicker.GetElevation(lon, lat, -8f),
-                    (lon, lat, offset) => VegetationPicker.GetElevation(lon, lat, 1f, offset)
+                    (lon, lat) => hasBathymetry ? BathymetryPicker.GetElevation(lon, lat, -8f) : 0f,
+                    (lon, lat, channel) => hasVegetation ? VegetationPicker.GetChannel(lon, lat, channel) : 1f
                     );
 
                 renderer.Mesh = View.Mesh.FromColors(world.GetVertexBuffer().ToArray(), world.GetColorBuffer().ToArray(), world.GetIndexBuffer().ToArray());
