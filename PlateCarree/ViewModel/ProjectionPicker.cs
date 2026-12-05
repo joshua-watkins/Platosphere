@@ -35,8 +35,7 @@ namespace PlateCarree.ViewModel
                 }
             }
         }
-        // [x, y, channel] with channels in BGR order, matching the Bgra8 decode.
-        private byte[,,] SingleCache { get; set; }
+        private Model.MapImage Map { get; set; }
 
         private BitmapImage a1 = null;
         public BitmapImage A1
@@ -172,24 +171,12 @@ namespace PlateCarree.ViewModel
                 if (file == null)
                     return;
 
-                // Force BGRA8 so the 4-bytes-per-pixel indexing below holds for greyscale and 16-bit images too.
+                // Force BGRA8 so MapImage's 4-bytes-per-pixel layout holds for greyscale and 16-bit images too.
                 BitmapDecoder decoder = await BitmapDecoder.CreateAsync(file);
                 PixelDataProvider pixels = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore,
                     new BitmapTransform(), ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
-                byte[] imageData = pixels.DetachPixelData();
-                int width = (int)decoder.PixelWidth, height = (int)decoder.PixelHeight;
-                byte[,,] cache = new byte[width, height, 3];
-                for (int h = 0; h < height; h++)
-                {
-                    int row = 4 * width * h;
-                    for (int w = 0; w < width; w++)
-                    {
-                        cache[w, h, 0] = imageData[row + 4 * w + 0]; // B
-                        cache[w, h, 1] = imageData[row + 4 * w + 1]; // G
-                        cache[w, h, 2] = imageData[row + 4 * w + 2]; // R
-                    }
-                }
-                SingleCache = cache;
+                Map = new Model.MapImage((int)decoder.PixelWidth, (int)decoder.PixelHeight, pixels.DetachPixelData(),
+                    Model.Projection.Projections.PlateCarree);
 
                 // The decoder has consumed the stream; rewind it for the preview image.
                 file.Seek(0);
@@ -199,49 +186,16 @@ namespace PlateCarree.ViewModel
             }
         }
 
-        private void CoordToPixel(float longitude, float latitude, out int x, out int y)
-        {
-            Model.Projection.Projection projection = Model.Projection.Projections.PlateCarree;
-            projection.CoordToImage(longitude, latitude, out float u, out float v);
+        /// <summary>Samples one colour channel (0 = B, 1 = G, 2 = R) as 0..1, bilinearly interpolated.</summary>
+        public float GetChannel(float longitude, float latitude, int channel) => Map.GetChannel(longitude, latitude, channel);
 
-            // Image row 0 is north (+90), so v = +1 maps to the top row.
-            x = (int)MathF.Round((u + 1f) / 2f * (SingleCache.GetLength(0) - 1));
-            y = (int)MathF.Round((1f - v) / 2f * (SingleCache.GetLength(1) - 1));
-        }
-
-        /// <summary>Samples one colour channel (0 = B, 1 = G, 2 = R) as 0..1.</summary>
-        public float GetChannel(float longitude, float latitude, int channel)
-        {
-            CoordToPixel(longitude, latitude, out int x, out int y);
-            return SingleCache[x, y, channel] / 255f;
-        }
-
-        /// <summary>Samples brightness (mean of R, G, B) scaled to 0..limit.</summary>
+        /// <summary>Samples brightness (mean of R, G, B) scaled to 0..limit, bilinearly interpolated.</summary>
         public float GetElevation(float longitude, float latitude, float limit) // 8.848 for Earth Mt Everest. -8 for NASA bathymetry data
-        {
-            CoordToPixel(longitude, latitude, out int x, out int y);
-
-            //int minX = (int)Math.Floor(x), maxX = (int)Math.Ceiling(x), minY = (int)Math.Floor(y), maxY = (int)Math.Ceiling(y);
-            //float minXdata, maxXdata, minYdata, maxYdata;
-
-            //minXdata = (maxX - x) * SingleCache[minX, minY] / 255f;
-            //maxXdata = (x - minX) * SingleCache[maxX, minY] / 255f;
-            //minYdata = minXdata + maxXdata;
-
-            //minXdata = (maxX - x) * SingleCache[minX, maxY] / 255f;
-            //maxXdata = (x - minX) * SingleCache[maxX, maxY] / 255f;
-            //maxYdata = minXdata + maxXdata;
-
-            //float data = (maxY - y) * minYdata + (y - minY) * maxYdata;
-
-            float data = (SingleCache[x, y, 0] + SingleCache[x, y, 1] + SingleCache[x, y, 2]) / (3f * 255f);
-
-            return data * limit;
-        }
+            => Map.GetBrightness(longitude, latitude) * limit;
 
         private readonly float ReciprocalLog2 = 1f / MathF.Log(2f);
         private readonly float BaseResolution = MathF.Log(MathF.Cos(MathF.Asin(-1f / 3f)) / 3f) / MathF.Log(2f);
-        public int LoadedResolution => !IsComplete ? 0 : true /* IsSingle */ ? (int)MathF.Floor(MathF.Log(SingleCache.GetLength(0)) * ReciprocalLog2 + BaseResolution) : -1 ;
+        public int LoadedResolution => !IsComplete ? 0 : true /* IsSingle */ ? (int)MathF.Floor(MathF.Log(Map.Width) * ReciprocalLog2 + BaseResolution) : -1 ;
         
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged(string propName)

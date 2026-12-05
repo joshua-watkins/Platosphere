@@ -22,5 +22,7 @@
         }
 
         public override bool Contains(float x, float y) => System.MathF.Abs(x) <= 1f && System.MathF.Abs(y) <= 1f;
+
+        public override bool WrapsHorizontally => true;
     }
 }

@@ -1,0 +1,97 @@
+using System;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PlateCarree.Model;
+using PlateCarree.Model.Projection;
+
+namespace PlateCarree.Tests
+{
+    [TestClass]
+    public class MapImageTests
+    {
+        /// <summary>A greyscale BGRA image from row-major grey levels, top row first.</summary>
+        private static MapImage Grey(int width, int height, byte[] levels, Projection projection = null)
+        {
+            byte[] pixels = new byte[width * height * 4];
+            for (int i = 0; i < levels.Length; i++)
+                pixels[4 * i] = pixels[4 * i + 1] = pixels[4 * i + 2] = levels[i];
+            return new MapImage(width, height, pixels, projection ?? Projections.PlateCarree);
+        }
+
+        // A 4 × 2 plate carrée image: each pixel covers 90° of longitude and 90° of latitude.
+        // Pixel centres are at longitudes −135, −45, 45, 135 and latitudes 45 (top row), −45.
+        private static readonly MapImage FourByTwo = Grey(4, 2, new byte[]
+        {
+            0, 51, 102, 153,
+            255, 204, 153, 102,
+        });
+
+        [TestMethod]
+        public void PixelCentres_ReturnExactPixelValues()
+        {
+            Assert.AreEqual(0f, FourByTwo.GetBrightness(-135, 45), 1e-6f);
+            Assert.AreEqual(51 / 255f, FourByTwo.GetBrightness(-45, 45), 1e-6f);
+            Assert.AreEqual(153 / 255f, FourByTwo.GetBrightness(135, 45), 1e-6f);
+            Assert.AreEqual(255 / 255f, FourByTwo.GetBrightness(-135, -45), 1e-6f);
+        }
+
+        [TestMethod]
+        public void BetweenCentres_InterpolatesLinearly()
+        {
+            // Halfway between −135 and −45 on the top row.
+            Assert.AreEqual(25.5f / 255f, FourByTwo.GetBrightness(-90, 45), 1e-6f);
+            // A quarter of the way.
+            Assert.AreEqual(12.75f / 255f, FourByTwo.GetBrightness(-112.5f, 45), 1e-6f);
+            // Halfway down between rows, at the first column: (0 + 255) / 2.
+            Assert.AreEqual(127.5f / 255f, FourByTwo.GetBrightness(-135, 0), 1e-6f);
+            // Centre of four pixels: (0 + 51 + 255 + 204) / 4.
+            Assert.AreEqual(127.5f / 255f, FourByTwo.GetBrightness(-90, 0), 1e-6f);
+        }
+
+        [TestMethod]
+        public void PlateCarree_WrapsAcrossTheDateLine()
+        {
+            // At ±180 the sample is halfway between the last column (153) and the first (0) on the top row.
+            Assert.AreEqual(76.5f / 255f, FourByTwo.GetBrightness(180, 45), 1e-6f);
+            Assert.AreEqual(76.5f / 255f, FourByTwo.GetBrightness(-180, 45), 1e-6f);
+        }
+
+        [TestMethod]
+        public void Poles_ClampToTheEdgeRow()
+        {
+            Assert.AreEqual(0f, FourByTwo.GetBrightness(-135, 90), 1e-6f);
+            Assert.AreEqual(1f, FourByTwo.GetBrightness(-135, -90), 1e-6f);
+        }
+
+        [TestMethod]
+        public void NonWrappingProjection_ClampsAtTheEdges()
+        {
+            MapImage image = Grey(4, 2, new byte[] { 0, 51, 102, 153, 255, 204, 153, 102 }, Projections.Sinusoidal);
+
+            // On the equator, sinusoidal x = longitude / 180 as for plate carrée, so 180° is the right edge.
+            // The equator is halfway between the rows. Without wrapping, only the last column (153 and 102)
+            // contributes; with wrapping, the first column (0 and 255) would be blended in.
+            Assert.AreEqual((153 + 102) / 2f / 255f, image.GetBrightness(180, 0), 1e-6f);
+        }
+
+        [TestMethod]
+        public void Channels_AreReadInBgrOrder()
+        {
+            byte[] pixels = { 10, 20, 30, 255 };
+            MapImage image = new MapImage(1, 1, pixels, Projections.PlateCarree);
+
+            Assert.AreEqual(10 / 255f, image.GetChannel(0, 0, MapImage.Blue), 1e-6f);
+            Assert.AreEqual(20 / 255f, image.GetChannel(0, 0, MapImage.Green), 1e-6f);
+            Assert.AreEqual(30 / 255f, image.GetChannel(0, 0, MapImage.Red), 1e-6f);
+            Assert.AreEqual(20 / 255f, image.GetBrightness(0, 0), 1e-6f, "alpha is ignored");
+        }
+
+        [TestMethod]
+        public void Constructor_ValidatesArguments()
+        {
+            Assert.ThrowsExactly<ArgumentException>(() => new MapImage(2, 2, new byte[12], Projections.PlateCarree));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new MapImage(0, 2, Array.Empty<byte>(), Projections.PlateCarree));
+            Assert.ThrowsExactly<ArgumentNullException>(() => new MapImage(1, 1, new byte[4], null));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => FourByTwo.GetChannel(0, 0, 3));
+        }
+    }
+}

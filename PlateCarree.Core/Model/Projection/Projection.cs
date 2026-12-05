@@ -21,6 +21,12 @@ namespace PlateCarree.Model.Projection
         /// <summary>True if the image point lies on the map (inside its outline).</summary>
         public abstract bool Contains(float x, float y);
 
+        /// <summary>
+        /// True if the map's left and right edges are the same meridian along their whole length,
+        /// so sampling across x = ±1 should wrap around.
+        /// </summary>
+        public virtual bool WrapsHorizontally => false;
+
         protected static void ValidateCoord(float longitude, float latitude)
         {
             if (!(MathF.Abs(longitude) <= 180f))

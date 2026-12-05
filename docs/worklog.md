@@ -380,6 +380,46 @@ changed its API freely.
 statement type, float round trips, and for `ExportObj`: counts, colours, and
 1-based outward-facing faces.
 
+## 8. Bilinear map sampling (item 5)
+
+**The commented-out bilinear code was not correct.** It took neighbours with
+`floor` and `ceil`, so whenever the sample point fell exactly on a pixel,
+`floor == ceil` and both weights `(ceil − x)` and `(x − floor)` were 0. Those
+samples came out as 0, i.e. black or sea level. It also indexed the cache as
+2-D after the cache became `[x, y, channel]`, and didn't handle the image
+edges. So I wrote a new version rather than enabling it.
+
+**New `Model.MapImage` in Core** (unit-testable; the view model now
+delegates to it):
+
+- **Pixel-centre convention (decision):** pixel *i* covers [i, i+1) of the
+  image, so its centre is at i + 0.5. Equirectangular data sets such as NASA's
+  Blue Marble and ETOPO define pixels as areas this way. The old
+  nearest-pixel code instead stretched the first and last pixel *centres* to
+  exactly ±180°, which shifted the map by up to half a pixel.
+- **Date line:** plate carrée maps wrap horizontally, so a sample at 180° is
+  blended from the last and first columns. Before, it took only one of them,
+  which made a visible seam on the globe. A new `Projection.WrapsHorizontally`
+  property is true only for plate carrée.
+- **Poles and non-wrapping edges** clamp to the edge pixel.
+- **Brightness** (used for elevation) is interpolated from the summed RGB, so
+  it's exactly the mean of three interpolated channels.
+
+**Item 8 (wasted work), done here too:** `MapImage` keeps the decoder's BGRA
+buffer as it is. Before, every load copied it pixel by pixel into a
+`byte[w, h, 3]`. For a 21600 × 10800 image that copy was 233 million
+iterations and 700 MB more memory.
+
+**Known limitation:** for the curved projections (Sinusoidal, Hammer,
+Mollweide), samples within half a pixel of the outline blend in background
+pixels from outside the map. The image picker only produces plate carrée maps
+today (`ProjectionPicker` hard-codes it), so this doesn't affect anything yet.
+
+**Tests (hand-computed values on a 4 × 2 image):** exact values at pixel
+centres; interpolation at ½ and ¼ steps and at a four-pixel centre; wrapping
+at ±180°; clamping at the poles and at a non-wrapping edge; BGR channel order
+with alpha ignored; argument validation.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start
