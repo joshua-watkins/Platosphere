@@ -176,6 +176,66 @@ I deliberately did **not** add a test against a "published" reference value.
 The one I recalled from memory didn't match a hand calculation, so I couldn't
 trust it.
 
+## 4. Other Platonic solids (item 1; also item 20)
+
+`PlatonicSolidWorld` used to build a tetrahedron whatever `Geometry` it was
+given. It now builds all five solids, from a new `PlatonicSolids` class.
+
+**How the base solids are built:**
+
+- **Vertices** use the standard coordinates, normalized onto the unit sphere.
+  The tetrahedron keeps its original hand-placed vertices (one at the north
+  pole), so existing tetrahedron worlds look the same.
+- **Faces are derived from the geometry, not typed in by hand.** For the
+  triangle-faced solids (tetrahedron, octahedron, icosahedron), every three
+  vertices that are mutually one edge apart form a face. For the cube and
+  dodecahedron, each face is the 4 or 5 vertices furthest along that face's
+  normal (the vertices of the dual solid), sorted into order around the
+  normal. Typing in 60 index triples by hand would be error-prone and hard to
+  review.
+- **Square and pentagonal faces are split into a fan around a new centre
+  vertex**, rather than along diagonals. This gives triangles that are closer
+  to equilateral, so the subdivided mesh is more even. The cost is extra base
+  triangles: 24 for the cube and 60 for the dodecahedron.
+- **Winding:** each triangle is oriented to match the original tetrahedron,
+  which the renderer draws as front-facing: (B − A) × (C − A) points into the
+  sphere. Subdivision keeps the winding.
+
+**Bug found by the tests:** my first dodecahedron used the wrong dual
+icosahedron for its face normals. (0, ±1, ±φ) is the dual of the *other*
+dodecahedron orientation; this one needs (0, ±φ, ±1). The face and vertex
+counts still came out right, but the "faces" were the wrong vertices and
+pentagon diagonals became edges. The closed-mesh test caught it after one
+subdivision (12 extra vertices, one per face). A new test checks each face
+directly: every side must be one edge long.
+
+**Platonic Base picker (item 20 done here):** the combo box was empty, so
+there was no way to choose a solid. WinUI 3 can't display boxed .NET enum
+values as items, so the combo box now binds to the solid's name (`GeometryName`)
+instead. `Geometry` now raises `PropertyChanged`, along with `GeometryName`
+and `IsPlatonicGeometry`.
+
+Projection tabs still generate a subdivided tetrahedron until `ProjectionWorld`
+is fixed (item 9).
+
+**Tests:**
+
+- Each solid has the right vertex, face and side counts, and every face is a
+  regular polygon in cyclic order.
+- Triangle counts after the fan split are correct.
+- For every solid, at resolutions 0 to 3, the counts follow Euler's formula
+  (V = F/2 + 2) and faces ×4 per level.
+- Vertices lie on the unit sphere, and indices are in range.
+- Every triangle is wound the same way.
+- The mesh is closed: each directed edge appears once and its reverse
+  appears once.
+
+**Verified in the app:** the Platonic Base combo box lists the five solids and
+selecting one updates the view model. I did *not* see a generated cube or
+icosahedron on screen. Generating needs a topography image, and the file
+picker can't be driven from automation. Save/Open (item 14) will make that
+possible by opening a setup file from the command line.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start

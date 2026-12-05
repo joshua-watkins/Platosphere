@@ -53,64 +53,63 @@ namespace PlateCarree.Model.World
             return tetrahedron;
         }
 
+        /// <summary>
+        /// Builds the base solid: its vertices on the unit sphere and its faces as triangles.
+        /// Square and pentagonal faces are split into a fan around a new centre vertex,
+        /// which gives more even triangles than splitting along diagonals.
+        /// </summary>
         public PlatonicSolidWorld(Geometry geometry)
         {
             Geometry = geometry;
 
-            Vertex A, B, C, D; // these may be in wrong order based on wiki
-            VertexMap[A = new Vertex()
-            {
-                X = 0,
-                Y = 0,
-                Z = 1
-            }] = VertexMap.Count;
-            VertexList.Add(A);
-            VertexMap[B = new Vertex()
-            {
-                X = -MathF.Sqrt(2.0f / 9),
-                Y = -MathF.Sqrt(2.0f / 3),
-                Z = -1.0f / 3
-            }] = VertexMap.Count;
-            VertexList.Add(B);
-            VertexMap[C = new Vertex()
-            {
-                X = MathF.Sqrt(8.0f / 9),
-                Y = 0,
-                Z = -1.0f / 3
-            }] = VertexMap.Count;
-            VertexList.Add(C);
-            VertexMap[D = new Vertex()
-            {
-                X = -MathF.Sqrt(2.0f / 9),
-                Y = MathF.Sqrt(2.0f / 3),
-                Z = -1.0f / 3
-            }] = VertexMap.Count;
-            VertexList.Add(D);
+            (System.Numerics.Vector3[] vertices, int[][] polygons) = PlatonicSolids.Create(geometry);
 
-            Faces.Add(new Face()
+            int[] index = new int[vertices.Length];
+            for (int i = 0; i < vertices.Length; i++)
+                index[i] = AddVertex(new Vertex() { X = vertices[i].X, Y = vertices[i].Y, Z = vertices[i].Z });
+
+            foreach (int[] polygon in polygons)
             {
-                A = VertexMap[A],
-                B = VertexMap[C],
-                C = VertexMap[B]
-            });
-            Faces.Add(new Face()
+                if (polygon.Length == 3)
+                {
+                    AddTriangle(index[polygon[0]], index[polygon[1]], index[polygon[2]]);
+                    continue;
+                }
+
+                Vertex centre = new Vertex();
+                foreach (int i in polygon)
+                    centre += VertexList[index[i]];
+                int centreIndex = AddVertex(centre.Normalize());
+
+                for (int i = 0; i < polygon.Length; i++)
+                    AddTriangle(centreIndex, index[polygon[i]], index[polygon[(i + 1) % polygon.Length]]);
+            }
+        }
+
+        private int AddVertex(Vertex vertex)
+        {
+            if (!VertexMap.TryGetValue(vertex, out int i))
             {
-                A = VertexMap[A],
-                B = VertexMap[B],
-                C = VertexMap[D]
-            });
-            Faces.Add(new Face()
-            {
-                A = VertexMap[A],
-                B = VertexMap[D],
-                C = VertexMap[C]
-            });
-            Faces.Add(new Face()
-            {
-                A = VertexMap[B],
-                B = VertexMap[C],
-                C = VertexMap[D]
-            });
+                i = VertexList.Count;
+                VertexMap.Add(vertex, i);
+                VertexList.Add(vertex);
+            }
+            return i;
+        }
+
+        /// <summary>
+        /// Adds a triangle wound like the original tetrahedron's faces, which the renderer draws as front-facing:
+        /// (B − A) × (C − A) points into the sphere.
+        /// </summary>
+        private void AddTriangle(int a, int b, int c)
+        {
+            Vertex va = VertexList[a], vb = VertexList[b], vc = VertexList[c];
+            float nx = (vb.Y - va.Y) * (vc.Z - va.Z) - (vb.Z - va.Z) * (vc.Y - va.Y);
+            float ny = (vb.Z - va.Z) * (vc.X - va.X) - (vb.X - va.X) * (vc.Z - va.Z);
+            float nz = (vb.X - va.X) * (vc.Y - va.Y) - (vb.Y - va.Y) * (vc.X - va.X);
+            bool pointsOutward = nx * (va.X + vb.X + vc.X) + ny * (va.Y + vb.Y + vc.Y) + nz * (va.Z + vb.Z + vc.Z) > 0;
+
+            Faces.Add(pointsOutward ? new Face() { A = a, B = c, C = b } : new Face() { A = a, B = b, C = c });
         }
 
         public PlatonicSolidWorld(int resolutionLevel, Geometry geometry) : this(geometry)

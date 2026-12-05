@@ -37,9 +37,8 @@ namespace PlateCarree.ViewModel
                     return;
                 bool hasBathymetry = IsBathymetryLoaded, hasVegetation = IsVegetationLoaded;
 
-                // TODO: ProjectionWorld's face indexing is broken and PlatonicSolidWorld always builds a tetrahedron,
-                // so every geometry currently goes through the subdivided tetrahedron.
-                World world = new PlatonicSolidWorld(Resolution, Geometry);
+                // TODO: ProjectionWorld's face indexing is broken, so projection tabs use a subdivided tetrahedron for now.
+                World world = new PlatonicSolidWorld(Resolution, IsPlatonicGeometry ? Geometry : Geometry.Tetrahedron);
                 await world.ApplyMaps(Geoids.WGS84,
                     (lon, lat) => TopographyPicker.GetElevation(lon, lat, 8.848f),
                     (lon, lat) => hasBathymetry ? -MaxOceanDepth * BathymetryDepth(lon, lat) : 0f,
@@ -68,9 +67,34 @@ namespace PlateCarree.ViewModel
 
         public StorageFile SaveFile { get; set; }
         public string Name { get; set; } // TODO: either set by loadfromsave or set to title
-        public Geometry Geometry { get; set; } // TODO: update this along with title from loadfromsave
+        private Geometry geometry;
+        public Geometry Geometry
+        {
+            get => geometry;
+            set
+            {
+                if (value != geometry)
+                {
+                    geometry = value;
+                    OnPropertyChanged(nameof(Geometry));
+                    OnPropertyChanged(nameof(GeometryName));
+                    OnPropertyChanged(nameof(IsPlatonicGeometry));
+                }
+            }
+        }
         public bool IsPlatonicGeometry => Geometry != Geometry.Unknown && Geometry != Geometry.Projection;
-        public List<Geometry> PlatonicGeometries => Enum.GetValues(typeof(Geometry)).Cast<Geometry>().Skip(2).ToList();
+
+        // WinUI 3 can't display boxed .NET enums in a ComboBox (items render blank), so the picker binds to names.
+        public List<string> PlatonicGeometries { get; } = Enum.GetNames<Geometry>().Skip(2).ToList();
+        public string GeometryName
+        {
+            get => Geometry.ToString();
+            set
+            {
+                if (Enum.TryParse(value, out Geometry parsed))
+                    Geometry = parsed;
+            }
+        }
 
         public async Task LoadFromSaveFile() // TODO: should be static.
         {
