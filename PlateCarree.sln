@@ -9,6 +9,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PlateCarree.Core", "PlateCa
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Wavefront Formats", "Wavefront Formats\Wavefront Formats.csproj", "{A22DF350-86F6-4DE1-BC25-A899E57BA29C}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PlateCarree.Tests", "PlateCarree.Tests\PlateCarree.Tests.csproj", "{3F6B9C2D-5E41-4A7B-9D8C-1B2E3F4A5C6D}"
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{65582B13-D0C6-4F38-AC8A-1BB369899B6C}"
 	ProjectSection(SolutionItems) = preProject
 		README.md = README.md
@@ -47,6 +49,14 @@ Global
 		{A22DF350-86F6-4DE1-BC25-A899E57BA29C}.Release|ARM64.Build.0 = Release|Any CPU
 		{A22DF350-86F6-4DE1-BC25-A899E57BA29C}.Release|x64.ActiveCfg = Release|Any CPU
 		{A22DF350-86F6-4DE1-BC25-A899E57BA29C}.Release|x64.Build.0 = Release|Any CPU
+		{3F6B9C2D-5E41-4A7B-9D8C-1B2E3F4A5C6D}.Debug|ARM64.ActiveCfg = Debug|Any CPU
+		{3F6B9C2D-5E41-4A7B-9D8C-1B2E3F4A5C6D}.Debug|ARM64.Build.0 = Debug|Any CPU
+		{3F6B9C2D-5E41-4A7B-9D8C-1B2E3F4A5C6D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{3F6B9C2D-5E41-4A7B-9D8C-1B2E3F4A5C6D}.Debug|x64.Build.0 = Debug|Any CPU
+		{3F6B9C2D-5E41-4A7B-9D8C-1B2E3F4A5C6D}.Release|ARM64.ActiveCfg = Release|Any CPU
+		{3F6B9C2D-5E41-4A7B-9D8C-1B2E3F4A5C6D}.Release|ARM64.Build.0 = Release|Any CPU
+		{3F6B9C2D-5E41-4A7B-9D8C-1B2E3F4A5C6D}.Release|x64.ActiveCfg = Release|Any CPU
+		{3F6B9C2D-5E41-4A7B-9D8C-1B2E3F4A5C6D}.Release|x64.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

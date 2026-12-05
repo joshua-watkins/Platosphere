@@ -117,6 +117,21 @@ through UI Automation.
 F5, or run `dotnet build -p:Platform=x64` and launch
 `PlateCarree\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\PlateCarree.exe`.
 
+## 2. Unit test project (item 24)
+
+`PlateCarree.Tests` is a `net10.0` **MSTest** project that references
+`PlateCarree.Core` and `Wavefront Formats`. I picked MSTest because it's the
+Visual Studio default with no extra setup, and the packages were already in
+the local cache. `PlateCarree.Core` grants `InternalsVisibleTo` to the test
+project so the internal projection classes can be tested directly.
+
+The project starts with baseline tests for behaviour that is already correct:
+`Vertex` maths, and tetrahedron subdivision (face and vertex counts follow
+Euler's formula, vertices lie on the unit sphere, indices are in range). Each
+later fix adds tests for the behaviour it changes.
+
+Run with `dotnet test`, or from Test Explorer in Visual Studio.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start
