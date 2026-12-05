@@ -48,6 +48,16 @@
             <v:ProjectionPicker Height="128" MapType="topography" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.TopographyPicker}"/>
             <TextBlock TextAlignment="Center" Text="Bathymetry" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
             <v:ProjectionPicker Height="128" MapType="bathymetry" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.BathymetryPicker}"/>
+            <Grid Height="20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="4"/>
+                    <ColumnDefinition Width="20"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="1" Text="Bright is deep"/>
+                <CheckBox Grid.Column="3" IsChecked="{x:Bind Path=VM.IsBathymetryBrightDeep, Mode=TwoWay}"/>
+            </Grid>
             <TextBlock TextAlignment="Center" Text="Vegetation" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
             <v:ProjectionPicker Height="128" MapType="vegetation" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.VegetationPicker}"/>
             <Grid Height="20" Visibility="{x:Bind Path=VM.IsPlatonicGeometry}">

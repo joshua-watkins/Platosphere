@@ -42,7 +42,7 @@ namespace PlateCarree.ViewModel
                 World world = new PlatonicSolidWorld(Resolution, Geometry);
                 await world.ApplyMaps(Geoids.WGS84,
                     (lon, lat) => TopographyPicker.GetElevation(lon, lat, 8.848f),
-                    (lon, lat) => hasBathymetry ? BathymetryPicker.GetElevation(lon, lat, -8f) : 0f,
+                    (lon, lat) => hasBathymetry ? -MaxOceanDepth * BathymetryDepth(lon, lat) : 0f,
                     (lon, lat, channel) => hasVegetation ? VegetationPicker.GetChannel(lon, lat, channel) : 1f
                     );
 
@@ -143,11 +143,35 @@ namespace PlateCarree.ViewModel
         }
 
 
+        private const float MaxOceanDepth = 8f; // km, deepest value a bathymetry map can express.
+
+        private bool isBathymetryBrightDeep = true;
+        /// <summary>True when bright bathymetry pixels mean deep water; false when bright means shallow.</summary>
+        public bool IsBathymetryBrightDeep
+        {
+            get => isBathymetryBrightDeep;
+            set
+            {
+                if (value != isBathymetryBrightDeep)
+                {
+                    isBathymetryBrightDeep = value;
+                    OnPropertyChanged(nameof(IsBathymetryBrightDeep));
+                }
+            }
+        }
+
+        /// <summary>Normalized depth at a coordinate, 0 (sea level) to 1 (MaxOceanDepth).</summary>
+        private float BathymetryDepth(float longitude, float latitude)
+        {
+            float brightness = BathymetryPicker.GetElevation(longitude, latitude, 1f);
+            return IsBathymetryBrightDeep ? brightness : 1f - brightness;
+        }
+
         public bool IsTopographyLoaded => TopographyPicker.IsComplete;
         public bool IsBathymetryLoaded => BathymetryPicker.IsComplete;
         public bool IsVegetationLoaded => VegetationPicker.IsComplete;
 
-        private int resolution = 10;
+        private int resolution = 6;
         public int Resolution
         {
             get => resolution;
