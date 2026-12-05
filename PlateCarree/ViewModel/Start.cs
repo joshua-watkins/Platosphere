@@ -1,6 +1,4 @@
-﻿using PlateCarree.Model.World;
-using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
+using PlateCarree.Model.World;
 
 namespace PlateCarree.ViewModel
 {
@@ -8,12 +6,12 @@ namespace PlateCarree.ViewModel
     {
         public RelayCommand NewProjection { get; private set; } = new RelayCommand(() =>
         {
-            ((Frame)Window.Current.Content).Navigate(typeof(View.Main), new WorldTab(Geometry.Projection));
+            App.RootFrame.Navigate(typeof(View.Main), new WorldTab(Geometry.Projection));
         });
 
         public RelayCommand NewPlatonicSolid { get; private set; } = new RelayCommand(() =>
         {
-            ((Frame)Window.Current.Content).Navigate(typeof(View.Main), new WorldTab(Geometry.Tetrahedron));
+            App.RootFrame.Navigate(typeof(View.Main), new WorldTab(Geometry.Tetrahedron));
         });
 
         public RelayCommand OpenFile { get; private set; } = new RelayCommand(() =>

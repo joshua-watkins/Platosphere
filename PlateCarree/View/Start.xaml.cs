@@ -1,5 +1,4 @@
-﻿using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls;
 
 namespace PlateCarree.View
 {
@@ -8,7 +7,7 @@ namespace PlateCarree.View
         public Start()
         {
             InitializeComponent();
-            Window.Current.SetTitleBar(TitleBar);
+            App.MainWindow.SetTitleBar(TitleBar);
         }
     }
 }

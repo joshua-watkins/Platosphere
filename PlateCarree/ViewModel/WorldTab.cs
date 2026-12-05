@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -9,8 +9,8 @@ using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
-using Windows.UI.Xaml.Media;
-using Windows.UI.Xaml.Media.Imaging;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 using PlateCarree.Model;
 using PlateCarree.Model.Projection;
@@ -30,7 +30,7 @@ namespace PlateCarree.ViewModel
                 //if(IsAutoResolution)
                 //    Resolution = (int)MathF.Floor((MathF.Log(topographyData.GetLength(0)) + MathF.Log(MathF.Cos(MathF.Asin(-1f / 3)) / 3)) / MathF.Log(2));
             }, () => IsTopographyLoaded); // TODO: does not get called when topo image changes. Also, should be the minimum of topo, bath and veg.
-            GenerateWorld = new RelayCommand<View.MeshRenderer>(async (renderer) =>
+            GenerateWorld = new RelayCommand<Rendering.MeshRenderer>(async (renderer) =>
             {
                 // Topography is required; bathymetry defaults to 0 and vegetation to white when not loaded.
                 if (!IsTopographyLoaded)
@@ -46,7 +46,7 @@ namespace PlateCarree.ViewModel
                     (lon, lat, channel) => hasVegetation ? VegetationPicker.GetChannel(lon, lat, channel) : 1f
                     );
 
-                renderer.Mesh = View.Mesh.FromColors(world.GetVertexBuffer().ToArray(), world.GetColorBuffer().ToArray(), world.GetIndexBuffer().ToArray());
+                renderer.Mesh = Rendering.Mesh.FromColors(world.GetVertexBuffer().ToArray(), world.GetColorBuffer().ToArray(), world.GetIndexBuffer().ToArray());
                 renderer.Camera.MinRadius = 6400;
                 renderer.Camera.Radius = 15000;
             });
@@ -208,6 +208,6 @@ namespace PlateCarree.ViewModel
         }
         public bool IsSingleMap => !IsSplitMap;
 
-        public RelayCommand<View.MeshRenderer> GenerateWorld { get; private set; }
+        public RelayCommand<Rendering.MeshRenderer> GenerateWorld { get; private set; }
     }
 }

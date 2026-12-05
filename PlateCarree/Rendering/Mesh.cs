@@ -1,0 +1,90 @@
+using System;
+
+namespace PlateCarree.Rendering
+{
+    /// <summary>
+    /// GPU-ready mesh data: interleaved vertices plus a triangle index list.
+    /// </summary>
+    public sealed class Mesh
+    {
+        /// <summary>
+        /// Builds a mesh with a per-vertex colour. Vertex layout: position (3 floats), colour (3 floats).
+        /// </summary>
+        public static Mesh FromColors(float[] vertices, float[] colors, int[] indices)
+        {
+            if (colors.Length != vertices.Length)
+                throw new ArgumentException("There must be one colour per vertex.", nameof(colors));
+
+            Mesh mesh = new Mesh()
+            {
+                Type = MeshType.Colored,
+                VertexCount = vertices.Length / 3,
+                IndexCount = indices.Length
+            };
+
+            mesh.VertexData = new float[vertices.Length + colors.Length];
+            for (int i = 0, v = 0, c = 0; i < mesh.VertexData.Length; i += 6, v += 3, c += 3)
+            {
+                mesh.VertexData[i + 0] = vertices[v + 0];
+                mesh.VertexData[i + 1] = vertices[v + 1];
+                mesh.VertexData[i + 2] = vertices[v + 2];
+                mesh.VertexData[i + 3] = colors[c + 0];
+                mesh.VertexData[i + 4] = colors[c + 1];
+                mesh.VertexData[i + 5] = colors[c + 2];
+            }
+
+            mesh.IndexData = (int[])indices.Clone();
+
+            return mesh;
+        }
+
+        /// <summary>
+        /// Builds a textured mesh. Vertex layout: position (3 floats), texture coordinates (2 floats).
+        /// The texture is 32-bit BGRA pixel data, row-major, <paramref name="textureWidth"/> pixels per row.
+        /// </summary>
+        public static Mesh FromCoordinates(float[] vertices, float[] coordinates, int[] indices, byte[] texturePixels, int textureWidth, int textureHeight)
+        {
+            if (coordinates.Length / 2 != vertices.Length / 3)
+                throw new ArgumentException("There must be one coordinate pair per vertex.", nameof(coordinates));
+
+            Mesh mesh = new Mesh()
+            {
+                Type = MeshType.Textured,
+                VertexCount = vertices.Length / 3,
+                IndexCount = indices.Length
+            };
+
+            float[] vertexData = new float[vertices.Length + coordinates.Length];
+            for (int i = 0, v = 0, c = 0; i < vertexData.Length; i += 5, v += 3, c += 2)
+            {
+                vertexData[i + 0] = vertices[v + 0];
+                vertexData[i + 1] = vertices[v + 1];
+                vertexData[i + 2] = vertices[v + 2];
+                vertexData[i + 3] = coordinates[c + 0];
+                vertexData[i + 4] = coordinates[c + 1];
+            }
+
+            mesh.IndexData = (int[])indices.Clone();
+
+            mesh.TexturePixels = (byte[])texturePixels.Clone();
+            mesh.TextureWidth = textureWidth;
+            mesh.TextureHeight = textureHeight;
+
+            return mesh;
+        }
+
+        private Mesh()
+        {
+        }
+
+        public MeshType Type { get; private set; } = MeshType.Unknown;
+        public int VertexCount { get; private set; }
+        public int IndexCount { get; private set; }
+
+        internal float[] VertexData { get; private set; }
+        internal int[] IndexData { get; private set; }
+        internal byte[] TexturePixels { get; private set; }
+        internal int TextureWidth { get; private set; }
+        internal int TextureHeight { get; private set; }
+    }
+}

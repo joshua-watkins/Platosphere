@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Windows.Storage;
@@ -19,6 +19,7 @@ namespace PlateCarree.ViewModel
             OpenTab = new RelayCommand(async () =>
             {
                 FileOpenPicker filePicker = new FileOpenPicker();
+                WinRT.Interop.InitializeWithWindow.Initialize(filePicker, App.MainWindowHandle);
                 //filePicker.SuggestedStartLocation = PickerLocationId.Desktop;
                 filePicker.FileTypeFilter.Add(".xtw");
                 StorageFile file = await filePicker.PickSingleFileAsync();
@@ -42,6 +43,7 @@ namespace PlateCarree.ViewModel
             {
                 WorldTab worldTab = (WorldTab)ActiveTab;
                 FileSavePicker filePicker = new FileSavePicker();
+                WinRT.Interop.InitializeWithWindow.Initialize(filePicker, App.MainWindowHandle);
                 filePicker.FileTypeChoices.Add("Extensible Terminus World", new string[] { ".xtw" });
                 StorageFile file = await filePicker.PickSaveFileAsync();
                 if (file != null)
@@ -54,6 +56,7 @@ namespace PlateCarree.ViewModel
             {
                 WorldTab worldTab = (WorldTab)ActiveTab;
                 FileSavePicker filePicker = new FileSavePicker();
+                WinRT.Interop.InitializeWithWindow.Initialize(filePicker, App.MainWindowHandle);
                 filePicker.FileTypeChoices.Add("Wavefront Object", new string[] { ".obj" });
                 filePicker.FileTypeChoices.Add("Serialized Terminus World", new string[] { ".stw" });
                 StorageFile file = await filePicker.PickSaveFileAsync();

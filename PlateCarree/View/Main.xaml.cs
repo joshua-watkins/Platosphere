@@ -1,7 +1,6 @@
-﻿using PlateCarree.ViewModel;
-using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Navigation;
+using PlateCarree.ViewModel;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
 
 namespace PlateCarree.View
 {
@@ -10,7 +9,7 @@ namespace PlateCarree.View
         public Main()
         {
             InitializeComponent();
-            Window.Current.SetTitleBar(TitleBar);
+            App.MainWindow.SetTitleBar(TitleBar);
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)

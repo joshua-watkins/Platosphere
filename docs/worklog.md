@@ -1,0 +1,123 @@
+# Work log — unsupervised session, 2026-12-05
+
+This log records the decisions made while working through the issue list
+without supervision, so they can be reviewed afterwards. Each section maps to
+one or more commits. Item numbers refer to the 27-item list from the review.
+
+## Order of work
+
+Items were not done in list order. The WinUI 3 migration (item 27) was done
+**first**, because:
+
+- **The UWP app can't run on this machine.** Deploying it fails the developer
+  licence check (`Err_DevLicense_Failed`), so nothing in the UI could be
+  verified. An unpackaged WinUI 3 app can be launched and screenshotted
+  directly.
+- **Unit tests (item 24) need a plain .NET library.** UWP projects can only
+  reference .NET Standard 2.0, and the model code uses `MathF`, which needs
+  .NET Standard 2.1. Testing UWP code directly needs a deployed test app,
+  which has the same licence problem.
+- **The renderer would otherwise be fixed twice.** WinUI 3 can't use C++/CX,
+  so the renderer has to be rewritten regardless. Fixing items 6 and 10 in
+  C++/CX first would mean doing that work twice.
+
+After the migration, the remaining items were done roughly in dependency
+order. Each has its own commit.
+
+## 1. Migrate to WinUI 3 (item 27; also items 6 and 23)
+
+**Target stack:**
+- **.NET 10** (current LTS), Windows App SDK **2.7.0**, Windows SDK 10.0.26100.
+- **Unpackaged and self-contained** (`WindowsPackageType=None`,
+  `WindowsAppSDKSelfContained=true`). The app runs straight from `bin\` with
+  no install, no certificate and no Developer Mode. MSIX packaging can be
+  added back later. `Package.appxmanifest` was removed, but the tile and logo
+  assets are kept.
+- **Platforms:** x64 and ARM64, as before.
+
+**Project layout:**
+
+| Project | Was | Now |
+|---|---|---|
+| `PlateCarree` | UWP app (.NET Native) | WinUI 3 app, SDK-style project |
+| `PlateCarree.Core` | — | New `net10.0` library holding `Model/`, moved unchanged from the app. Has no UI dependencies, so it is unit-testable. |
+| `Wavefront Formats` | UWP class library | SDK-style `net10.0` library, code unchanged |
+| `MeshRenderer` | C++/CX Windows Runtime component | **Removed**; rewritten in C# under `PlateCarree/Rendering/` |
+
+**Why the renderer moved to C#:** WinUI 3 doesn't support C++/CX. The
+alternative was a C++/WinRT component plus a C#/WinRT projection project to
+call it, which means two toolchains and a fragile build. Instead, the renderer
+uses [Vortice](https://github.com/amerkoleci/Vortice.Windows) 3.8.3, a thin
+.NET binding for Direct3D 11 and DXGI. The structure is a line-by-line port:
+same shaders, same constant buffer layout, same camera maths, using
+`System.Numerics` matrices. Those have the same row-vector and right-handed
+conventions as the DirectXMath `...RH` functions.
+
+**Rendering target:** the old code drew into a `SurfaceImageSource`. The new
+code draws into a **`SwapChainPanel`**, the recommended surface for continuous
+3D rendering in WinUI 3. A swap chain keeps its back buffers, so the render
+target and depth buffer are created **only when the panel is resized**.
+
+- **Item 6 (resources recreated every frame) is fixed by this.** Your memory
+  leak suspicion was correct. The C++ code called `ComPtr::GetAddressOf()` on
+  the render target, depth stencil and depth texture every frame.
+  `GetAddressOf()` does **not** release the previous object
+  (`ReleaseAndGetAddressOf()` does), so one render target view, one depth
+  texture and one depth view leaked every frame. The same pattern leaked the
+  vertex and index buffers each time a world was generated.
+- The swap chain is sized in physical pixels and scaled back down to the
+  panel's DIPs with `IDXGISwapChain2.MatrixTransform`. The old code ignored
+  the display's DPI scaling.
+
+**Shaders** are compiled when the app starts, with D3DCompiler (`vs_5_0` /
+`ps_5_0`). The `.hlsl` files are copied next to the exe. `d3dcompiler_47.dll`
+ships with Windows 10 and later.
+
+**Faithfully ported bugs:** the textured render path keeps its known bugs (the
+mesh's vertex data is never assigned, the stride is wrong, the semantic and
+offset don't match, the index count is never set). This keeps the migration
+diff a straight port; they are fixed separately under item 10. The one
+unavoidable change is that the texture is now given as decoded BGRA pixels
+rather than encoded image bytes. The old code decoded the image with
+DirectXTK's WIC (Windows Imaging Component) loader. No .NET equivalent is
+available (Vortice.WIC 3.8.3 has no build for this framework), and decoding is
+better done asynchronously by the caller anyway.
+
+**Other changes forced by the platform:**
+- **No `Window.Current` in WinUI 3.** `App` exposes `MainWindow`, `RootFrame`
+  and `MainWindowHandle`. `MainWindow` is a new window that hosts the frame.
+  Pages still provide their own title bar element.
+- **File pickers must be parented** to the window handle
+  (`InitializeWithWindow`) in desktop apps.
+- **Image loading:** `ProjectionPicker` now reads pixels with
+  `BitmapDecoder.GetPixelDataAsync` (a plain `byte[]`) instead of the
+  `IMemoryBufferByteAccess` COM cast, which doesn't work under modern .NET.
+- **Removed: the renderer's `Suspending` handler** (`IDXGIDevice3.Trim`).
+  Desktop apps aren't suspended.
+- **Removed: `Light.h`**, which was an empty struct.
+- **Removed: `AssemblyInfo.cs` and `Default.rd.xml`.** SDK-style projects
+  generate the former, and the latter was .NET Native only.
+- **Projection field of view is now capped at 171°.** For panels narrower than
+  1:4, the old formula exceeded 180°, which throws in `System.Numerics`
+  (DirectXMath only asserts).
+- **`OrbitalCamera.Rotate(pitch, roll, yaw)`** passed its arguments to
+  DirectXMath in the wrong order. The port passes them correctly. Nothing
+  calls it.
+
+**Item 23 (unused packages):** `Microsoft.Toolkit.Uwp.UI.Controls` was not
+carried over. It was never used, and there's no UWP toolkit for WinUI 3. The
+DirectXTK package went with the C++ project.
+
+**Verified:** builds for x64 and ARM64. On x64, the app launches, the Start
+page renders, and "Platonic Solid" opens a world tab showing the
+tetrahedron drawn by the new renderer. Checked with screenshots driven
+through UI Automation.
+
+**How to build and run:** open `PlateCarree.sln` in Visual Studio and press
+F5, or run `dotnet build -p:Platform=x64` and launch
+`PlateCarree\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\PlateCarree.exe`.
+
+## Skipped (as requested)
+
+Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start
+page / New tab duplication), 25 (README) and 26 (signing certificate).

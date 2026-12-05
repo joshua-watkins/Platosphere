@@ -1,6 +1,7 @@
-﻿using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Media;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using PlateCarree.Rendering;
 
 namespace PlateCarree.View
 {
@@ -9,21 +10,28 @@ namespace PlateCarree.View
         public WorldTab()
         {
             InitializeComponent();
+            Renderer.AttachTo(RenderPanel);
             CompositionTarget.Rendering += UpdateRendererFrame;
         }
 
         public ViewModel.WorldTab VM { get; set; }
 
+        public MeshRenderer Renderer { get; } = new MeshRenderer();
+
         private void UpdateRendererFrame(object sender, object e)
         {
-            if (Renderer.ImageSource != null)
+            if (Renderer.IsReady)
                 Renderer.UpdateFrame(((SolidColorBrush)Application.Current.Resources["PrimaryBackgroundBrush"]).Color);
         }
 
-        public void ResizeRenderer(object sender, SizeChangedEventArgs e)
+        private void ResizeRenderer(object sender, SizeChangedEventArgs e)
         {
-            Renderer.Width = (int)(Col1.ActualWidth + Col2.ActualWidth + Col3.ActualWidth);
-            Renderer.Height = (int)(Row1.ActualHeight + Row2.ActualHeight + Row3.ActualHeight);
+            Renderer.Resize(e.NewSize.Width, e.NewSize.Height, RenderPanel.CompositionScaleX, RenderPanel.CompositionScaleY);
+        }
+
+        private void RescaleRenderer(SwapChainPanel sender, object args)
+        {
+            Renderer.Resize(sender.ActualWidth, sender.ActualHeight, sender.CompositionScaleX, sender.CompositionScaleY);
         }
     }
 }

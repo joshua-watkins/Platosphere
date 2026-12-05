@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -7,8 +7,8 @@ using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
-using Windows.UI.Xaml.Media;
-using Windows.UI.Xaml.Media.Imaging;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace PlateCarree.ViewModel
 {
@@ -152,6 +152,7 @@ namespace PlateCarree.ViewModel
         private async Task<IRandomAccessStream> ImagePicker()
         {
             FileOpenPicker filePicker = new FileOpenPicker();
+            WinRT.Interop.InitializeWithWindow.Initialize(filePicker, App.MainWindowHandle);
             //filePicker.SuggestedStartLocation = PickerLocationId.Desktop;
             filePicker.FileTypeFilter.Add(".png");
             filePicker.FileTypeFilter.Add(".jpg"); // TODO: check WIC formats, know DDS is in it.
@@ -164,14 +165,6 @@ namespace PlateCarree.ViewModel
             return await file.OpenAsync(FileAccessMode.Read);
         }
 
-        [ComImport]
-        [Guid("5B0D3235-4DBA-4D44-865E-8F1D0E4FD04D")]
-        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        private unsafe interface IMemoryBufferByteAccess
-        {
-            void GetBuffer(out byte *buffer, out uint capacity);
-        }
-
         private async Task LoadImage()
         {
             using (IRandomAccessStream file = await ImagePicker())
@@ -181,26 +174,22 @@ namespace PlateCarree.ViewModel
 
                 // Force BGRA8 so the 4-bytes-per-pixel indexing below holds for greyscale and 16-bit images too.
                 BitmapDecoder decoder = await BitmapDecoder.CreateAsync(file);
-                using (SoftwareBitmap bitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore))
-                using (BitmapBuffer buffer = bitmap.LockBuffer(BitmapBufferAccessMode.Read))
-                using (IMemoryBufferReference reference = buffer.CreateReference())
-                    unsafe
+                PixelDataProvider pixels = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore,
+                    new BitmapTransform(), ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+                byte[] imageData = pixels.DetachPixelData();
+                int width = (int)decoder.PixelWidth, height = (int)decoder.PixelHeight;
+                byte[,,] cache = new byte[width, height, 3];
+                for (int h = 0; h < height; h++)
+                {
+                    int row = 4 * width * h;
+                    for (int w = 0; w < width; w++)
                     {
-                        ((IMemoryBufferByteAccess)reference).GetBuffer(out byte *imageData, out uint capacity);
-                        BitmapPlaneDescription layout = buffer.GetPlaneDescription(0);
-                        byte[,,] cache = new byte[layout.Width, layout.Height, 3];
-                        for (int h = 0; h < layout.Height; h++)
-                        {
-                            int row = layout.StartIndex + layout.Stride * h;
-                            for (int w = 0; w < layout.Width; w++)
-                            {
-                                cache[w, h, 0] = imageData[row + 4 * w + 0]; // B
-                                cache[w, h, 1] = imageData[row + 4 * w + 1]; // G
-                                cache[w, h, 2] = imageData[row + 4 * w + 2]; // R
-                            }
-                        }
-                        SingleCache = cache;
+                        cache[w, h, 0] = imageData[row + 4 * w + 0]; // B
+                        cache[w, h, 1] = imageData[row + 4 * w + 1]; // G
+                        cache[w, h, 2] = imageData[row + 4 * w + 2]; // R
                     }
+                }
+                SingleCache = cache;
 
                 // The decoder has consumed the stream; rewind it for the preview image.
                 file.Seek(0);
