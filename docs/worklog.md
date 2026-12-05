@@ -331,6 +331,55 @@ mapped world (with colours and geoid); the header bytes; rejection of other
 data, an unknown version, truncation at five points and a bad face index; and
 reading from the middle of a stream.
 
+## 7. OBJ writer (item 12)
+
+You asked me to use my judgement here. Nothing called the writer yet, so I
+changed its API freely.
+
+**Fixed:**
+
+- **Culture:** numbers were formatted with the current culture, so on a
+  German, French or Russian system it wrote `v 1,5 …`, which no OBJ reader
+  accepts. All output now uses the invariant culture. There's a test that runs
+  under `de-DE`.
+- **Face, line and index types** were `float`, so index 16777217 would
+  silently round. They are `int` now.
+- **Ambiguous overloads:** `WriteGeometricVertex(x, y, z)` sat alongside
+  `(x, y, z, w = 1)`, and `WriteTextureCoordinates` had three overloads with
+  optional parameters. These are now plain overloads.
+- The coloured-vertex overload is renamed `WriteColoredVertex` and documented
+  as a non-standard extension. Blender and MeshLab read it.
+- The "Paramter" typo is fixed.
+
+**Other decisions:**
+
+- **Namespace:** `System.IO` became `Wavefront`. Libraries shouldn't add types
+  to BCL namespaces, because it causes collisions and confuses IntelliSense.
+  The three empty stub classes (OBJ reader, MTL reader and writer) moved too
+  and are otherwise unchanged.
+- **Async methods removed.** Each one awaited a `string.Format` per line,
+  which for a million-vertex mesh means a million awaits. Export runs off the
+  UI thread instead (item 2), which avoids blocking without per-line awaits.
+- **Encoding:** UTF-8 without BOM (was ASCII, which turns non-ASCII comment
+  text into `?`). Line endings are `\n`. The buffer is 64 KB (was 1 KB).
+
+**New `World.ExportObj(Stream)`:** `PlateCarree.Core` now references
+`Wavefront Formats`.
+
+- Writes every vertex, with its colour when the maps have been applied.
+- **Flips the winding.** OBJ viewers treat counter-clockwise faces as
+  front-facing, which is the opposite of this renderer's convention. Without
+  the flip, the exported planet renders inside-out in Blender. Tested by
+  checking every exported face normal points outward.
+- Coordinates are left as generated, with +Z north and units in km for
+  WGS84. A header comment says so. Most tools assume +Y is up, so the planet
+  imports on its side. Blender's importer has an axis option for this. I chose
+  not to silently rotate the data.
+
+**Tests:** output under the `de-DE` culture, the exact text of every
+statement type, float round trips, and for `ExportObj`: counts, colours, and
+1-based outward-facing faces.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start

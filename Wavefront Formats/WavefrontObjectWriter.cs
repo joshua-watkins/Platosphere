@@ -1,180 +1,110 @@
-﻿using System.Text;
-using System.Threading.Tasks;
+﻿using System;
+using System.Globalization;
+using System.IO;
+using System.Text;
 
-namespace System.IO
+namespace Wavefront
 {
+    /// <summary>
+    /// Writes Wavefront OBJ statements, one per line. Numbers are always written with the invariant culture
+    /// (a '.' decimal separator), as the format requires. Element indices are 1-based, as in the file;
+    /// negative indices count back from the most recent vertex.
+    /// </summary>
     public class WavefrontObjectWriter : StreamWriter
     {
         public WavefrontObjectWriter(Stream stream) : this(stream, false)
         {
         }
 
-        public WavefrontObjectWriter(Stream stream, bool leaveOpen) : base(stream, Encoding.ASCII, 1024, leaveOpen)
+        public WavefrontObjectWriter(Stream stream, bool leaveOpen) : base(stream, new UTF8Encoding(false), 64 * 1024, leaveOpen)
         {
+            NewLine = "\n";
         }
+
+        public override IFormatProvider FormatProvider => CultureInfo.InvariantCulture;
 
         public void WriteComment(string comment)
         {
-            WriteLine("# {0}", comment);
+            foreach (string line in comment.Split('\n'))
+            {
+                Write("# ");
+                WriteLine(line.TrimEnd('\r'));
+            }
         }
 
-        public async Task WriteCommentAsync(string comment)
-        {
-            await WriteLineAsync(string.Format("# {0}", comment));
-        }
+        public void WriteGeometricVertex(float x, float y, float z) => WriteStatement("v", x, y, z);
 
-        public void WriteGeometricVertex(float x, float y, float z)
-        {
-            WriteLine("v {0} {1} {2}", x, y, z);
-        }
+        public void WriteGeometricVertex(float x, float y, float z, float w) => WriteStatement("v", x, y, z, w);
 
-        public async Task WriteGeometricVertexAsync(float x, float y, float z)
-        {
-            await WriteLineAsync(string.Format("v {0} {1} {2}", x, y, z));
-        }
+        /// <summary>A vertex with a colour (each 0 to 1). A widely supported extension (Blender, MeshLab), not part of the specification.</summary>
+        public void WriteColoredVertex(float x, float y, float z, float r, float g, float b) => WriteStatement("v", x, y, z, r, g, b);
 
-        public void WriteGeometricVertex(float x, float y, float z, float w = 1.0f)
-        {
-            WriteLine("v {0} {1} {2} {3}", x, y, z, w);
-        }
+        /// <summary>A point on a curve.</summary>
+        public void WriteParameterSpaceVertex(float u) => WriteStatement("vp", u);
 
-        public async Task WriteGeometricVertexAsync(float x, float y, float z, float w = 1.0f)
-        {
-            await WriteLineAsync(string.Format("v {0} {1} {2} {3}", x, y, z, w));
-        }
+        /// <summary>A point on a surface, or a control point of a non-rational trimming curve.</summary>
+        public void WriteParameterSpaceVertex(float u, float v) => WriteStatement("vp", u, v);
 
-        // Nonstandard extension supported by some applications.
-        public void WriteGeometricVertex(float x, float y, float z, float r, float g, float b)
-        {
-            WriteLine("v {0} {1} {2} {3} {4} {5}", x, y, z, r, g, b);
-        }
+        /// <summary>A control point of a rational trimming curve.</summary>
+        public void WriteParameterSpaceVertex(float u, float v, float w) => WriteStatement("vp", u, v, w);
 
-        // Nonstandard extension supported by some applications.
-        public async Task WriteGeometricVertexAsync(float x, float y, float z, float r, float g, float b)
-        {
-            await WriteLineAsync(string.Format("v {0} {1} {2} {3} {4} {5}", x, y, z, r, g, b));
-        }
+        public void WriteTextureCoordinates(float u) => WriteStatement("vt", u);
 
-        // curve points
-        public void WriteParamterSpaceVertex(float u)
-        {
-            WriteLine("vp {0}", u);
-        }
+        public void WriteTextureCoordinates(float u, float v) => WriteStatement("vt", u, v);
 
-        // curve points
-        public async Task WriteParamterSpaceVertexAsync(float u)
-        {
-            await WriteLineAsync(string.Format("vp {0}", u));
-        }
+        public void WriteTextureCoordinates(float u, float v, float w) => WriteStatement("vt", u, v, w);
 
-        // surface points and control points of non-rational trimming curves
-        public void WriteParamterSpaceVertex(float u, float v)
-        {
-            WriteLine("vp {0} {1}", u, v);
-        }
+        public void WriteVertexNormal(float x, float y, float z) => WriteStatement("vn", x, y, z);
 
-        // surface points and control points of non-rational trimming curves
-        public async Task WriteParamterSpaceVertexAsync(float u, float v)
+        /// <summary>A face by vertex indices only. Viewers treat counter-clockwise order (seen from the front) as front-facing.</summary>
+        public void WriteFaceElement(int v1, int v2, int v3)
         {
-            await WriteLineAsync(string.Format("vp {0} {1}", u, v));
-        }
-
-        // control points of rational trimming curves
-        public void WriteParamterSpaceVertex(float u, float v, float w)
-        {
-            WriteLine("vp {0} {1} {2}", u, v, w);
-        }
-
-        // control points of rational trimming curves
-        public async Task WriteParamterSpaceVertexAsync(float u, float v, float w)
-        {
-            await WriteLineAsync(string.Format("vp {0} {1} {2}", u, v, w));
-        }
-
-        public void WriteTextureCoordinates(float u)
-        {
-            WriteLine("vt {0}", u);
-        }
-
-        public async Task WriteTextureCoordinatesAsync(float u)
-        {
-            await WriteLineAsync(string.Format("vt {0}", u));
-        }
-
-        public void WriteTextureCoordinates(float u, float v = 0.0f)
-        {
-            WriteLine("vt {0} {1}", u, v);
-        }
-
-        public async Task WriteTextureCoordinatesAsync(float u, float v = 0.0f)
-        {
-            await WriteLineAsync(string.Format("vt {0} {1}", u, v));
-        }
-
-        public void WriteTextureCoordinates(float u, float v = 0.0f, float w = 0.0f)
-        {
-            WriteLine("vt {0} {1} {2}", u, v, w);
-        }
-
-        public async Task WriteTextureCoordinatesAsync(float u, float v = 0.0f, float w = 0.0f)
-        {
-            await WriteLineAsync(string.Format("vt {0} {1} {2}", u, v, w));
-        }
-
-        public void WriteVertexNormal(float x, float y, float z)
-        {
-            WriteLine("vn {0} {1} {2}", x, y, z);
-        }
-
-        public async Task WriteVertexNormalAsync(float x, float y, float z)
-        {
-            await WriteLineAsync(string.Format("vn {0} {1} {2}", x, y, z));
-        }
-
-        public void WriteFaceElement(float v1, float v2, float v3)
-        {
-            WriteLine("f {0} {1} {2}", v1, v2, v3);
-        }
-
-        public async Task WriteFaceElementAsync(float v1, float v2, float v3)
-        {
-            await WriteLineAsync(string.Format("f {0} {1} {2}", v1, v2, v3));
-        }
-
-        public void WriteFaceElement(float v1, float v2, float v3, float vtn1, float vtn2, float vtn3, bool isTextureNotNormal = true)
-        {
-            WriteLine("f {0}{6}{3} {1}{6}{4} {2}{6}{5}", v1, v2, v3, vtn1, vtn2, vtn3, isTextureNotNormal ? "/" : "//");
-        }
-
-        public async Task WriteFaceElementAsync(float v1, float v2, float v3, float vtn1, float vtn2, float vtn3, bool isTextureNotNormal = true)
-        {
-            await WriteLineAsync(string.Format("f {0}{6}{3} {1}{6}{4} {2}{6}{5}", v1, v2, v3, vtn1, vtn2, vtn3, isTextureNotNormal ? "/" : "//"));
-        }
-
-        public void WriteFaceElement(float v1, float v2, float v3, float vt1, float vt2, float vt3, float vn1, float vn2, float vn3)
-        {
-            WriteLine("f {0}/{3}/{6} {1}/{4}/{7} {2}/{5}/{8}", v1, v2, v3, vt1, vt2, vt3, vn1, vn2, vn3);
-        }
-
-        public async Task WriteFaceElementAsync(float v1, float v2, float v3, float vt1, float vt2, float vt3, float vn1, float vn2, float vn3)
-        {
-            await WriteLineAsync(string.Format("f {0}/{3}/{6} {1}/{4}/{7} {2}/{5}/{8}", v1, v2, v3, vt1, vt2, vt3, vn1, vn2, vn3));
-        }
-
-        public void WriteLineElement(params float[] vertices)
-        {
-            Write("l");
-            foreach(float v in vertices)
-                Write(" {0}", v);
+            Write("f ");
+            Write(v1);
+            Write(' ');
+            Write(v2);
+            Write(' ');
+            Write(v3);
             WriteLine();
         }
 
-        public async Task WriteLineElementAsync(params float[] vertices)
+        /// <summary>A face with texture coordinates ("v/vt") or normals ("v//vn") for each vertex.</summary>
+        public void WriteFaceElement(int v1, int v2, int v3, int vtn1, int vtn2, int vtn3, bool isTextureNotNormal = true)
         {
-            await WriteAsync("l");
-            foreach (float v in vertices)
-                await WriteAsync(string.Format(" {0}", v));
-            await WriteLineAsync();
+            string separator = isTextureNotNormal ? "/" : "//";
+            WriteLine(string.Create(CultureInfo.InvariantCulture, $"f {v1}{separator}{vtn1} {v2}{separator}{vtn2} {v3}{separator}{vtn3}"));
+        }
+
+        /// <summary>A face with texture coordinates and normals for each vertex ("v/vt/vn").</summary>
+        public void WriteFaceElement(int v1, int v2, int v3, int vt1, int vt2, int vt3, int vn1, int vn2, int vn3)
+        {
+            WriteLine(string.Create(CultureInfo.InvariantCulture, $"f {v1}/{vt1}/{vn1} {v2}/{vt2}/{vn2} {v3}/{vt3}/{vn3}"));
+        }
+
+        public void WriteLineElement(params int[] vertices)
+        {
+            if (vertices.Length < 2)
+                throw new ArgumentException("A line needs at least two vertices.", nameof(vertices));
+
+            Write('l');
+            foreach (int v in vertices)
+            {
+                Write(' ');
+                Write(v);
+            }
+            WriteLine();
+        }
+
+        private void WriteStatement(string keyword, params float[] values)
+        {
+            Write(keyword);
+            foreach (float value in values)
+            {
+                Write(' ');
+                // Shortest round-trippable form, with a '.' decimal separator.
+                Write(value.ToString(CultureInfo.InvariantCulture));
+            }
+            WriteLine();
         }
     }
 }

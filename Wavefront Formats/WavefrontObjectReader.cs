@@ -1,7 +1,7 @@
-﻿using System.Text;
-using System.Threading.Tasks;
+using System.IO;
+using System.Text;
 
-namespace System.IO
+namespace Wavefront
 {
     public class WavefrontObjectReader : StreamReader
     {

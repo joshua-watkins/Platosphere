@@ -222,6 +222,31 @@ namespace PlateCarree.Model.World
             return Deserialize(stream);
         }
 
+        /// <summary>
+        /// Writes the mesh as a Wavefront OBJ file, with vertex colours (if mapped) as extra "v" values.
+        /// Coordinates are as generated: Z points to the north pole, and units are the geoid's (km for WGS84).
+        /// </summary>
+        public void ExportObj(Stream stream)
+        {
+            using Wavefront.WavefrontObjectWriter writer = new Wavefront.WavefrontObjectWriter(stream, leaveOpen: true);
+            writer.WriteComment($"PlateCarree world: {Geometry}, {VertexList.Count} vertices, {Faces.Count} faces. +Z is north.");
+
+            bool hasColors = Colors.Count == VertexList.Count;
+            for (int i = 0; i < VertexList.Count; i++)
+            {
+                Vertex v = VertexList[i];
+                if (hasColors)
+                    writer.WriteColoredVertex(v.X, v.Y, v.Z, Colors[i].X, Colors[i].Y, Colors[i].Z);
+                else
+                    writer.WriteGeometricVertex(v.X, v.Y, v.Z);
+            }
+
+            // OBJ indices are 1-based, and OBJ viewers treat counter-clockwise faces (seen from outside) as
+            // front-facing: the opposite of this mesh's winding, so B and C swap.
+            foreach (Face f in Faces)
+                writer.WriteFaceElement(f.A + 1, f.C + 1, f.B + 1);
+        }
+
         public IEnumerable<float> GetVertexBuffer()
         {
             for (int i = 0; i < VertexList.Count; i++)
