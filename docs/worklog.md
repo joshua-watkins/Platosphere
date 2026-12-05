@@ -496,7 +496,7 @@ are now get-only (nothing replaced them), so the subscription is made once.
 
 **Verified:** in the running app, Generate World is disabled on a new tab.
 I couldn't click through the file picker to check that it then enables.
-Section 11's command-line open made that possible, and it's verified there.
+Section 12's command-line open made that possible, and it's verified there.
 
 ## 11. Slider naming and Tilt (items 19, 21)
 
@@ -536,6 +536,103 @@ now the mathematically correct direction.
 
 **Verified:** screenshots show the latitude and tilt sliders changing the
 view.
+
+## 12. Save, Open and Export (items 14, 15)
+
+As you specified: **Save stores the setup, Open opens it, and Export writes
+OBJ.** The `.stw` choice stays in the Export dialog but isn't written yet.
+
+**Setup file (`.xtw`):** a new `Model.WorldSetup` class in Core reads and
+writes it, so it's unit-tested. It's XML, because `LoadFromSaveFile` had
+already started on an `XmlDocument`, and XML is readable and diffable. It
+stores:
+
+- name
+- geometry
+- resolution and whether it's automatic
+- tilt
+- "bright is deep"
+- the paths of the three map images
+
+The file has a `version` attribute. Files from a newer version are refused
+with a clear message rather than misread.
+
+- **Map paths are stored relative to the `.xtw`** when they're on the same
+  drive. A folder holding a setup and its maps can then be moved, zipped or
+  shared and still open. On load they resolve against the file's own folder.
+- **The generated mesh is not stored.** It's quick to regenerate (section 9),
+  and a level-11 mesh would be hundreds of MB.
+- **Validation:** malformed XML, a wrong root element, unknown or `Unknown`
+  geometry, an out-of-range resolution, NaN tilt and bad booleans all raise
+  `InvalidDataException`, which the Open command shows to the user.
+- Numbers are written with the invariant culture.
+
+**Open:**
+
+- `WorldTab.OpenAsync` loads the setup, then each map.
+- **A missing or unreadable map doesn't stop the tab opening.** The tab opens
+  with everything else loaded, and one dialog lists the maps that failed, so
+  you can pick replacements instead of losing the whole setup.
+- The tab title is the world's name, or the file name if there's no name, or
+  "World n" for a new tab. Editing the Name box updates the title live.
+
+**Item 15:** the Start page's "Open file" uses the same picker
+(`Main.PickWorldFileAsync`) and passes the path to the Main page. The Main page
+opens it with the same `OpenFile` command as File > Open, so there's one code
+path. If opening fails from the Start page, a New tab is shown rather than an
+empty window.
+
+**Command line (addition):** `PlateCarree.exe path\to\world.xtw` opens the
+file directly. It goes through the same Main-page path. Unpackaged apps don't
+receive the arguments in `LaunchActivatedEventArgs`, so they're read from
+`Environment.GetCommandLineArgs()`. I added this so I could test the app end
+to end without driving file dialogs. It's also the hook a file association
+will need.
+
+**Save / Save As:** Save writes to the tab's file, or falls through to Save
+As if the tab has never been saved. Files are written to `<name>.tmp` and then
+moved over the target. A failure part-way (disk full, file locked) therefore
+leaves the previous file intact rather than truncated. The old code opened
+the file `ReadWrite` without truncating, so a shorter save would have left
+stale bytes at the end.
+
+**Export:**
+
+- Writes the most recently generated world with `World.ExportObj` (section 7),
+  on a background thread and with the same safe write.
+- Disabled until the active tab has generated a world. `Main` listens to the
+  active tab for `GeneratedWorld` changes.
+- Choosing `.stw` shows "isn't supported yet" and deletes the empty file the
+  save dialog had already created. Enabling it is now a two-line change
+  (`World.Serialize`, section 6), if you want it.
+
+**Removed:** `WorldTab(StorageFile)`, `LoadFromSaveFile`, `StoreToSaveFile`,
+`ExportToObjFile` and the unused `SaveFile` property. Plain paths replace
+`StorageFile`, since an unpackaged app has normal file access.
+
+**Verified end to end** with synthetic maps (a red continent at 0°/0°, a
+yellow one at 90°E 45°N, and a polar cap north of 75°N):
+
+- Launching with an `.xtw` opens the tab with its name, maps and settings,
+  and enables Generate.
+- Generate builds and renders the icosahedron world.
+- With the camera at 0/0, the red continent is centred. At 90°E 45°N, the
+  yellow one is centred, with the cap above it and red to the west (left).
+  Looking down from the pole is clean. This also confirms section 11's camera
+  fix and the map orientation.
+- File > Save after changing tilt writes tilt 23, keeps the relative map
+  paths, and leaves no temporary file.
+- A setup pointing at a missing bathymetry map opens with the other maps
+  loaded, and a dialog names the missing file.
+
+Not verified: the Save As, Export and Open file dialogs themselves, because
+automation can't drive them. The code behind them is the same as the tested
+paths.
+
+**Tests (Core):** a round trip of every setting (including XML-special
+characters in the name), relative paths surviving a folder move, invariant
+culture, defaults for missing elements, and rejection of 11 kinds of invalid
+file.
 
 ## Skipped (as requested)
 

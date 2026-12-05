@@ -45,7 +45,13 @@ namespace PlateCarree
         {
             MainWindow = new MainWindow();
             RootFrame.NavigationFailed += OnNavigationFailed;
-            RootFrame.Navigate(typeof(View.Start), args.Arguments);
+            // A setup file passed on the command line (or by double-clicking an associated file) opens directly.
+            // Unpackaged apps don't get it in args.Arguments, so read the process's own command line.
+            string[] commandLine = Environment.GetCommandLineArgs();
+            if (commandLine.Length > 1 && System.IO.File.Exists(commandLine[1]))
+                RootFrame.Navigate(typeof(View.Main), System.IO.Path.GetFullPath(commandLine[1]));
+            else
+                RootFrame.Navigate(typeof(View.Start));
             MainWindow.Activate();
         }
 
@@ -55,9 +61,15 @@ namespace PlateCarree
         /// Tells the user an operation failed. Only one dialog can be open at a time in a window,
         /// so errors raised while one is showing are dropped (the first is usually the cause).
         /// </summary>
-        public static async Task ShowErrorAsync(string title, Exception exception)
+        public static Task ShowErrorAsync(string title, Exception exception)
         {
             System.Diagnostics.Debug.WriteLine($"{title}: {exception}");
+            return ShowMessageAsync(title, exception.Message);
+        }
+
+        /// <summary>Shows a message in a dialog. See <see cref="ShowErrorAsync"/> for when it's dropped.</summary>
+        public static async Task ShowMessageAsync(string title, string message)
+        {
             if (isShowingError || MainWindow?.Content?.XamlRoot == null)
                 return;
 
@@ -67,7 +79,7 @@ namespace PlateCarree
                 ContentDialog dialog = new ContentDialog()
                 {
                     Title = title,
-                    Content = new TextBlock() { Text = exception.Message, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
+                    Content = new TextBlock() { Text = message,TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
                     CloseButtonText = "OK",
                     XamlRoot = MainWindow.Content.XamlRoot,
                 };

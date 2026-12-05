@@ -1,19 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using Windows.Data.Xml.Dom;
-using Windows.Foundation;
-using Windows.Graphics.Imaging;
-using Windows.Storage;
-using Windows.Storage.Pickers;
-using Windows.Storage.Streams;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 
 using PlateCarree.Model;
-using PlateCarree.Model.Projection;
 using PlateCarree.Model.World;
 using Geometry = PlateCarree.Model.World.Geometry;
 
@@ -58,18 +49,19 @@ namespace PlateCarree.ViewModel
             if (topography == null)
                 return;
 
+            World world;
             Rendering.Mesh mesh;
             IsGenerating = true;
             try
             {
-                mesh = await Task.Run(() =>
+                (world, mesh) = await Task.Run(() =>
                 {
                     World world = World.Create(geometry, resolution);
                     world.ApplyMaps(Geoids.WGS84,
                         (lon, lat) => topography.GetBrightness(lon, lat) * MaxElevation,
                         (lon, lat) => bathymetry == null ? 0f : -MaxOceanDepth * BathymetryDepth(bathymetry, brightIsDeep, lon, lat),
                         (lon, lat, channel) => vegetation == null ? 1f : vegetation.GetChannel(lon, lat, channel));
-                    return Rendering.Mesh.FromColors(world.GetVertexBuffer(), world.GetColorBuffer(), world.GetIndexBuffer());
+                    return (world, Rendering.Mesh.FromColors(world.GetVertexBuffer(), world.GetColorBuffer(), world.GetIndexBuffer()));
                 });
             }
             finally
@@ -78,6 +70,7 @@ namespace PlateCarree.ViewModel
             }
 
             // Back on the UI thread.
+            GeneratedWorld = world;
             renderer.Mesh = mesh;
             renderer.Camera.MinRadius = 6400;
             renderer.Camera.Radius = 15000;
@@ -85,20 +78,42 @@ namespace PlateCarree.ViewModel
 
         public WorldTab(Geometry geometry) : this()
         {
-            SaveFile = null;
-            Title = "World" + ++newCount;
+            defaultTitle = "World" + ++newCount;
+            Title = defaultTitle;
             Geometry = geometry;
         }
 
-        public WorldTab(StorageFile file) : this()
+        /// <summary>The range of the Resolution slider.</summary>
+        public const int MinResolution = 5, MaxResolution = 11;
+
+        /// <summary>The file this tab was opened from or last saved to, or null if it has never been saved.</summary>
+        public string SaveFilePath { get; private set; }
+
+        private string name;
+        /// <summary>The world's name, shown as the tab title when set.</summary>
+        public string Name
         {
-            SaveFile = file;
-            Title = "loading...";
-            Geometry = Geometry.Unknown;
+            get => name;
+            set
+            {
+                if (value != name)
+                {
+                    name = value;
+                    OnPropertyChanged(nameof(Name));
+                    UpdateTitle();
+                }
+            }
         }
 
-        public StorageFile SaveFile { get; set; }
-        public string Name { get; set; } // TODO: either set by loadfromsave or set to title
+        private readonly string defaultTitle;
+
+        /// <summary>The title is the world's name if it has one, else the file name, else "World n".</summary>
+        private void UpdateTitle()
+        {
+            Title = !string.IsNullOrWhiteSpace(Name) ? Name
+                : SaveFilePath != null ? Path.GetFileNameWithoutExtension(SaveFilePath)
+                : defaultTitle;
+        }
         private Geometry geometry;
         public Geometry Geometry
         {
@@ -128,32 +143,109 @@ namespace PlateCarree.ViewModel
             }
         }
 
-        public async Task LoadFromSaveFile() // TODO: should be static.
+        /// <summary>
+        /// Opens a saved setup in a new tab and loads its maps. A map that can't be loaded doesn't stop the tab
+        /// opening; it's listed in the returned problems instead, so the user can pick a replacement.
+        /// </summary>
+        public static async Task<(WorldTab Tab, List<string> Problems)> OpenAsync(string path)
         {
-            if (SaveFile == null)
-                throw new ArgumentNullException("SaveFile", "A save file must be set before it can be loaded from.");
+            WorldSetup setup = await Task.Run(() =>
+            {
+                using FileStream stream = File.OpenRead(path);
+                return WorldSetup.Load(stream, Path.GetDirectoryName(path));
+            });
 
-            IRandomAccessStream stream = await SaveFile.OpenAsync(FileAccessMode.Read);
+            WorldTab tab = new WorldTab(setup.Geometry)
+            {
+                SaveFilePath = path,
+                Name = setup.Name,
+                Resolution = Math.Clamp(setup.Resolution, MinResolution, MaxResolution),
+                IsAutoResolution = setup.IsAutoResolution,
+                Tilt = setup.Tilt,
+                IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep,
+            };
+            tab.UpdateTitle();
 
-            XmlDocument document = await XmlDocument.LoadFromFileAsync(SaveFile);
-
-
+            List<string> problems = new List<string>();
+            async Task LoadMap(ProjectionPicker picker, string mapPath, string kind)
+            {
+                if (mapPath == null)
+                    return;
+                try
+                {
+                    await picker.LoadFromPathAsync(mapPath);
+                }
+                catch (Exception e)
+                {
+                    problems.Add($"The {kind} map \"{mapPath}\" couldn't be loaded: {e.Message}");
+                }
+            }
+            await LoadMap(tab.TopographyPicker, setup.TopographyPath, "topography");
+            await LoadMap(tab.BathymetryPicker, setup.BathymetryPath, "bathymetry");
+            await LoadMap(tab.VegetationPicker, setup.VegetationPath, "vegetation");
+            return (tab, problems);
         }
 
-        public async Task StoreToSaveFile()
+        /// <summary>The setup this tab would save.</summary>
+        public WorldSetup ToSetup() => new WorldSetup()
         {
-            if (SaveFile == null)
-                throw new ArgumentNullException("SaveFile", "A save file must be set before it can be stored to.");
+            Name = Name ?? "",
+            Geometry = Geometry,
+            Resolution = Resolution,
+            IsAutoResolution = IsAutoResolution,
+            Tilt = Tilt,
+            IsBathymetryBrightDeep = IsBathymetryBrightDeep,
+            TopographyPath = TopographyPicker.FilePath,
+            BathymetryPath = BathymetryPicker.FilePath,
+            VegetationPath = VegetationPicker.FilePath,
+        };
 
-            IRandomAccessStream stream = await SaveFile.OpenAsync(FileAccessMode.ReadWrite);
+        /// <summary>Saves the setup (not the generated mesh) and makes <paramref name="path"/> this tab's file.</summary>
+        public async Task SaveAsync(string path)
+        {
+            WorldSetup setup = ToSetup();
+            await WriteFileAsync(path, stream => setup.Save(stream, Path.GetDirectoryName(path)));
+            SaveFilePath = path;
+            UpdateTitle();
         }
 
-        public async Task ExportToObjFile(StorageFile file)
+        /// <summary>Writes the generated world as a Wavefront OBJ file.</summary>
+        public Task ExportObjAsync(string path)
         {
-            if (file == null)
-                throw new ArgumentNullException("file", "An output file must be set before it can be exported to.");
+            World world = GeneratedWorld ?? throw new InvalidOperationException("Generate the world before exporting it.");
+            return WriteFileAsync(path, world.ExportObj);
+        }
 
-            IRandomAccessStream stream = await file.OpenAsync(FileAccessMode.ReadWrite);
+        /// <summary>
+        /// Writes a file on a background thread. The data goes to a temporary file that then replaces the target,
+        /// so a failure part-way never leaves a truncated file behind.
+        /// </summary>
+        private static Task WriteFileAsync(string path, Action<Stream> write) => Task.Run(() =>
+        {
+            string temporary = path + ".tmp";
+            try
+            {
+                using (FileStream stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
+                    write(stream);
+                File.Move(temporary, path, overwrite: true);
+            }
+            catch
+            {
+                File.Delete(temporary);
+                throw;
+            }
+        });
+
+        private World generatedWorld;
+        /// <summary>The most recently generated world, or null.</summary>
+        public World GeneratedWorld
+        {
+            get => generatedWorld;
+            private set
+            {
+                generatedWorld = value;
+                OnPropertyChanged(nameof(GeneratedWorld));
+            }
         }
 
         // Each tab owns its pickers for its lifetime; the views bind to them once.

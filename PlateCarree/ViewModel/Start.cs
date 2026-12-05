@@ -14,11 +14,12 @@ namespace PlateCarree.ViewModel
             App.RootFrame.Navigate(typeof(View.Main), new WorldTab(Geometry.Tetrahedron));
         });
 
-        public RelayCommand OpenFile { get; private set; } = new RelayCommand(() =>
+        /// <summary>The same open dialog as File > Open; the Main page then opens the file the same way.</summary>
+        public AsyncRelayCommand OpenFile { get; private set; } = new AsyncRelayCommand(async () =>
         {
-            //HexColor color = new HexColor();
-            //color.PropertyChanged += (sender, eventArgs) => GeneratePattern.RaiseCanExecuteChanged();
-            //ColorList.Add(color);
-        });
+            string path = await Main.PickWorldFileAsync();
+            if (path != null)
+                App.RootFrame.Navigate(typeof(View.Main), path);
+        }, "Couldn't open the world");
     }
 }

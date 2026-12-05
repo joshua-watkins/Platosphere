@@ -149,40 +149,43 @@ namespace PlateCarree.ViewModel
         public AsyncRelayCommand PickSingleImage { get; private set; }
         public RelayCommand PickPartImage { get; private set; }
 
-        private async Task<IRandomAccessStream> ImagePicker()
+        private async Task LoadImage()
         {
             FileOpenPicker filePicker = new FileOpenPicker();
             WinRT.Interop.InitializeWithWindow.Initialize(filePicker, App.MainWindowHandle);
-            //filePicker.SuggestedStartLocation = PickerLocationId.Desktop;
             filePicker.FileTypeFilter.Add(".png");
             filePicker.FileTypeFilter.Add(".jpg"); // TODO: check WIC formats, know DDS is in it.
             filePicker.FileTypeFilter.Add(".jpeg");
             filePicker.FileTypeFilter.Add(".tif");
             filePicker.FileTypeFilter.Add(".tiff");
             StorageFile file = await filePicker.PickSingleFileAsync();
-            if (file == null)
-                return null;
-            return await file.OpenAsync(FileAccessMode.Read);
+            if (file != null)
+                await LoadFromPathAsync(file.Path);
         }
 
-        private async Task LoadImage()
-        {
-            using (IRandomAccessStream file = await ImagePicker())
-            {
-                if (file == null)
-                    return;
+        /// <summary>The full path of the loaded image, or null.</summary>
+        public string FilePath { get; private set; }
 
+        /// <summary>Loads a map image from a file. Throws if it can't be read or decoded.</summary>
+        public async Task LoadFromPathAsync(string path)
+        {
+            StorageFile storageFile = await StorageFile.GetFileFromPathAsync(path);
+            using (IRandomAccessStream file = await storageFile.OpenAsync(FileAccessMode.Read))
+            {
                 // Force BGRA8 so MapImage's 4-bytes-per-pixel layout holds for greyscale and 16-bit images too.
                 BitmapDecoder decoder = await BitmapDecoder.CreateAsync(file);
                 PixelDataProvider pixels = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore,
                     new BitmapTransform(), ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
-                Map = new Model.MapImage((int)decoder.PixelWidth, (int)decoder.PixelHeight, pixels.DetachPixelData(),
+                Model.MapImage map = new Model.MapImage((int)decoder.PixelWidth, (int)decoder.PixelHeight, pixels.DetachPixelData(),
                     Model.Projection.Projections.PlateCarree);
 
                 // The decoder has consumed the stream; rewind it for the preview image.
                 file.Seek(0);
                 BitmapImage image = new BitmapImage();
                 await image.SetSourceAsync(file);
+                // Commit only once everything has decoded, so a failure leaves the previous map in place.
+                Map = map;
+                FilePath = path;
                 Single = image;
             }
         }
