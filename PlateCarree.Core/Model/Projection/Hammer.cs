@@ -2,34 +2,47 @@
 
 namespace PlateCarree.Model.Projection
 {
+    /// <summary>
+    /// Hammer (Hammer–Aitoff) equal-area projection. The map is a 2:1 ellipse;
+    /// in normalized image coordinates it is the unit circle x² + y² ≤ 1.
+    /// </summary>
     internal class Hammer : Projection
     {
+        // Standard form: X = 2√2·cos φ·sin(λ/2) / d, Y = √2·sin φ / d, d = √(1 + cos φ·cos(λ/2)),
+        // with X in [-2√2, 2√2] and Y in [-√2, √2]. Normalized: x = X / 2√2, y = Y / √2.
+
         public override void CoordToImage(float longitude, float latitude, out float x, out float y)
         {
-            if (MathF.Abs(longitude) > 180f)
-                throw new ArgumentOutOfRangeException(nameof(longitude), "Must be between -180 and 180.");
-            if (MathF.Abs(latitude) > 90f)
-                throw new ArgumentOutOfRangeException(nameof(latitude), "Must be between -90 and 90.");
+            ValidateCoord(longitude, latitude);
 
-            longitude *= MathF.PI / 180f;
-            latitude *= MathF.PI / 180f;
+            double lambda = longitude * DegreesToRadians;
+            double phi = latitude * DegreesToRadians;
 
-            float cosLat = MathF.Cos(latitude);
-            float denominator = MathF.Sqrt(1f + MathF.Cos(longitude / 2) * cosLat);
-            float root2 = MathF.Sqrt(2);
+            double cosPhi = Math.Cos(phi);
+            double d = Math.Sqrt(1 + cosPhi * Math.Cos(lambda / 2));
 
-            x = root2 * MathF.Sin(longitude / 2) * cosLat / denominator;
-            y = root2 * MathF.Sin(latitude) / denominator;
+            x = (float)(cosPhi * Math.Sin(lambda / 2) / d);
+            y = (float)(Math.Sin(phi) / d);
         }
 
         public override void ImageToCoord(float x, float y, out float longitude, out float latitude)
         {
-            if (MathF.Abs(x) > 1f)
-                throw new ArgumentOutOfRangeException(nameof(x), "Must be between -1 and 1.");
-            if (MathF.Abs(y) > 1f)
-                throw new ArgumentOutOfRangeException(nameof(y), "Must be between -1 and 1.");
+            ValidateImage(x, y);
+            if (!Contains(x, y))
+                throw new ArgumentOutOfRangeException(nameof(x), "The point is outside the map.");
 
-            throw new NotImplementedException();
+            double bigX = x * 2 * Math.Sqrt(2);
+            double bigY = y * Math.Sqrt(2);
+            double z = Math.Sqrt(Math.Max(0, 1 - (bigX / 4) * (bigX / 4) - (bigY / 2) * (bigY / 2)));
+
+            double phi = Math.Asin(Math.Clamp(z * bigY, -1, 1));
+            // At the poles every longitude maps to x = 0; report 0 (atan2 of ±0 is unstable there).
+            double lambda = Math.Cos(phi) < 1e-6 ? 0 : 2 * Math.Atan2(z * bigX, 2 * (2 * z * z - 1));
+
+            longitude = (float)Math.Clamp(lambda * RadiansToDegrees, -180, 180);
+            latitude = (float)(phi * RadiansToDegrees);
         }
+
+        public override bool Contains(float x, float y) => x * x + y * y <= 1f + 1e-6f;
     }
 }

@@ -132,6 +132,50 @@ later fix adds tests for the behaviour it changes.
 
 Run with `dotnet test`, or from Test Explorer in Visual Studio.
 
+## 3. Projections: implement missing directions (item 13)
+
+**Convention, now documented on `Projection`:** image coordinates are in
+[-1, 1] on both axes, +y is north, and the whole map just fits in that square.
+`PlateCarree` already did this. For Hammer and Mollweide, which are 2:1
+ellipses, the map becomes the unit circle x² + y² ≤ 1.
+
+**Bug fixed in Hammer's existing forward projection:** it dropped the factor 2
+in the x formula and never normalized, so it returned values in roughly ±1.41.
+Every `ImageToCoord` rejects anything outside [-1, 1].
+
+**Implemented:**
+- **Sinusoidal:** inverse.
+- **Hammer:** inverse.
+- **Mollweide:** forward and inverse. The forward direction solves
+  2θ + sin 2θ = π sin φ with Newton's method. Because the function is concave,
+  this converges monotonically and never divides by zero (checked to 1e-9 over
+  the full latitude range).
+
+**API additions:**
+- `Contains(x, y)` reports whether an image point is on the map.
+- `ImageToCoord` throws `ArgumentOutOfRangeException` for points inside the
+  square but outside a curved map's outline, matching the existing
+  range-check behaviour.
+- At the poles, where every longitude meets, the inverses return longitude 0.
+- Argument validation now also rejects NaN.
+
+**Bug found by the tests:** Hammer's inverse returned longitude 180 at the
+poles. `2z² − 1` rounds to −ε there, and `atan2(0, −ε)` is π. Fixed.
+
+**Tests:**
+- Origin and edge points map correctly.
+- Forward then inverse round-trips over a grid, for all four projections.
+- Out-of-range input (including NaN) throws.
+- Corners are outside the curved maps.
+- The Mollweide equation is solved.
+- **Equal-area check:** the three equal-area projections are tested to keep the
+  area ratio of 10°×10° cells at the equator and at 60°N. This catches formula
+  errors independently of the implementation.
+
+I deliberately did **not** add a test against a "published" reference value.
+The one I recalled from memory didn't match a hand calculation, so I couldn't
+trust it.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start

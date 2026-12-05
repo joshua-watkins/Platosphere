@@ -2,33 +2,44 @@
 
 namespace PlateCarree.Model.Projection
 {
+    /// <summary>
+    /// Sinusoidal (Sanson–Flamsteed) equal-area projection: x = λ·cos φ, y = φ.
+    /// The map is bounded by two sine curves meeting at the poles.
+    /// </summary>
     internal class Sinusoidal : Projection
     {
         public override void CoordToImage(float longitude, float latitude, out float x, out float y)
         {
-            if (MathF.Abs(longitude) > 180f)
-                throw new ArgumentOutOfRangeException(nameof(longitude), "Must be between -180 and 180.");
-            if (MathF.Abs(latitude) > 90f)
-                throw new ArgumentOutOfRangeException(nameof(latitude), "Must be between -90 and 90.");
+            ValidateCoord(longitude, latitude);
 
-            longitude *= MathF.PI / 180f;
-            latitude *= MathF.PI / 180f;
+            double lambda = longitude * DegreesToRadians;
+            double phi = latitude * DegreesToRadians;
 
-            x = longitude * MathF.Cos(latitude);
-            y = latitude;
-
-            x /= MathF.PI;
-            y /= MathF.PI / 2;
+            x = (float)(lambda * Math.Cos(phi) / Math.PI);
+            y = (float)(phi / (Math.PI / 2));
         }
 
         public override void ImageToCoord(float x, float y, out float longitude, out float latitude)
         {
-            if (MathF.Abs(x) > 1f)
-                throw new ArgumentOutOfRangeException(nameof(x), "Must be between -1 and 1.");
-            if (MathF.Abs(y) > 1f)
-                throw new ArgumentOutOfRangeException(nameof(y), "Must be between -1 and 1.");
+            ValidateImage(x, y);
+            if (!Contains(x, y))
+                throw new ArgumentOutOfRangeException(nameof(x), "The point is outside the map.");
 
-            throw new NotImplementedException();
+            double phi = y * (Math.PI / 2);
+            double cosPhi = Math.Cos(phi);
+            // At the poles every longitude maps to x = 0; report 0.
+            double lambda = cosPhi < 1e-9 ? 0 : x * Math.PI / cosPhi;
+
+            longitude = (float)Math.Clamp(lambda * RadiansToDegrees, -180, 180);
+            latitude = (float)(phi * RadiansToDegrees);
+        }
+
+        public override bool Contains(float x, float y)
+        {
+            if (!(MathF.Abs(y) <= 1f))
+                return false;
+            // Half-width of the map at this latitude, with a little tolerance for rounding.
+            return MathF.Abs(x) <= MathF.Cos(y * MathF.PI / 2) + 1e-6f;
         }
     }
 }
