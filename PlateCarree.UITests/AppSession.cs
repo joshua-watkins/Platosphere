@@ -133,6 +133,19 @@ namespace PlateCarree.UITests
             ((InvokePattern)close.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
         }
 
+        /// <summary>Chooses an item in a combo box, by the combo box's automation ID and the item's name.</summary>
+        public void Select(string automationId, string itemName)
+        {
+            AutomationElement comboBox = WaitForId(automationId);
+            ExpandCollapsePattern expand = (ExpandCollapsePattern)comboBox.GetCurrentPattern(ExpandCollapsePattern.Pattern);
+            expand.Expand(); // The items exist only while the list is open.
+            AutomationElement item = Poll(() => Window.FindFirst(TreeScope.Descendants, new AndCondition(
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem),
+                new PropertyCondition(AutomationElement.NameProperty, itemName))), e => e != null, $"the \"{itemName}\" item");
+            ((SelectionItemPattern)item.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+            Poll(() => expand.Current.ExpandCollapseState, state => state == ExpandCollapseState.Collapsed, "the list to close");
+        }
+
         /// <summary>The selected item's name in a combo box or list, by its automation ID.</summary>
         public string SelectedName(string automationId)
         {

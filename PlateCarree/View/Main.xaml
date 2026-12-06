@@ -16,17 +16,7 @@
         </Grid.RowDefinitions>
         <!-- The whole row drags the window; the menu bar is let through (see UpdateTitleBarRegions). -->
         <Grid Grid.Row="0" Background="{ThemeResource SecondaryBackgroundBrush}" x:Name="TitleBarArea">
-            <!-- A globe, drawn rather than a bitmap so it's sharp at any scale and takes the theme's blue, which
-                 reads on both the light and the dark background. -->
-            <Viewbox HorizontalAlignment="Left" VerticalAlignment="Center" Width="18" Height="18" Margin="10,0,0,0">
-                <Canvas Width="24" Height="24">
-                    <Ellipse Canvas.Left="2" Canvas.Top="2" Width="20" Height="20" Stroke="{ThemeResource AccentBlueBrush}" StrokeThickness="2"/>
-                    <Ellipse Canvas.Left="7.5" Canvas.Top="2" Width="9" Height="20" Stroke="{ThemeResource AccentBlueBrush}" StrokeThickness="1.5"/>
-                    <Line X1="2" Y1="12" X2="22" Y2="12" Stroke="{ThemeResource AccentBlueBrush}" StrokeThickness="1.5"/>
-                    <Line X1="4.2" Y1="7" X2="19.8" Y2="7" Stroke="{ThemeResource AccentBlueBrush}" StrokeThickness="1.25"/>
-                    <Line X1="4.2" Y1="17" X2="19.8" Y2="17" Stroke="{ThemeResource AccentBlueBrush}" StrokeThickness="1.25"/>
-                </Canvas>
-            </Viewbox>
+            <Image HorizontalAlignment="Left" VerticalAlignment="Center" Width="20" Height="20" Margin="6,0" Source="ms-appx:///Assets/Square44x44Logo.targetsize-24_altform-unplated.png"/>
             <TextBlock x:Name="WindowTitle" Text="Plate Carrée" HorizontalAlignment="Center" VerticalAlignment="Center"
                        Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource PrimaryContentBrush}" IsHitTestVisible="False"/>
         </Grid>

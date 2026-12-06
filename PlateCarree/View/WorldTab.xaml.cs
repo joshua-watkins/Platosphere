@@ -67,6 +67,7 @@ namespace PlateCarree.View
                     vm.PropertyChanged += ApplyViewSettings;
                     vm.Closed += ReleaseRenderer;
                     ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.Tilt)));
+                    ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.PreviewMesh)));
                 }
                 UpdateRenderLoop();
             }
@@ -79,6 +80,10 @@ namespace PlateCarree.View
                 Renderer.ModelTransform = Matrix4x4.CreateRotationX(MathF.PI * VM.Tilt / 180f);
             else if (e.PropertyName == nameof(ViewModel.WorldTab.IsActive))
                 UpdateRenderLoop();
+            // Until a world is generated, the view shows the chosen geometry. A generated world stays until the next
+            // Generate, even if the geometry changes, as the other settings work the same way.
+            else if (e.PropertyName == nameof(ViewModel.WorldTab.PreviewMesh) && VM.GeneratedWorld == null && !isReleased)
+                Renderer.Mesh = VM.PreviewMesh;
         }
 
         public MeshRenderer Renderer { get; } = new MeshRenderer();

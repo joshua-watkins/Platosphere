@@ -1760,6 +1760,22 @@ until you use the keyboard.
   the test project see the app's generated internal types, which clashed
   with its own copies (2 warnings). The member it was for is public now.
 
+### 33. Fixes after launching: panel padding, the geometry preview, the logo
+
+- **Panel padding:** the settings panel had nothing between it and the window's right edge. It now has a
+  12-pixel margin, and its column is 12 pixels wider so the controls keep their width.
+- **The preview showed a tetrahedron whatever the Platonic Base:** that was the renderer's built-in
+  placeholder mesh. Until a world is generated, the view now shows the chosen geometry before subdivision
+  (`World.CreatePreview`): the solid itself, with squares and pentagons fanned around their centre as in a
+  real world, or a coarse Projection grid. Its corners are coloured in turn, starting with the old
+  tetrahedron's white, red, green and blue, so the tetrahedron looks as before. A generated world stays in the
+  view if the geometry changes afterwards, like every other setting, until the next Generate.
+- **The title bar logo** is the original bitmap again; you preferred it to the drawn globe.
+
+Tests: the preview's triangle and vertex counts for each solid and the Projection grid, the view model's
+preview following the chosen solid, and a UI test that chooses Cube in the running app and checks the view
+changes.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. It isn't

@@ -35,6 +35,30 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        [DataRow(Geometry.Tetrahedron, 4)]
+        [DataRow(Geometry.Cube, 24)] // Six squares, each fanned into four triangles.
+        [DataRow(Geometry.Octahedron, 8)]
+        [DataRow(Geometry.Dodecahedron, 60)] // Twelve pentagons, each fanned into five.
+        [DataRow(Geometry.Icosahedron, 20)]
+        public void CreatePreview_IsTheSolidBeforeSubdivision(Geometry geometry, int triangles)
+        {
+            World preview = World.CreatePreview(geometry);
+
+            Assert.AreEqual(geometry, preview.Geometry);
+            Assert.AreEqual(triangles * 3, preview.GetIndexBuffer().Length);
+            Assert.AreEqual(World.MeshSize(geometry, 0).Vertices * 3, preview.GetVertexBuffer().Length);
+        }
+
+        [TestMethod]
+        public void CreatePreview_OfProjection_IsACoarseGrid()
+        {
+            World preview = World.CreatePreview(Geometry.Projection);
+
+            Assert.AreEqual(Geometry.Projection, preview.Geometry);
+            Assert.AreEqual(World.MeshSize(Geometry.Projection, World.PreviewProjectionResolution).Triangles * 3, preview.GetIndexBuffer().Length);
+        }
+
+        [TestMethod]
         public void MapDetail_IsWidthSquaredOverPi()
         {
             Assert.AreEqual(0, World.MapDetail(0));

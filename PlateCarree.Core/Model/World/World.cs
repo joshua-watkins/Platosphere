@@ -129,6 +129,22 @@ namespace PlateCarree.Model.World
             };
         }
 
+        /// <summary>The resolution <see cref="CreatePreview"/> uses for the Projection grid.</summary>
+        public const int PreviewProjectionResolution = 2;
+
+        /// <summary>
+        /// The geometry before any subdivision, to show which one is chosen: a Platonic solid as it is (squares and
+        /// pentagons fanned into triangles around their centre), or a coarse Projection grid. Unmapped, on the unit
+        /// sphere.
+        /// </summary>
+        public static World CreatePreview(Geometry geometry) => geometry switch
+        {
+            Geometry.Projection => new ProjectionWorld(PreviewProjectionResolution),
+            Geometry.Tetrahedron or Geometry.Cube or Geometry.Octahedron or Geometry.Dodecahedron or Geometry.Icosahedron
+                => new PlatonicSolidWorld(geometry),
+            _ => throw new ArgumentOutOfRangeException(nameof(geometry), geometry, "Unrecognized geometry.")
+        };
+
         public Geometry Geometry { get; protected set; } = Geometry.Unknown;
         public Geoid Geoid { get; private set; } = Geoids.UnitSphere;
         protected Dictionary<Vertex, int> VertexMap { get; } = new Dictionary<Vertex, int>();

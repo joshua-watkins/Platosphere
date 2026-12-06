@@ -9,7 +9,7 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="40"/>
             <ColumnDefinition Width="12"/>
-            <ColumnDefinition Width="256"/>
+            <ColumnDefinition Width="268"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="20"/>
@@ -24,7 +24,7 @@
         <Slider Grid.Column="1" Grid.Row="1" Margin="4,0" AutomationProperties.AutomationId="ViewLongitude" ToolTipService.ToolTip="Longitude at the centre of the view" Minimum="-180" Maximum="180" Value="{x:Bind Path=Renderer.Camera.Longitude, Mode=TwoWay}"/>
         <TextBlock Grid.Column="2" Grid.Row="0" TextAlignment="Center" Text="r"/>
         <Slider Grid.Column="2" Grid.Row="1" Grid.RowSpan="2" Orientation="Vertical" Margin="0,4" AutomationProperties.AutomationId="ViewDistance" ToolTipService.ToolTip="Distance of the camera from the centre of the world" Minimum="{x:Bind Path=Renderer.Camera.MinRadius, Mode=OneWay}" Maximum="20000" Value="{x:Bind Path=Renderer.Camera.Radius, Mode=TwoWay}"/>
-        <StackPanel Grid.Column="4" Grid.Row="0" Grid.RowSpan="3" Spacing="4">
+        <StackPanel Grid.Column="4" Grid.Row="0" Grid.RowSpan="3" Margin="0,0,12,0" Spacing="4">
             <TextBlock Margin="12,0" Text="Name"/>
             <TextBox Text="{x:Bind Path=VM.Name, Mode=TwoWay}"/>
             <TextBlock Margin="12,0" Text="Platonic Base" Visibility="{x:Bind Path=VM.IsPlatonicGeometry}"/>

@@ -136,6 +136,24 @@ namespace PlateCarree.UITests
         }
 
         [TestMethod]
+        public void ChoosingAPlatonicBase_ShowsThatSolid()
+        {
+            app = AppSession.Launch(DataFolder);
+            app.Invoke("Platonic Solid");
+            app.WaitForName("Generate World");
+            using Bitmap tetrahedron = SettledCapture();
+            SaveCapture(tetrahedron, "tetrahedron");
+
+            app.Select("PlatonicBase", "Cube");
+
+            Assert.AreEqual("Cube", app.SelectedName("PlatonicBase"));
+            AppSession.Poll(() => { using Bitmap now = app.Capture(); return ViewDifference(tetrahedron, now); },
+                difference => difference > 0.01, "the cube to be drawn");
+            using Bitmap cube = SettledCapture();
+            SaveCapture(cube, "cube");
+        }
+
+        [TestMethod]
         public void OpeningASetup_ShowsItsSettings()
         {
             app = AppSession.Launch(DataFolder, WriteSetup());

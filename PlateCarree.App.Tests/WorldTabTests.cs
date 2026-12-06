@@ -78,8 +78,23 @@ namespace PlateCarree.ViewModelTests
             CollectionAssert.AreEqual(new[]
             {
                 "IsDirty", "Resolution", "ResolutionWarning", "HasResolutionWarning", // The first change is unsaved.
-                "Geometry", "GeometryName", "IsPlatonicGeometry", "ResolutionWarning", "HasResolutionWarning",
+                "Geometry", "GeometryName", "IsPlatonicGeometry", "PreviewMesh", "ResolutionWarning", "HasResolutionWarning",
             }, changed);
+        }
+
+        [TestMethod]
+        public void PreviewMesh_IsTheChosenSolid()
+        {
+            WorldTab tab = new WorldTab(Geometry.Tetrahedron);
+            Assert.AreEqual(4, tab.PreviewMesh.VertexCount);
+            Assert.AreEqual(4 * 3, tab.PreviewMesh.IndexCount);
+
+            tab.GeometryName = "Cube"; // 8 corners and 6 face centres; 24 triangles.
+            Assert.AreEqual(14, tab.PreviewMesh.VertexCount);
+            Assert.AreEqual(24 * 3, tab.PreviewMesh.IndexCount);
+
+            tab.GeometryName = "Icosahedron";
+            Assert.AreEqual(12, tab.PreviewMesh.VertexCount);
         }
 
         [TestMethod]

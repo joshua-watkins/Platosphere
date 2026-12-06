@@ -169,6 +169,32 @@ namespace PlateCarree.ViewModel
             return Rendering.Mesh.FromCoordinates(vertices, coordinates, indices, pixels, width, height);
         }
 
+        /// <summary>Corner colours for the preview, in turn: the first four are the original tetrahedron's.</summary>
+        private static readonly float[][] PreviewPalette =
+        {
+            new[] { 1f, 1f, 1f }, new[] { 1f, 0f, 0f }, new[] { 0f, 1f, 0f }, new[] { 0f, 0f, 1f },
+            new[] { 1f, 1f, 0f }, new[] { 0f, 1f, 1f }, new[] { 1f, 0f, 1f },
+        };
+
+        /// <summary>
+        /// The chosen geometry before subdivision (see <see cref="World.CreatePreview"/>), shown until a world is
+        /// generated, its corners coloured in turn so the faces stand apart. Null for an unknown geometry.
+        /// </summary>
+        public Rendering.Mesh PreviewMesh
+        {
+            get
+            {
+                if (Geometry == Geometry.Unknown)
+                    return null;
+                World preview = World.CreatePreview(Geometry);
+                float[] vertices = preview.GetVertexBuffer();
+                float[] colors = new float[vertices.Length];
+                for (int i = 0; i < colors.Length; i++)
+                    colors[i] = PreviewPalette[i / 3 % PreviewPalette.Length][i % 3];
+                return Rendering.Mesh.FromColors(vertices, colors, preview.GetIndexBuffer());
+            }
+        }
+
         /// <summary>The renderer the world was last generated into, and the vegetation map it used.</summary>
         private Rendering.MeshRenderer meshRenderer;
         private MapImage generatedVegetation;
@@ -323,6 +349,7 @@ namespace PlateCarree.ViewModel
                     OnPropertyChanged(nameof(Geometry));
                     OnPropertyChanged(nameof(GeometryName));
                     OnPropertyChanged(nameof(IsPlatonicGeometry));
+                    OnPropertyChanged(nameof(PreviewMesh));
                     OnResolutionWarningChanged();
                     UpdateAutoResolution(); // The same level is a different size on another solid.
                 }
