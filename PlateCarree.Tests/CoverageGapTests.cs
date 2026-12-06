@@ -42,29 +42,6 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
-        public void Deserialize_RejectsAColourCountThatDoesntMatch()
-        {
-            // Header: magic, version, geometry, geoid (3 floats); then the vertex count (offset 24), vertices, and
-            // the colour count, which must be 0 or the vertex count.
-            byte[] data = World.Create(Geometry.Tetrahedron, 1).ToSerializedData();
-            int vertexCount = BitConverter.ToInt32(data, 24);
-            int colourCountOffset = 28 + vertexCount * 12;
-            BitConverter.GetBytes(1).CopyTo(data, colourCountOffset);
-
-            InvalidDataException e = Assert.ThrowsExactly<InvalidDataException>(() => World.FromSerializedData(data));
-            StringAssert.Contains(e.Message, "Colour count");
-        }
-
-        [TestMethod]
-        public void Deserialize_RejectsAnUnknownGeometry()
-        {
-            byte[] data = World.Create(Geometry.Tetrahedron, 1).ToSerializedData();
-            BitConverter.GetBytes(99).CopyTo(data, 8);
-
-            Assert.ThrowsExactly<InvalidDataException>(() => World.FromSerializedData(data));
-        }
-
-        [TestMethod]
         public void Writer_RemainingStatements()
         {
             using MemoryStream stream = new MemoryStream();

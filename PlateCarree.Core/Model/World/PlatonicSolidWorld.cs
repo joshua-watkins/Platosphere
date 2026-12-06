@@ -5,11 +5,6 @@ namespace PlateCarree.Model.World
 {
     public class PlatonicSolidWorld : World
     {
-        /// <summary>An empty world, filled in by <see cref="World.Deserialize"/>.</summary>
-        internal PlatonicSolidWorld()
-        {
-        }
-
         /// <summary>
         /// Builds the base solid: its vertices on the unit sphere and its faces as triangles.
         /// Square and pentagonal faces are split into a fan around a new centre vertex,
