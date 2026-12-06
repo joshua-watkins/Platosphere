@@ -1986,6 +1986,61 @@ source.
 rebuilt by `dotnet build`). The current build is under `bin\x64\Debug\net10.0-windows…\win-x64`. My first
 screenshots came from the old one.
 
+### 40. Solarized for every control
+
+**Before:** only the app's own brushes and the tabs were Solarized. Buttons, sliders, check boxes, the combo
+box, text boxes, menus and dialogs kept Windows' grey and white, and Windows' accent colour.
+
+**Why overriding a few brushes isn't enough:** WinUI's controls take their colours from about a hundred base
+brushes, such as `TextFillColorPrimaryBrush` and `ControlFillColorDefaultBrush`. But each control has its own
+keys, such as `ButtonBackground` and `SliderTrackFill`, and these are `StaticResource` aliases of the base
+brushes, fixed when WinUI's dictionary loads. Overriding a base brush in the app changes only the few
+templates that look it up directly.
+
+**What I did:** `tools\Make-SolarizedThemes.ps1` generates the overrides.
+
+- **One table** gives each base brush, and each legacy system colour, a Solarized colour by role:
+  - background (base03 or base3);
+  - highlighted background, used for a control's surface (base02 or base2);
+  - secondary content (base01 or base1);
+  - body text (base0 or base00);
+  - emphasis (base1 or base01);
+  - text on the accent.
+- **The accent** is Solarized blue in both themes.
+- **The two themes are mirror images,** as in Solarized's own definition. The roles swap ends and the accents
+  stay the same, so the table is written once.
+- **Hover and pressed fills** are translucent secondary-content colour, as Fluent's are. A hover then shows
+  on the page and inside a menu alike.
+
+**What the script writes:**
+
+- **The theme files:** it reads WinUI's own `generic.xaml` from the NuGet cache, for the app's Windows App
+  SDK version. It follows every control key's aliases back to the table and writes a literal brush for each,
+  about 1,340 per theme. They go between "generated" markers in `SolarizedDark.xaml` and
+  `SolarizedLight.xaml`; the hand-written brushes and the tab colours are kept.
+- **App.xaml:** a second gap. Colours that a control's default style sets with a `Setter` (MenuFlyoutItem's
+  `Foreground`, for one) look up `{ThemeResource}` in WinUI's dictionaries, not the app's. So menu text
+  stayed white.
+  - **The fix:** an implicit style per such control, based on its default style, that sets those properties
+    again from the same keys. There are 35.
+  - **They must be `BasedOn` the default style.** Without it they replace WinUI's style, which is itself
+    implicit. I tried that: sliders and check boxes fell back to their old UWP templates.
+  - **They must be in App.xaml,** because that `StaticResource` doesn't resolve from a separate file.
+  - **The `controls:` types are left out** (TabView, MenuBar, InfoBar and the like). Their setters already
+    see the app's keys (the tabs show it), and basing a style on TabView's crashed the app at startup. I
+    found that by bisecting the styles.
+
+**Checked:** screenshots of the start panel, the world tab and an open menu, in both themes. The light
+theme was forced temporarily with `RequestedTheme`. Text, buttons, cards, sliders, check boxes, the combo
+box, the text box, the tabs and menus all take the palette.
+
+**Not checked by eye:** controls the app doesn't show yet, such as dialogs, tooltips and the list's selected
+state. They get the same generated colours.
+
+**Text colour:** following Solarized, body text, headings included, is base0 in dark (base00 in light).
+That is softer than Windows' white or black, as Solarized intends. Emphasized content (base1 or base01) is
+used for focus outlines.
+
 ### For later: lighting by time of year
 
 You'd like lighting to follow the time of year eventually. Today's light is a relief-map convention, the same

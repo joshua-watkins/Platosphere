@@ -216,6 +216,19 @@ app keeps its list in `%LOCALAPPDATA%\PlateCarree`, or in the folder the
 | `Wavefront Formats` | Writes Wavefront OBJ files. |
 | `PlateCarree.Installer` | The WiX installer. |
 | `PlateCarree.Tests`, `PlateCarree.App.Tests`, `PlateCarree.UITests` | The tests above. |
+| `tools` | Scripts that generate files kept in the repository; run them again after changing what they read. |
+
+The app's look is generated from two sources by the scripts in `tools`:
+
+- **The logo:** `PlateCarree\Assets\Logo.svg` is the logo as vectors.
+  `tools\Make-AppIcon.ps1` draws the app's icon (`PlateCarree.ico`) and its XAML
+  logo (`View\Logo.xaml`) from it.
+- **The colours:** the app uses [Solarized](https://ethanschoonover.com/solarized/),
+  light or dark to follow Windows. `tools\Make-SolarizedThemes.ps1` gives every
+  WinUI control its Solarized colours, in `SolarizedDark.xaml`,
+  `SolarizedLight.xaml` and `App.xaml`. It works from one table, which sets
+  each of WinUI's base colours by its role. Run it again after updating the
+  Windows App SDK.
 
 `docs/worklog.md` records the decisions behind the current version, change by
 change.
