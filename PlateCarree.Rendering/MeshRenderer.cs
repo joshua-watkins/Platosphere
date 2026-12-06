@@ -4,7 +4,6 @@ using System.IO;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using Microsoft.UI.Xaml.Controls;
 using SharpGen.Runtime;
 using Vortice.D3DCompiler;
 using Vortice.Direct3D;
@@ -15,7 +14,8 @@ using Vortice.Mathematics;
 namespace PlateCarree.Rendering
 {
     /// <summary>
-    /// Renders a <see cref="Mesh"/> with Direct3D 11 into a <see cref="SwapChainPanel"/>.
+    /// Renders a <see cref="Mesh"/> with Direct3D 11. It draws either to a composition swap chain, which the host
+    /// attaches to its own surface (see <see cref="SwapChainCreated"/>), or off-screen with <see cref="RenderToImage"/>.
     /// </summary>
     // TODO: mesh must have some sort of containing box (sphere or ellipsoid)? Prevent altitude from violating it.
     public sealed class MeshRenderer : INotifyPropertyChanged, IDisposable
@@ -31,12 +31,13 @@ namespace PlateCarree.Rendering
         private const int ColoredVertexStride = sizeof(float) * 6;
         private const int TexturedVertexStride = sizeof(float) * 5; // Position (3) + texture coordinates (2).
         private const Format BackBufferFormat = Format.B8G8R8A8_UNorm;
+        private const Format DepthFormat = Format.D24_UNorm_S8_UInt;
         private const uint BackBufferCount = 2;
 
+        private readonly bool useSoftwareDevice;
         private ID3D11Device device;
         private ID3D11DeviceContext context;
 
-        private SwapChainPanel panel;
         private IDXGISwapChain1 swapChain;
         private ID3D11RenderTargetView renderTarget;
         private ID3D11DepthStencilView depthStencil;
@@ -63,8 +64,18 @@ namespace PlateCarree.Rendering
         private float scaleX = 1;
         private float scaleY = 1;
 
-        public MeshRenderer()
+        /// <summary>Creates a renderer on the default hardware device.</summary>
+        public MeshRenderer() : this(useSoftwareDevice: false)
         {
+        }
+
+        /// <summary>
+        /// Creates a renderer. With <paramref name="useSoftwareDevice"/>, it uses the WARP software rasterizer instead
+        /// of the GPU, which gives the same result on every machine (used by the tests).
+        /// </summary>
+        public MeshRenderer(bool useSoftwareDevice)
+        {
+            this.useSoftwareDevice = useSoftwareDevice;
             InitializeDevice();
 
             Camera = new OrbitalCamera();
@@ -93,8 +104,21 @@ namespace PlateCarree.Rendering
             Mesh = Mesh.FromColors(tetrahedronVertices, tetrahedronColors, tetrahedronIndices);
         }
 
-        /// <summary>True once the renderer has a panel and a non-empty size to draw into.</summary>
+        /// <summary>True once the swap chain exists and has a non-empty size to draw into.</summary>
         public bool IsReady => renderTarget != null;
+
+        /// <summary>
+        /// The swap chain <see cref="UpdateFrame"/> presents to, or null before the first non-empty
+        /// <see cref="Resize"/>. It's created for composition: the host attaches it to its surface (for example,
+        /// a WinUI SwapChainPanel) when <see cref="SwapChainCreated"/> is raised.
+        /// </summary>
+        public IDXGISwapChain1 SwapChain => swapChain;
+
+        /// <summary>
+        /// Raised when a new swap chain is created: on the first non-empty resize, and again if the graphics device
+        /// is lost and rebuilt. The host must attach <see cref="SwapChain"/> to its surface each time.
+        /// </summary>
+        public event EventHandler SwapChainCreated;
 
         private OrbitalCamera camera;
         public OrbitalCamera Camera
@@ -122,16 +146,8 @@ namespace PlateCarree.Rendering
         public Matrix4x4 ModelTransform { get; set; } = Matrix4x4.Identity;
 
         /// <summary>
-        /// Connects the renderer to the panel it draws into. Call <see cref="Resize"/> afterwards with the panel's size.
-        /// </summary>
-        public void AttachTo(SwapChainPanel swapChainPanel)
-        {
-            panel = swapChainPanel;
-            CreateSwapChain();
-        }
-
-        /// <summary>
-        /// Resizes the drawing surface. Size is in device-independent pixels; scale is the panel's composition scale.
+        /// Resizes the swap chain, creating it the first time. Size is in device-independent pixels; scale is the
+        /// host surface's composition scale (DPI scaling), so the swap chain itself is in physical pixels.
         /// </summary>
         public void Resize(double width, double height, float compositionScaleX, float compositionScaleY)
         {
@@ -149,20 +165,59 @@ namespace PlateCarree.Rendering
             CreateSwapChain();
         }
 
-        public void UpdateFrame(Windows.UI.Color color)
+        /// <summary>Draws the scene to the swap chain and presents it.</summary>
+        public void UpdateFrame(Color4 background)
         {
             if (!IsReady)
                 return;
 
-            Clear(color);
-            UpdateView();
-            RenderMesh();
+            Draw(renderTarget, depthStencil, pixelWidth, pixelHeight, background);
 
             Result result = swapChain.Present(1, PresentFlags.None);
             if (result == Vortice.DXGI.ResultCode.DeviceRemoved || result == Vortice.DXGI.ResultCode.DeviceReset)
                 RecreateDevice();
             else
                 result.CheckError();
+        }
+
+        /// <summary>
+        /// Draws the scene off-screen and returns the pixels: 32-bit BGRA, top row first, 4 × <paramref name="width"/>
+        /// bytes per row. Doesn't need or affect the swap chain.
+        /// </summary>
+        public byte[] RenderToImage(int width, int height, Color4 background)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
+
+            Texture2DDescription targetDesc = new Texture2DDescription(
+                BackBufferFormat, (uint)width, (uint)height, 1, 1, BindFlags.RenderTarget,
+                ResourceUsage.Default, CpuAccessFlags.None, 1, 0, ResourceOptionFlags.None);
+            Texture2DDescription stagingDesc = new Texture2DDescription(
+                BackBufferFormat, (uint)width, (uint)height, 1, 1, BindFlags.None,
+                ResourceUsage.Staging, CpuAccessFlags.Read, 1, 0, ResourceOptionFlags.None);
+
+            using ID3D11Texture2D target = device.CreateTexture2D(in targetDesc);
+            using ID3D11RenderTargetView targetView = device.CreateRenderTargetView(target, null);
+            using ID3D11DepthStencilView depthView = CreateDepthStencil(width, height);
+            using ID3D11Texture2D staging = device.CreateTexture2D(in stagingDesc);
+
+            Draw(targetView, depthView, width, height, background);
+            context.OMSetRenderTargets((ID3D11RenderTargetView)null, null);
+            context.CopyResource(staging, target);
+
+            byte[] pixels = new byte[width * height * 4];
+            MappedSubresource mapped = context.Map(staging, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+            try
+            {
+                // Rows in the mapped texture may be padded, so copy one row at a time.
+                for (int row = 0; row < height; row++)
+                    Marshal.Copy(mapped.DataPointer + (nint)(row * mapped.RowPitch), pixels, row * width * 4, width * 4);
+            }
+            finally
+            {
+                context.Unmap(staging, 0);
+            }
+            return pixels;
         }
 
         private void InitializeDevice()
@@ -178,7 +233,8 @@ namespace PlateCarree.Rendering
                 FeatureLevel.Level_11_0
             };
 
-            Result result = D3D11.D3D11CreateDevice(IntPtr.Zero, DriverType.Hardware, creationFlags, featureLevels, out device, out context);
+            Result result = useSoftwareDevice ? Result.Fail
+                : D3D11.D3D11CreateDevice(IntPtr.Zero, DriverType.Hardware, creationFlags, featureLevels, out device, out context);
             if (result.Failure)
                 result = D3D11.D3D11CreateDevice(IntPtr.Zero, DriverType.Warp, creationFlags, featureLevels, out device, out context);
             if (result.Failure)
@@ -187,10 +243,13 @@ namespace PlateCarree.Rendering
             LoadRenderResources();
         }
 
+        /// <summary>Compiles a shader embedded in this assembly (see the project file).</summary>
         private static ReadOnlyMemory<byte> CompileShader(string fileName, string profile)
         {
-            string path = Path.Combine(AppContext.BaseDirectory, "Rendering", "Shaders", fileName);
-            return Compiler.Compile(File.ReadAllText(path), "main", fileName, profile, ShaderFlags.OptimizationLevel3, EffectFlags.None);
+            using Stream stream = typeof(MeshRenderer).Assembly.GetManifestResourceStream("Shaders." + fileName)
+                ?? throw new FileNotFoundException("The shader isn't embedded in the assembly.", fileName);
+            using StreamReader reader = new StreamReader(stream);
+            return Compiler.Compile(reader.ReadToEnd(), "main", fileName, profile, ShaderFlags.OptimizationLevel3, EffectFlags.None);
         }
 
         private void LoadRenderResources()
@@ -237,9 +296,10 @@ namespace PlateCarree.Rendering
         {
             ReleaseViews();
 
-            if (panel == null || pixelWidth == 0 || pixelHeight == 0)
+            if (pixelWidth == 0 || pixelHeight == 0)
                 return;
 
+            bool created = false;
             if (swapChain == null)
             {
                 SwapChainDescription1 description = new SwapChainDescription1(
@@ -251,9 +311,7 @@ namespace PlateCarree.Rendering
                 using (IDXGIAdapter adapter = dxgiDevice.GetAdapter())
                 using (IDXGIFactory2 factory = adapter.GetParent<IDXGIFactory2>())
                     swapChain = factory.CreateSwapChainForComposition(device, description, null);
-
-                using (Vortice.WinUI.ISwapChainPanelNative panelNative = new Vortice.WinUI.ISwapChainPanelNative(panel))
-                    panelNative.SetSwapChain(swapChain).CheckError();
+                created = true;
             }
             else
             {
@@ -261,35 +319,40 @@ namespace PlateCarree.Rendering
             }
 
             ApplyScaleTransform();
-            CreateViews();
+            using (ID3D11Texture2D backBuffer = swapChain.GetBuffer<ID3D11Texture2D>(0))
+                renderTarget = device.CreateRenderTargetView(backBuffer, null);
+            depthStencil = CreateDepthStencil(pixelWidth, pixelHeight);
+
+            if (created)
+                SwapChainCreated?.Invoke(this, EventArgs.Empty);
         }
 
         private void ApplyScaleTransform()
         {
             if (swapChain == null)
                 return;
-            // The swap chain is sized in physical pixels; scale it back down to the panel's DIPs.
+            // The swap chain is sized in physical pixels; scale it back down to the host's DIPs.
             using IDXGISwapChain2 swapChain2 = swapChain.QueryInterface<IDXGISwapChain2>();
             swapChain2.MatrixTransform = Matrix3x2.CreateScale(1.0f / scaleX, 1.0f / scaleY);
         }
 
-        private void CreateViews()
+        private ID3D11DepthStencilView CreateDepthStencil(int width, int height)
         {
-            using (ID3D11Texture2D backBuffer = swapChain.GetBuffer<ID3D11Texture2D>(0))
-                renderTarget = device.CreateRenderTargetView(backBuffer, null);
-
             Texture2DDescription depthStencilDesc = new Texture2DDescription(
-                Format.D24_UNorm_S8_UInt, (uint)pixelWidth, (uint)pixelHeight, 1, 1, BindFlags.DepthStencil,
+                DepthFormat, (uint)width, (uint)height, 1, 1, BindFlags.DepthStencil,
                 ResourceUsage.Default, CpuAccessFlags.None, 1, 0, ResourceOptionFlags.None);
-            using (ID3D11Texture2D depthStencilBuffer = device.CreateTexture2D(in depthStencilDesc))
-                depthStencil = device.CreateDepthStencilView(depthStencilBuffer, null);
+            using ID3D11Texture2D depthStencilBuffer = device.CreateTexture2D(in depthStencilDesc);
+            return device.CreateDepthStencilView(depthStencilBuffer, null);
+        }
 
-            float aspectRatio = (float)pixelWidth / pixelHeight;
+        private static Matrix4x4 CreateProjection(int width, int height)
+        {
+            float aspectRatio = (float)width / height;
             float fovAngleY = MathF.PI / 4;
             if (aspectRatio < 1.0f)
                 fovAngleY /= aspectRatio;
-            fovAngleY = MathF.Min(fovAngleY, MathF.PI * 0.95f); // Very narrow panels would otherwise exceed 180°.
-            constants.Projection = Matrix4x4.Transpose(Matrix4x4.CreatePerspectiveFieldOfView(fovAngleY, aspectRatio, 0.01f, 1000000.0f));
+            fovAngleY = MathF.Min(fovAngleY, MathF.PI * 0.95f); // Very narrow targets would otherwise exceed 180°.
+            return Matrix4x4.Transpose(Matrix4x4.CreatePerspectiveFieldOfView(fovAngleY, aspectRatio, 0.01f, 1000000.0f));
         }
 
         private void ReleaseViews()
@@ -338,20 +401,20 @@ namespace PlateCarree.Rendering
             }
         }
 
-        private void Clear(Windows.UI.Color color)
+        /// <summary>Clears the target and draws the mesh into it.</summary>
+        private void Draw(ID3D11RenderTargetView target, ID3D11DepthStencilView depth, int width, int height, Color4 background)
         {
-            context.ClearRenderTargetView(renderTarget, new Color4(color.R / 255.0f, color.G / 255.0f, color.B / 255.0f, color.A / 255.0f));
-            context.ClearDepthStencilView(depthStencil, DepthStencilClearFlags.Depth, 1.0f, 0);
-            context.OMSetRenderTargets(renderTarget, depthStencil);
-            context.RSSetViewport(0, 0, pixelWidth, pixelHeight, 0.0f, 1.0f);
-        }
+            context.ClearRenderTargetView(target, background);
+            context.ClearDepthStencilView(depth, DepthStencilClearFlags.Depth, 1.0f, 0);
+            context.OMSetRenderTargets(target, depth);
+            context.RSSetViewport(0, 0, width, height, 0.0f, 1.0f);
 
-        private void UpdateView()
-        {
+            constants.Projection = CreateProjection(width, height);
             constants.View = Camera.GetViewMatrix();
             constants.Model = Matrix4x4.Transpose(ModelTransform); // HLSL constant buffers are column-major.
-
             context.UpdateSubresource(in constants, constantBuffer);
+
+            RenderMesh();
         }
 
         private void RenderMesh()
@@ -391,7 +454,8 @@ namespace PlateCarree.Rendering
         }
 
         /// <summary>
-        /// The device was removed or reset: rebuild everything on a new device and carry on drawing.
+        /// The device was removed or reset: rebuild everything on a new device and carry on drawing. The new swap
+        /// chain raises <see cref="SwapChainCreated"/>, so the host re-attaches it.
         /// </summary>
         private void RecreateDevice()
         {

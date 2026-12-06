@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PlateCarree.Core\PlateCarree.Core.csproj" />
+    <ProjectReference Include="..\PlateCarree.Rendering\PlateCarree.Rendering.csproj" />
     <ProjectReference Include="..\Wavefront Formats\Wavefront Formats.csproj" />
   </ItemGroup>
 

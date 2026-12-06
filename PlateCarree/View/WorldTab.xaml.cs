@@ -5,6 +5,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using PlateCarree.Rendering;
+using Vortice.Mathematics;
+using Vortice.WinUI;
 
 namespace PlateCarree.View
 {
@@ -13,14 +15,22 @@ namespace PlateCarree.View
         public WorldTab()
         {
             InitializeComponent();
-            Renderer.AttachTo(RenderPanel);
-            background = ((SolidColorBrush)Application.Current.Resources["PrimaryBackgroundBrush"]).Color;
+            Renderer.SwapChainCreated += AttachSwapChain;
+            Windows.UI.Color color = ((SolidColorBrush)Application.Current.Resources["PrimaryBackgroundBrush"]).Color;
+            background = new Color4(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
 
             Loaded += (sender, e) => { isLoaded = true; UpdateRenderLoop(); };
             Unloaded += (sender, e) => { isLoaded = false; UpdateRenderLoop(); };
         }
 
-        private readonly Windows.UI.Color background;
+        private readonly Color4 background;
+
+        /// <summary>The renderer knows nothing about XAML; this hands its swap chain to the panel.</summary>
+        private void AttachSwapChain(object sender, EventArgs e)
+        {
+            using ISwapChainPanelNative panelNative = new ISwapChainPanelNative(RenderPanel);
+            panelNative.SetSwapChain(Renderer.SwapChain).CheckError();
+        }
         private bool isLoaded, isRendering;
 
         /// <summary>

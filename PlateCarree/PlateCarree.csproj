@@ -19,20 +19,19 @@
 
   <ItemGroup>
     <Content Include="Assets\**" />
-    <Content Include="Rendering\Shaders\*.hlsl" CopyToOutputDirectory="PreserveNewest" />
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
-    <PackageReference Include="Vortice.D3DCompiler" Version="3.8.3" />
-    <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
+    <!-- Only for ISwapChainPanelNative, which attaches the renderer's swap chain to the SwapChainPanel. -->
     <PackageReference Include="Vortice.WinUI" Version="3.8.3" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PlateCarree.Core\PlateCarree.Core.csproj" />
+    <ProjectReference Include="..\PlateCarree.Rendering\PlateCarree.Rendering.csproj" />
     <ProjectReference Include="..\Wavefront Formats\Wavefront Formats.csproj" />
   </ItemGroup>
 

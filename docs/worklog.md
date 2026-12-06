@@ -740,6 +740,52 @@ smear the whole map across one thin strip. The usual fix is to duplicate the
 vertices on the seam with u = 1. It would give full map resolution
 independent of mesh resolution, so it's probably worth doing.
 
+## Follow-up review
+
+The changes below come from your review of the sections above.
+
+### 15. Renderer back in its own library
+
+You were right that the renderer didn't belong in the app. I had put it
+there because that was the quickest place during the migration. It's now
+`PlateCarree.Rendering`, a plain `net10.0` library that depends only on
+Vortice (Direct3D 11, DXGI and the shader compiler). It has no UI framework
+dependency, which makes it cleaner than the old C++/CX component, which took
+a XAML `SurfaceImageSource`.
+
+- **Swap chain handover:** the renderer creates a composition swap chain on
+  the first non-empty `Resize`. It then raises `SwapChainCreated`, and again
+  if the device is lost and rebuilt. The WinUI view attaches it to its
+  `SwapChainPanel` (`ISwapChainPanelNative`). That is the only line that
+  knows about XAML, and `Vortice.WinUI` is now the app's only Vortice
+  package. `AttachTo(SwapChainPanel)` is gone.
+- **Colours:** `UpdateFrame` takes a `Color4` instead of `Windows.UI.Color`.
+- **Shaders are embedded resources**, so the library is self-contained. Before,
+  the `.hlsl` files were loose files copied next to the exe.
+- **Off-screen rendering:** `RenderToImage(width, height, background)`
+  returns BGRA pixels. Drawing is now one `Draw(target, depth, …)` path that
+  both the swap chain and the off-screen target use. The projection matrix is
+  computed per draw rather than cached on resize.
+- **`MeshRenderer(useSoftwareDevice: true)`** uses the WARP software
+  rasterizer, which gives the same result on any machine.
+
+**Tests (12 new), rendered off-screen with WARP:**
+
+- The default tetrahedron is drawn.
+- A patch under the camera is at the centre of the image.
+- **North is up and east is right.** These lock in the camera fix from
+  section 11.
+- The camera's latitude and longitude are the view centre, including at
+  the pole.
+- **Faces are culled from behind.** This checks that `World`'s winding
+  agrees with the renderer's.
+- `ModelTransform` moves the mesh.
+- The textured path shows its texture (section 14).
+- The swap chain is created once and resized after that.
+
+**Verified in the app:** the test setup opens, generates and renders as
+before.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start
