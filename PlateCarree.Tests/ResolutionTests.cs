@@ -78,7 +78,7 @@ namespace PlateCarree.Tests
         [TestMethod]
         public void MaxTriangles_FitsAnIndexArray()
         {
-            Assert.AreEqual(Array.MaxLength / 3, World.MaxTriangles);
+            Assert.AreEqual(World.MaxTriangles, Array.MaxLength / 3L);
         }
 
         [TestMethod]

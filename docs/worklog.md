@@ -151,7 +151,7 @@ page renders, and "Platonic Solid" opens a world tab showing the
 tetrahedron drawn by the new renderer. Checked with screenshots driven
 through UI Automation.
 
-**How to build and run:** open `PlateCarree.sln` in Visual Studio and press
+**How to build and run:** open `PlateCarree.slnx` (section 19) in Visual Studio and press
 F5, or run `dotnet build -p:Platform=x64` and launch
 `PlateCarree\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\PlateCarree.exe`.
 
@@ -982,6 +982,19 @@ step is covered by the `CopyBeside` tests.
 **Left in place:** `World.Serialize`/`Deserialize` (section 6) is now
 unused, since nothing writes `.stw`. I kept it because it's tested and
 small. Say if you'd rather it went.
+
+### 19. Solution file is now .slnx
+
+`PlateCarree.sln` is replaced by `PlateCarree.slnx`, the XML solution
+format, generated with `dotnet sln migrate`. It keeps the x64 and ARM64
+solution platforms: the app maps to the matching platform, and the
+libraries and tests build as Any CPU, as before. The solution items
+(README and this log) are kept too. It needs Visual Studio 2022 17.13 or
+later, or the .NET 9.0.200 SDK or later. Both are well below what's
+installed here.
+
+**Verified:** `dotnet build PlateCarree.slnx` succeeds for x64 and ARM64
+with no warnings, and all tests pass through it.
 
 ## Skipped (as requested)
 
