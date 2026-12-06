@@ -93,6 +93,18 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        [DataRow(1)]
+        [DataRow(4)]
+        [DataRow(12)]
+        [DataRow(15)]
+        public void Load_AcceptsTheWholeValidResolutionRange(int level)
+        {
+            // Outside the expected 5–11 the app warns, but the file still opens. 15 is too large to build for any
+            // geometry; Generate explains that, so the user can lower it.
+            Assert.AreEqual(level, Load($"<World version=\"1\"><Resolution>{level}</Resolution></World>").Resolution);
+        }
+
+        [TestMethod]
         [DataRow("not xml at all")]
         [DataRow("<Other version=\"1\"/>")]
         [DataRow("<World/>")]
@@ -101,6 +113,8 @@ namespace PlateCarree.Tests
         [DataRow("<World version=\"1\"><Geometry>Unknown</Geometry></World>")]
         [DataRow("<World version=\"1\"><Geometry>42</Geometry></World>")]
         [DataRow("<World version=\"1\"><Resolution>99</Resolution></World>")]
+        [DataRow("<World version=\"1\"><Resolution>0</Resolution></World>")]
+        [DataRow("<World version=\"1\"><Resolution>16</Resolution></World>")]
         [DataRow("<World version=\"1\"><Resolution>six</Resolution></World>")]
         [DataRow("<World version=\"1\"><Resolution auto=\"maybe\">6</Resolution></World>")]
         [DataRow("<World version=\"1\"><Tilt>NaN</Tilt></World>")]

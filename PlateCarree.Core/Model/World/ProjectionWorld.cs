@@ -59,7 +59,8 @@ namespace PlateCarree.Model.World
 
         /// <summary>
         /// The grid for a resolution level: 2^(level+1) longitudes by 2^level + 1 latitudes. That gives about
-        /// 2·4^level vertices, the same as a Platonic solid subdivided to that level.
+        /// 2·4^level vertices, the same as a tetrahedron subdivided to that level (other solids start with more
+        /// triangles, so they have more at the same level; see <see cref="World.MeshSize"/>).
         /// </summary>
         public ProjectionWorld(int resolutionLevel) : this(2 << resolutionLevel, (1 << resolutionLevel) + 1)
         {

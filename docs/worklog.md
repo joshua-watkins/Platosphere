@@ -303,8 +303,9 @@ world types use them.
 **Resolution for projections (decision):** the Resolution slider now applies
 to projection worlds too, and is no longer hidden on projection tabs. Level R
 gives 2^(R+1) longitudes by 2^R + 1 latitudes. That is about 2·4^R vertices,
-the same as a Platonic solid subdivided to level R, so the slider means the
-same thing for every geometry. The default (6) gives a 128 × 65 grid.
+the same as a tetrahedron subdivided to level R. (I originally wrote "the
+same as every Platonic solid", which is wrong; see section 16.) The default
+(6) gives a 128 × 65 grid.
 
 The alternative was one vertex per map pixel, which is what the unused
 `World.FromMaps` did. I rejected it because a typical 21600 × 10800 Blue
@@ -785,6 +786,80 @@ a XAML `SurfaceImageSource`.
 
 **Verified in the app:** the test setup opens, generates and renders as
 before.
+
+### 16. Resolution limits
+
+As you decided: levels **1–15 are valid** and **5–11 are expected**. Levels
+outside 5–11 are allowed, with a warning.
+
+**Correction to sections 5 and 12.** I had said that every geometry has
+about 2·4^level vertices at a given level. That's only true for the
+tetrahedron and projection worlds. A solid's triangle count is its base
+triangle count × 4^level, and the base counts are 4 (tetrahedron), 8
+(octahedron), 20 (icosahedron), 24 (cube, 6 squares as fans of 4) and 60
+(dodecahedron, 12 pentagons as fans of 5). At level 11 a dodecahedron has
+251 million triangles, 15 times the tetrahedron's. The old slider maximum
+of 11 therefore already allowed meshes far larger than I'd said.
+
+**What can be built at all.** A mesh's index buffer is one array of
+3 ints per triangle, and a .NET array holds at most `Array.MaxLength`
+(about 2.1 billion) elements. That caps a mesh at **715,827,863
+triangles**. The largest buildable level for each geometry:
+
+| Geometry | Largest level |
+| --- | --- |
+| Tetrahedron, octahedron, projection | 13 |
+| Icosahedron, cube | 12 |
+| Dodecahedron | 11 |
+
+**So levels 14 and 15 can't be built for any geometry.** I kept them valid
+because you asked for 1–15, and a setup file asking for them still opens.
+Building them would need the mesh split across several buffers. Even
+level 13 would take tens of GB of memory while building. If you'd prefer
+the valid range to end at 13, it's a one-constant change.
+
+**Changes:**
+
+- **Core (`World`):** `MinResolution`/`MaxResolution` (1, 15),
+  `MinExpectedResolution`/`MaxExpectedResolution` (5, 11) and
+  `IsExpectedResolution` are the single source of truth.
+  - `MeshSize(geometry, level)` gives the exact vertex and triangle counts
+    without building anything.
+  - `GetResolutionError` explains why a level can't be built, or returns
+    null.
+  - `Create` checks it **before allocating**, so an impossible size fails
+    at once with a clear message instead of an out-of-memory crash partway
+    through.
+- **Setup files:** levels outside 1–15 are rejected; the duplicate
+  1–12 constants in `WorldSetup` are gone. Open no longer clamps to the
+  slider range.
+- **UI:**
+  - The slider covers 1–15, bound to Core's constants.
+  - A warning in the caution colour appears under it below 5 ("the world
+    will look coarse"), above 11 (with the triangle count, "may be slow to
+    generate and need a lot of memory"), and for sizes that can't be built
+    (with the reason).
+  - **Generate is disabled** while the size can't be built.
+
+**Tests:**
+
+- `MeshSize` matches the built mesh for every geometry at levels 1–4.
+- The base triangle counts are right.
+- Levels 0, −1 and 16 are rejected.
+- Each geometry's largest buildable level passes the size check, and the
+  next level up is refused.
+- Levels 14 and 15 are refused for every geometry.
+- `MaxTriangles` equals `Array.MaxLength / 3`.
+- Setup files accept 1, 4, 12 and 15, and reject 0 and 16.
+- The serialization tests that built level 0 now use level 1.
+
+**Verified in the app** (icosahedron setup):
+
+- Level 13 shows the "can't be built" message and disables Generate.
+- Level 12 shows the large-mesh warning.
+- Level 3 shows the coarse warning.
+- Level 8 shows no warning.
+- Back at level 6, Generate is enabled again.
 
 ## Skipped (as requested)
 

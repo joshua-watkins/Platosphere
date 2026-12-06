@@ -1,17 +1,89 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 
 namespace PlateCarree.Model.World
 {
     public abstract class World
     {
+        /// <summary>The resolution levels <see cref="Create"/> accepts.</summary>
+        public const int MinResolution = 1, MaxResolution = 15;
+
         /// <summary>
-        /// An unmapped world on the unit sphere. <paramref name="resolutionLevel"/> sets the mesh density;
-        /// every geometry has about 2·4^level vertices at a given level.
+        /// The levels that are normally useful. Below, worlds look coarse; above, generating is slow and needs a
+        /// lot of memory. They're allowed, but the app warns about them.
+        /// </summary>
+        public const int MinExpectedResolution = 5, MaxExpectedResolution = 11;
+
+        /// <summary>
+        /// The most triangles a mesh can have: its index buffer is one array of 3 ints per triangle, and a .NET
+        /// array holds at most <see cref="Array.MaxLength"/> elements.
+        /// </summary>
+        public const long MaxTriangles = 0x7FFFFFC7 / 3; // Array.MaxLength, which isn't a constant.
+
+        public static bool IsExpectedResolution(int resolutionLevel)
+            => resolutionLevel >= MinExpectedResolution && resolutionLevel <= MaxExpectedResolution;
+
+        /// <summary>
+        /// The exact size of the mesh <see cref="Create"/> would build, without building it. Each level has four
+        /// times the triangles of the one before, starting from the solid's own triangles (a cube's 6 squares
+        /// make 24, a dodecahedron's 12 pentagons 60), so the same level is much larger for some geometries.
+        /// </summary>
+        public static (long Vertices, long Triangles) MeshSize(Geometry geometry, int resolutionLevel)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(resolutionLevel);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(resolutionLevel, 30);
+
+            long triangles;
+            if (geometry == Geometry.Projection)
+            {
+                // ProjectionWorld(level): 2^(level+1) longitudes by 2^level + 1 latitudes, two triangles per cell.
+                long longitudes = 2L << resolutionLevel, innerRings = (1L << resolutionLevel) - 1;
+                triangles = 2 * longitudes * innerRings;
+            }
+            else
+            {
+                long baseTriangles = PlatonicSolids.Create(geometry).Faces.Sum(face => face.Length == 3 ? 1 : face.Length);
+                triangles = baseTriangles << (2 * resolutionLevel);
+            }
+
+            // A closed triangulated sphere: V − E + F = 2 with E = 3F/2.
+            return (triangles / 2 + 2, triangles);
+        }
+
+        /// <summary>
+        /// Why <see cref="Create"/> would refuse this level, or null if it can build it: the level is outside
+        /// <see cref="MinResolution"/> to <see cref="MaxResolution"/>, or the mesh would be too large to build.
+        /// </summary>
+        public static string GetResolutionError(Geometry geometry, int resolutionLevel)
+        {
+            if (geometry is Geometry.Unknown || !Enum.IsDefined(geometry))
+                return "Unrecognized geometry.";
+            if (resolutionLevel < MinResolution || resolutionLevel > MaxResolution)
+                return string.Create(CultureInfo.InvariantCulture,
+                    $"Resolution must be from {MinResolution} to {MaxResolution}.");
+
+            long triangles = MeshSize(geometry, resolutionLevel).Triangles;
+            if (triangles > MaxTriangles)
+                return string.Create(CultureInfo.InvariantCulture,
+                    $"At resolution {resolutionLevel}, the {geometry.ToString().ToLowerInvariant()} would have {triangles:N0} triangles; a mesh can have at most {MaxTriangles:N0}.");
+            return null;
+        }
+
+        /// <summary>
+        /// An unmapped world on the unit sphere. <paramref name="resolutionLevel"/> sets the mesh density; see
+        /// <see cref="MeshSize"/> for what each level gives.
         /// </summary>
         public static World Create(Geometry geometry, int resolutionLevel)
         {
+            if (geometry is Geometry.Unknown || !Enum.IsDefined(geometry))
+                throw new ArgumentOutOfRangeException(nameof(geometry), geometry, "Unrecognized geometry.");
+            // Checked before anything is allocated, so an impossible size fails at once with a clear message.
+            if (GetResolutionError(geometry, resolutionLevel) is string error)
+                throw new ArgumentOutOfRangeException(nameof(resolutionLevel), resolutionLevel, error);
+
             return geometry switch
             {
                 Geometry.Projection => new ProjectionWorld(resolutionLevel),

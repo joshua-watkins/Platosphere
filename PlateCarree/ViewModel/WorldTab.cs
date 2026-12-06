@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,7 +22,7 @@ namespace PlateCarree.ViewModel
                 //if(IsAutoResolution)
                 //    Resolution = (int)MathF.Floor((MathF.Log(topographyData.GetLength(0)) + MathF.Log(MathF.Cos(MathF.Asin(-1f / 3)) / 3)) / MathF.Log(2));
             }, () => IsTopographyLoaded); // TODO: should be the minimum of topo, bath and veg.
-            GenerateWorld = new AsyncRelayCommand<Rendering.MeshRenderer>(Generate, _ => IsTopographyLoaded, "Couldn't generate the world");
+            GenerateWorld = new AsyncRelayCommand<Rendering.MeshRenderer>(Generate, _ => CanGenerate, "Couldn't generate the world");
 
             // Generate (and the auto-resolution check) become available once a topography map is loaded.
             TopographyPicker.PropertyChanged += (sender, e) =>
@@ -83,8 +84,43 @@ namespace PlateCarree.ViewModel
             Geometry = geometry;
         }
 
-        /// <summary>The range of the Resolution slider.</summary>
-        public const int MinResolution = 5, MaxResolution = 11;
+        /// <summary>The range of the Resolution slider: every level World accepts.</summary>
+        public int MinResolution => World.MinResolution;
+        public int MaxResolution => World.MaxResolution;
+
+        /// <summary>
+        /// Why the chosen resolution may be a problem, or null if it's in the expected range. Levels outside it are
+        /// allowed; this is only shown as a warning.
+        /// </summary>
+        public string ResolutionWarning
+        {
+            get
+            {
+                if (Geometry == Geometry.Unknown)
+                    return null;
+                if (World.GetResolutionError(Geometry, Resolution) is string error)
+                    return error + " Lower the resolution to generate.";
+
+                long triangles = World.MeshSize(Geometry, Resolution).Triangles;
+                string size = string.Format(CultureInfo.CurrentCulture, "{0:N0} triangles", triangles);
+                if (Resolution < World.MinExpectedResolution)
+                    return $"Below the usual {World.MinExpectedResolution}–{World.MaxExpectedResolution}: the world will look coarse ({size}).";
+                if (Resolution > World.MaxExpectedResolution)
+                    return $"Above the usual {World.MinExpectedResolution}–{World.MaxExpectedResolution}: {size}, which may be slow to generate and need a lot of memory.";
+                return null;
+            }
+        }
+        public bool HasResolutionWarning => ResolutionWarning != null;
+
+        private void OnResolutionWarningChanged()
+        {
+            OnPropertyChanged(nameof(ResolutionWarning));
+            OnPropertyChanged(nameof(HasResolutionWarning));
+            GenerateWorld?.OnCanExecuteChanged();
+        }
+
+        /// <summary>Generate needs a topography map and a mesh size that can actually be built.</summary>
+        private bool CanGenerate => IsTopographyLoaded && World.GetResolutionError(Geometry, Resolution) == null;
 
         /// <summary>The file this tab was opened from or last saved to, or null if it has never been saved.</summary>
         public string SaveFilePath { get; private set; }
@@ -126,6 +162,7 @@ namespace PlateCarree.ViewModel
                     OnPropertyChanged(nameof(Geometry));
                     OnPropertyChanged(nameof(GeometryName));
                     OnPropertyChanged(nameof(IsPlatonicGeometry));
+                    OnResolutionWarningChanged();
                 }
             }
         }
@@ -159,7 +196,7 @@ namespace PlateCarree.ViewModel
             {
                 SaveFilePath = path,
                 Name = setup.Name,
-                Resolution = Math.Clamp(setup.Resolution, MinResolution, MaxResolution),
+                Resolution = setup.Resolution, // Already within World's valid range; unusual levels show a warning.
                 IsAutoResolution = setup.IsAutoResolution,
                 Tilt = setup.Tilt,
                 IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep,
@@ -288,8 +325,12 @@ namespace PlateCarree.ViewModel
             get => resolution;
             set
             {
-                resolution = value;
-                OnPropertyChanged(nameof(Resolution));
+                if (value != resolution)
+                {
+                    resolution = value;
+                    OnPropertyChanged(nameof(Resolution));
+                    OnResolutionWarningChanged();
+                }
             }
         }
         private bool isAutoResolution = false;

@@ -42,7 +42,7 @@ namespace PlateCarree.Tests
         [TestMethod]
         public void Serialize_StartsWithMagicAndVersion()
         {
-            byte[] data = World.Create(Geometry.Tetrahedron, 0).ToSerializedData();
+            byte[] data = World.Create(Geometry.Tetrahedron, 1).ToSerializedData();
 
             CollectionAssert.AreEqual("PCWD"u8.ToArray(), data.Take(4).ToArray());
             Assert.AreEqual(1, BitConverter.ToInt32(data, 4));
@@ -58,7 +58,7 @@ namespace PlateCarree.Tests
         [TestMethod]
         public void Deserialize_RejectsUnknownVersion()
         {
-            byte[] data = World.Create(Geometry.Tetrahedron, 0).ToSerializedData();
+            byte[] data = World.Create(Geometry.Tetrahedron, 1).ToSerializedData();
             BitConverter.GetBytes(99).CopyTo(data, 4);
 
             Assert.ThrowsExactly<InvalidDataException>(() => World.FromSerializedData(data));
@@ -77,7 +77,7 @@ namespace PlateCarree.Tests
         [TestMethod]
         public void Deserialize_RejectsFaceIndexOutOfRange()
         {
-            byte[] data = World.Create(Geometry.Tetrahedron, 0).ToSerializedData();
+            byte[] data = World.Create(Geometry.Tetrahedron, 1).ToSerializedData();
             // The last int is the third index of the last face.
             BitConverter.GetBytes(1000).CopyTo(data, data.Length - sizeof(int));
 

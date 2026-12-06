@@ -77,9 +77,6 @@ namespace PlateCarree.Model
             }
         }
 
-        /// <summary>Resolution levels a setup may ask for (the app's slider offers 5 to 11).</summary>
-        public const int MinResolution = 1, MaxResolution = 12;
-
         private static WorldSetup Parse(XElement root, string baseDirectory)
         {
             WorldSetup setup = new WorldSetup();
@@ -93,8 +90,11 @@ namespace PlateCarree.Model
             if (root.Element("Resolution") is XElement resolution)
             {
                 setup.Resolution = ParseInt(resolution.Value, "resolution");
-                if (setup.Resolution < MinResolution || setup.Resolution > MaxResolution)
-                    throw new InvalidDataException($"Resolution {setup.Resolution} is outside {MinResolution} to {MaxResolution}.");
+                // Only the valid range is enforced here. Levels outside the expected range open (the app warns),
+                // and so do levels too large for the geometry: Generate explains that, and the user can lower it.
+                if (setup.Resolution < World.World.MinResolution || setup.Resolution > World.World.MaxResolution)
+                    throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture,
+                        $"Resolution {setup.Resolution} is outside {World.World.MinResolution} to {World.World.MaxResolution}."));
                 setup.IsAutoResolution = (bool?)resolution.Attribute("auto") ?? false;
             }
             if (root.Element("Tilt") is XElement tilt)
