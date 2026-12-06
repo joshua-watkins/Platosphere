@@ -40,6 +40,10 @@ section's **Verified** paragraph).
 | 26. Curved projections leave out the background | | `13c8a01`, `9c1c64a` |
 | 27. MSI installer | 26 | `88e001a` |
 | 28. README | 25 | `2b6f5d4` |
+| 29. Textured worlds: seams, poles and Show as texture | | `aca4eaa`, `30e457a` |
+| 30. Unsaved changes and the save prompt | | `a215e06` |
+| 31. Start page merged into the New tab, with recent worlds | 22 | `33b2287` |
+| 32. Title bar and tab colours | | `eddd5c0`, `0fd4188`, `08e8f4f` |
 
 Sections 23 to 28 have their own list of **considerations for your review**
 at the end of the log, followed by answers to your questions and proposals
@@ -1552,21 +1556,257 @@ buttons and, later, a list of recent files. Then either:
 
 Either way the panel is the shared piece, so I'd build that first.
 
+## Third round
+
+The sections below cover your four requests after the second round.
+
+### 29. Textured worlds: seams, poles and Show as texture
+
+**In the model** (`aca4eaa`): `World.GetTexturedBuffers()` gives the mesh with
+plate carrée texture coordinates (u from longitude, v from latitude) and the
+two fixes from "The textured render path" above:
+
+- **Seam:** a triangle whose corners' u values are more than half the map
+  apart crosses the date line. Its corners on the near-0 side use a copy of
+  their vertex with u + 1. The sampler wraps horizontally, so u = 1.02 reads
+  the same pixel as 0.02, and the triangle interpolates across the line
+  instead of back across the whole map.
+- **Poles:** a vertex at a pole gets a copy for each triangle around it, with
+  the u halfway between that triangle's other two corners. The texture fans
+  into the pole.
+
+The world's own vertices come first, in their usual order, and the copies
+follow; only the corners that need a copy point at one. Maps record each
+vertex's longitude and latitude when they're applied, because afterwards the
+vertex sits on the ellipsoid at its height and its direction no longer gives
+them exactly.
+
+**Textures** are at most `Mesh.MaxTextureSize`, 16384 pixels on a side, which
+every Direct3D 11 graphics card supports. `MapImage.ToPlateCarreeTexture`
+hands over a plate carrée map that fits as it is, without copying it. A larger
+one is shrunk to fit, keeping its shape. A map in another projection is
+redrawn as plate carrée, leaving out its background as section 26 does.
+
+**In the renderer:** the texture now has **mipmaps**. A 16384-pixel map
+drawn on a globe a thousand pixels across would otherwise shimmer as the
+camera moves. The mesh also keeps the texture's pixel array rather than
+copying it, as a full-size one is 1 GB.
+
+**In the app** (`30e457a`): a **Show as texture** check box under the
+vegetation map draws that map over the world instead of one colour per
+vertex. It's enabled once a vegetation map is loaded. Changing it redraws the
+generated world straight away, without generating it again. If you change it
+while a world is generating, the new world is drawn the new way when it
+finishes.
+
+**Tests:**
+
+- For every geometry, no triangle spans more than half the map.
+- Every texture coordinate is its own vertex's longitude and latitude.
+- Each pole corner sits at the middle of its triangle's edge.
+- Coordinates survive applying the maps.
+- A whole textured world seen from above the date line, rendered with WARP,
+  shows no streak from the other side of the map.
+- Textures over the limit are refused.
+- Maps are shrunk or redrawn to the limit.
+- In the app: texture on, then off, then on again, without generating again.
+- A UI test toggles it in the running app and checks the view changes.
+
+With the seam fix switched off, 8 of these tests fail.
+
+**Verified:** in the app at resolution 3, vertex colours show the test map's
+red ellipse as a jagged, blurred blob. With Show as texture it's a crisp
+ellipse.
+
+**Limitation:** a pole that lies inside a triangle, rather than at a vertex,
+can't be fixed this way, because that triangle surrounds every longitude.
+That happens only for the tetrahedron's south pole: it's the middle of a face
+at every level. It shows a small twist there. Every other solid, and the
+Projection grid, has a vertex at each pole.
+
+### 30. Unsaved changes and the save prompt
+
+**What counts as a change:** anything a saved world records: name, geometry,
+resolution, auto, tilt, bright-is-deep and the three map files.
+
+- The tab compares those with how they were when it was last saved, opened
+  or created. Changing something back clears the mark again.
+- The generated mesh isn't saved, so generating doesn't count.
+- View settings that aren't saved don't count either: Show as texture, and
+  the split check box.
+- A new, untouched world has nothing to lose, so closing it doesn't ask.
+- A map that couldn't be loaded when the world was opened isn't a change.
+  Saving would drop it, but that was already so.
+
+**What you see:**
+
+- **The dot:** a ● after the tab's name. The tab's accessible name stays the
+  name alone.
+- **Closing a tab:** a changed tab asks "Save changes to "World"?" with
+  **Save**, **Don't save** and **Cancel**. The tab is selected first, so you
+  can see which world you're being asked about.
+  - **Save** saves to its file, or shows Save As if it has none. Cancelling
+    Save As keeps the tab open, and so does a save that fails.
+- **Closing the window:** the window asks for each changed tab in turn, and
+  any Cancel keeps the window open. Tabs aren't closed one by one on the way:
+  if you cancel at the third, the first two are still there.
+- **Shortcuts:** I added Ctrl+S, Ctrl+Shift+S, Ctrl+O and Ctrl+N alongside
+  Ctrl+W, since a save prompt makes saving more frequent.
+
+**Tests:**
+
+- 13 view-model tests (`UnsavedChangesTests`): what counts, what doesn't,
+  each answer, Save As cancelled, and the window asking tab by tab.
+- 2 UI tests that go through the real dialog, for a tab and for the window.
+
+One UI test needed care: UI Automation delivered a second close request
+before the first prompt's Cancel had finished, while that close was still
+running, so the second request was ignored. A person can't click behind an
+open dialog, so the test retries the close until the prompt shows.
+
+### 31. Start page merged into the New tab, with recent worlds (item 22)
+
+They're now **one start panel**:
+
+- **Contents:** the title, the three buttons (Projection, Platonic Solid,
+  Open file...) and a **Recent** list.
+- **With no tabs open,** it fills the window below the title bar. That's
+  when the app starts without a file, and after the last tab closes.
+- **The + button** opens a New tab showing the same panel.
+- **What replaces what:** whatever you start, open or pick from the list
+  takes the New tab's place, or becomes the first tab when no tabs are open.
+
+The Start page and its view model are gone, and the window no longer
+navigates between pages, so the **menus are always there**. The window hosts
+its one page directly.
+
+**Recent worlds:**
+
+- **What goes on it:** every world you open or save, newest first, up to 10.
+  Each shows its name and folder.
+- **Opening one:** click it. If the file has been moved or deleted, the app
+  says so and takes it off the list.
+- **Removing one:** the × beside it takes it off the list and leaves the file
+  alone.
+- **Where it's kept:** `%LOCALAPPDATA%\PlateCarree\recent.txt`, one path per
+  line. The app is unpackaged, so the packaged-app settings store isn't
+  available.
+- **Two copies of the app:** each change reads the file again first, so they
+  add to one list.
+- **A damaged or unreadable file** gives a shorter list, never an error.
+- **The tests' own list:** the tests set `PLATECARREE_DATA_FOLDER` to a
+  temporary folder, so they never change yours. The UI tests give each run of
+  the app its own folder.
+
+**Tests:**
+
+- 7 tests of the list itself.
+- 7 view-model tests: starting from the panel and from a New tab, the list's
+  order, opening and removing entries, and a file that's gone.
+- A UI test opens a world, restarts the app and reopens it from the list.
+
+### 32. Title bar and tab colours
+
+**Height:** 35 pixels, from 32. That's VS Code's custom title bar with its
+Command Center on (its default); without the Command Center it's 30.
+
+**Icon:** the old one was the project template's bitmap, dark green on dark
+blue. It's now a globe drawn in XAML in Solarized blue (#268bd2), which reads
+on both the dark and the light background and stays sharp at any scale.
+
+**Title:** "Plate Carrée", centred over the whole window as VS Code does. It
+dims while the window isn't active.
+
+**Caption buttons** (minimize, maximize, close) take the theme's text colours,
+with a faint highlight on hover. Windows draws them, so they're set in code
+from the theme's brushes.
+
+**Tabs** now use the Solarized colours, laid out like VS Code's:
+
+- **The strip** is the title bar's colour.
+- **The selected tab** is the page's colour, so it joins what it shows.
+- **Other tabs** sit on the strip, with a slightly lighter strip colour on
+  hover.
+- **Text:** the theme's body colour, brighter on the selected and hovered
+  tab.
+
+**Why the tab colours didn't apply at first:** the app's own theme
+dictionaries are looked up after the controls' resources, so the TabView kept
+WinUI's colours. The Solarized dictionaries are now a merged dictionary listed
+after `XamlControlsResources`, which puts them first. Any WinUI resource key
+can now be overridden in `SolarizedDark.xaml` and `SolarizedLight.xaml`.
+
+**Menus in the title bar:**
+
+- The whole title bar drags the window, and the menu bar's area is marked as
+  pass-through so clicks reach the menus.
+- Two new UI tests use the real mouse, not UI Automation: one checks that a
+  click on File opens the menu, the other that dragging the empty part of the
+  title bar moves the window.
+- The menu test also passes with the pass-through switched off, so WinUI
+  appears to handle it already. I kept it because it's the documented way to
+  put controls in a custom title bar.
+
+**Focus:** at start-up the first focusable control, the File menu, used to
+get focus with a focus rectangle (it shows in earlier screenshots). Focus now
+goes to the first start-panel button, as if clicked, so nothing is outlined
+until you use the keyboard.
+
+**Two small fixes:**
+
+- `0fd4188` restores `AppTests.cs`'s byte order mark, which a scripted edit
+  had dropped.
+- `08e8f4f` removes an `InternalsVisibleTo` I'd added for a test. It made
+  the test project see the app's generated internal types, which clashed
+  with its own copies (2 warnings). The member it was for is public now.
+
+## Considerations for your review (third round)
+
+1. **Show as texture uses the vegetation map**, the only colour map. It isn't
+   saved with the world, as it's a view setting like the camera. Saving it
+   would need the file format to grow a field.
+2. **Textures keep the map's shape**, and a smaller map isn't scaled up.
+3. **The tetrahedron's south pole** still twists a little when textured
+   (section 29).
+4. **Every generated world keeps each vertex's longitude and latitude**, 8
+   bytes per vertex (about 17% more memory than before). That's so the
+   texture can be switched on after generating.
+5. **What counts as unsaved** (section 30): view settings and the generated
+   mesh don't, and changing something back clears it.
+6. **The save prompt selects the tab it asks about** and, when the window
+   closes, asks tab by tab, stopping at the first Cancel.
+7. **New shortcuts:** Ctrl+N, Ctrl+O, Ctrl+S and Ctrl+Shift+S.
+8. **The start panel replaces the Start page**, and **+** shows it in a tab
+   (section 31). Closing the last tab shows it instead of a separate page.
+9. **The recent list holds 10**, and only worlds you open or save, not maps.
+10. **The list's file** is `%LOCALAPPDATA%\PlateCarree\recent.txt`, plain
+    text.
+11. **35-pixel title bar** (VS Code with Command Center). The minimize,
+    maximize and close buttons stay Windows' standard 32 pixels tall, at the
+    top of the bar: Windows offers 32 or 48, not 35. Their hover highlight
+    stops 3 pixels short of the tabs.
+12. **The window title is just "Plate Carrée"**, not the active world's name
+    as VS Code shows the file's. Adding it is one binding.
+13. **Tab colours** (section 32). I only checked them in the dark theme; this
+    machine runs dark mode. The light theme has matching values.
+14. **The globe icon is only in the title bar.** The exe, the taskbar and the
+    installer's shortcut still have no icon (listed below).
+
 ## Skipped (as requested)
 
-Item 18 (Edit and Help menus) is still skipped. Item 16 (split maps) and
-item 22 (Start page and New tab) are still to do; see the proposals above.
+Item 18 (Edit and Help menus) is still skipped. Item 16 (split maps) is still
+to do; see the proposal above.
 
 ## Noticed but not fixed
 
 These came up during the work but weren't on the list:
 
-- **No unsaved-changes tracking**, so closing a tab or the window never asks
-  to save (section 25).
-- **The textured path needs seam and pole vertices** before it can be used
-  (section 14 and "The textured render path" above).
-- **The app has no icon**, so the Start menu shortcut and file types use the
-  default one (section 27).
+- **The app has no .ico**, so the exe, the taskbar, the Start menu shortcut
+  and the file types use the default icon (section 27). The title bar's globe
+  (section 32) could be turned into one.
+- **Most controls still use WinUI's own dark and light colours**, not
+  Solarized: buttons, sliders, check boxes, the menus' flyouts. Now that
+  overrides work (section 32), they can be themed the same way.
 - **Maps are always read as plate carrée.** The model supports Sinusoidal,
   Hammer and Mollweide, but the app has no way to choose one.
 - **The file dialogs aren't tested by automation**, not even by the UI tests

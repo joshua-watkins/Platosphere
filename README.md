@@ -63,9 +63,17 @@ world is built from the settings at the moment you pressed Generate.
 
 ## Using the app
 
-The app opens to a Start page. Start a **Platonic Solid** or **Projection**
-world, or open a saved one. Each world is a tab; **+** adds a tab, and each
-tab's **×** closes it (File > Close tab, Ctrl+W, does the same).
+The app opens to the start panel. Start a **Platonic Solid** or **Projection**
+world, open a saved one, or pick one from the **Recent** list of worlds you've
+opened or saved. Each world is a tab; **+** opens a new tab with the same
+panel, and each tab's **×** closes it (File > Close tab, Ctrl+W, does the
+same). With every tab closed, the start panel comes back.
+
+A dot after a tab's name means it has unsaved changes. Closing it, or the
+window, asks whether to save them first.
+
+Shortcuts: Ctrl+N new tab, Ctrl+O open, Ctrl+S save, Ctrl+Shift+S save as,
+Ctrl+W close tab.
 
 In a world tab:
 
@@ -77,6 +85,10 @@ In a world tab:
 - **Platonic Base:** which solid to subdivide.
 - **Resolution:** how fine the mesh is. Check **auto** to have it follow your
   maps instead.
+- **Show as texture:** draws the vegetation map over the world at the map's
+  own detail (up to 16384 pixels wide), instead of one colour per vertex. A
+  coarse mesh then still shows sharp coastlines. It switches straight away,
+  without generating again.
 - **Tilt:** the world's axial tilt in the view, in degrees.
 - **Generate World:** builds the mesh and shows it.
 - **Latitude, Longitude** and **r** (the sliders around the view) move the
@@ -176,7 +188,12 @@ There are three test projects:
 - **PlateCarree.UITests:** the app itself. Each test starts the built app,
   drives it through UI Automation and checks what it shows. They open real
   windows, so they need a signed-in, unlocked desktop; to skip them, add
-  `--filter "TestCategory!=UI"`.
+  `--filter "TestCategory!=UI"`. Set `PLATECARREE_UITEST_CAPTURES` to a folder
+  to keep screenshots from the tests that take them.
+
+The tests keep their own recent worlds list, so they never change yours. The
+app keeps its list in `%LOCALAPPDATA%\PlateCarree`, or in the folder the
+`PLATECARREE_DATA_FOLDER` environment variable names.
 
 ## Project layout
 
@@ -203,6 +220,4 @@ Some things are not done yet:
 - **Other map projections.** Sinusoidal, Hammer and Mollweide maps are
   supported by the model, but the app reads every map as plate carrée, as
   there's no way to choose yet.
-- **Textured rendering.** The renderer can drape a map over the mesh as a
-  texture, for detail beyond the mesh's own, but the app doesn't use it yet.
 - **Edit and Help menus** are placeholders.
