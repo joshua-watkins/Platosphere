@@ -47,7 +47,9 @@ section's **Verified** paragraph).
 | 33. Panel padding, geometry preview, original logo | | `a1cf3da` |
 | 34. Logo on the start panel | | `bee2365` |
 | 35. Dragging the view turns the world | | `e21dc96` |
-| 36. Shaded relief between the vertices | | (this commit) |
+| 36. Shaded relief between the vertices | | `7fa2aa5` |
+| 37. Mouse wheel zoom, further zoom out, starting zoomed out | | `f555398` |
+| 38. The app's icon | | `bd6fb1c` |
 
 Sections 23 to 28 have their own list of **considerations for your review**
 at the end of the log, followed by answers to your questions and proposals
@@ -1888,6 +1890,77 @@ first redraw.
 - The light ignores the mesh's own coarse facets. Slopes come only from the maps, so shading doesn't change
   where the triangles meet.
 
+### 37. Mouse wheel zoom, further zoom out, starting zoomed out
+
+**The wheel:** turning it away from you brings the camera closer, and towards you takes it further.
+
+- Each notch takes a fifth off the camera's height above the world's highest point, so zooming slows as the
+  ground gets near and is quick from far out.
+- Notches in and out cancel exactly.
+- Touchpads' fractions of a notch zoom smoothly.
+- The r slider follows.
+
+**Zooming out further:** the furthest the camera goes is now 4.7 times the world's radius, which is 30,000 km
+for an Earth-sized world: 1.5 times the old 20,000 km.
+
+- **A multiple, not a fixed distance:** the old limit was a fixed number on the r slider. Being a multiple, it
+  also gives the preview solids, which are 1 unit across, a usable r slider, where before it ran to 20,000
+  units.
+- **The slider's range follows the camera:** its maximum is now bound to the camera's, like its minimum.
+- **Changing both ends of the range:** going from a preview to a world moves both ends a long way. The camera
+  sets them together (`SetRadiusRange`), in an order that never has the minimum above the maximum.
+
+**Starting zoomed out:** a newly generated world and each geometry preview start fully zoomed out. Before,
+a world started at 15,000 km.
+
+**Tests:**
+
+- The camera's maximum, and the range moving wholly above and wholly below where it was.
+- A notch in and out, and the limits.
+- 30,000 km for an Earth-sized world.
+- A UI test with the real mouse wheel.
+
+### 38. The app's icon
+
+**The icon:** `PlateCarree\Assets\PlateCarree.ico` is the logo at 16, 20, 24, 32, 40, 48, 64 and 256 pixels.
+
+- **Where the sizes come from:** the 16, 24, 32, 48 and 256 pixel images are the logo's own drawings (the
+  project's "unplated" PNGs, with transparent backgrounds). 20, 40 and 64, for 125%, 250% and 400% scaling,
+  are shrunk from the 256-pixel one.
+- **Rebuilding it:** `tools\Make-AppIcon.ps1` builds the icon and can be run again if the logo changes.
+
+**Where it shows:**
+
+- **The exe** (`ApplicationIcon`), and so Explorer.
+- **The window** (`AppWindow.SetIcon`), so the taskbar and Alt+Tab.
+- **The installer:** the Start menu shortcut, `.xtw` and `.ptw` files, and the Installed apps entry.
+  - These are advertised, so Windows Installer takes their icon from its own Icon table, not from the exe.
+    Before, they had none, hence the default icon.
+- **Checked:** the MSI's tables reference the icon, and the built exe shows it. I didn't install it.
+
+**A bug this uncovered:** publishing didn't copy the app's `Assets` folder, so the installed app had none of
+its images, including the title bar logo. The assets are now marked to be copied on publish too.
+
+**The title bar logo:** there's no vector version of the logo in the project, only the PNGs. The globe I
+drew in section 32 was a new design, not a tracing of the logo, so the title bar still shows the original
+24-pixel PNG.
+
+### For later: lighting by time of year
+
+You'd like lighting to follow the time of year eventually. Today's light is a relief-map convention, the same
+from the north-west everywhere (section 36), not a sun. Notes for when it's done:
+
+- **A real sun:** its direction comes from the time of year and the world's axial tilt (the Tilt setting).
+  The sun's declination swings between −tilt and +tilt over the year; on Earth, 23.44° on the June solstice.
+  A time of day would turn it about the axis.
+- **Shading:** each pixel would be lit by the angle between the sun and its relief-shaded normal. That gives
+  a day side, a night side and a terminator, with relief showing most strongly near the terminator, where the
+  sun is low.
+- **Keeping it readable:** the night side probably wants a dim ambient light, or the option to keep today's
+  north-west relief light, so a dark hemisphere isn't the default.
+- **Where it goes:** the shader already works in each point's east, north and up directions. The sun would be
+  one more direction in the relief constant buffer, turned into each point's frame.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. It isn't
@@ -1929,9 +2002,6 @@ to do; see the proposal above.
 
 These came up during the work but weren't on the list:
 
-- **The app has no .ico**, so the exe, the taskbar, the Start menu shortcut
-  and the file types use the default icon (section 27). The title bar's globe
-  (section 32) could be turned into one.
 - **Most controls still use WinUI's own dark and light colours**, not
   Solarized: buttons, sliders, check boxes, the menus' flyouts. Now that
   overrides work (section 32), they can be themed the same way.
