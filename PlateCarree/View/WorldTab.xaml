@@ -56,6 +56,10 @@
         <!-- The settings scroll when the window is too short for them. -->
         <ScrollViewer Grid.Column="4" Grid.Row="0" Grid.RowSpan="3" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0" Spacing="4">
+                <StackPanel.Resources>
+                    <!-- A box's own header lines up with the panel's other labels: indented, and as far from its box. -->
+                    <Thickness x:Key="TextBoxTopHeaderMargin">12,0,0,4</Thickness>
+                </StackPanel.Resources>
                 <TextBlock Margin="12,0" Text="Name"/>
                 <TextBox Text="{x:Bind Path=VM.Name, Mode=TwoWay}"/>
                 <TextBlock Margin="12,0" Text="Platonic Base" Visibility="{x:Bind Path=VM.IsPlatonicGeometry}"/>

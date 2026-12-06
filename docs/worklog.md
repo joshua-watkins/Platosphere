@@ -2101,7 +2101,9 @@ now picks the shape:
 - The axis boxes are enabled only for Custom.
 - Generating gives the Moon's size.
 
-The screen locked before the screenshots, so I haven't seen the new boxes' layout.
+The screen locked before the screenshots. A later screenshot showed the boxes' own headers flush left, unlike
+the panel's other labels; the panel now sets their header margin (12 pixels in, 4 above the box) to match.
+
 ### For later: lighting by time of year
 
 You'd like lighting to follow the time of year eventually. Today's light is a relief-map convention, the same
@@ -2147,8 +2149,8 @@ from the north-west everywhere (section 36), not a sun. Notes for when it's done
     as VS Code shows the file's. Adding it is one binding.
 13. **Tab colours** (section 32). I only checked them in the dark theme; this
     machine runs dark mode. The light theme has matching values.
-14. **The globe icon is only in the title bar.** The exe, the taskbar and the
-    installer's shortcut still have no icon (listed below).
+14. **The app's icon** is on the exe, the taskbar and the installer's shortcut
+    and file types since section 38.
 
 ## Skipped (as requested)
 
@@ -2159,9 +2161,7 @@ to do; see the proposal above.
 
 These came up during the work but weren't on the list:
 
-- **Most controls still use WinUI's own dark and light colours**, not
-  Solarized: buttons, sliders, check boxes, the menus' flyouts. Now that
-  overrides work (section 32), they can be themed the same way.
+
 - **Maps are always read as plate carrée.** The model supports Sinusoidal,
   Hammer and Mollweide, but the app has no way to choose one.
 - **The file dialogs aren't tested by automation**, not even by the UI tests
