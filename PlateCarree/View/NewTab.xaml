@@ -6,7 +6,12 @@
     <!-- The start panel: shown on its own with no tabs open, and in each New tab. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Width="792" Margin="24,48" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
-            <TextBlock Text="Plate Carrée World Generator" Style="{StaticResource TitleLargeTextBlockStyle}" Margin="0,0,0,12"/>
+            <!-- The app's logo, from its largest size so it's sharp at any scaling. -->
+            <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,0,0,12">
+                <Image Width="56" Height="56" VerticalAlignment="Center" Source="ms-appx:///Assets/Square44x44Logo.altform-unplated_targetsize-256.png"
+                       AutomationProperties.AccessibilityView="Raw"/>
+                <TextBlock Text="Plate Carrée World Generator" Style="{StaticResource TitleLargeTextBlockStyle}" VerticalAlignment="Center"/>
+            </StackPanel>
             <TextBlock Text="Start" Style="{StaticResource SubtitleTextBlockStyle}"/>
             <Grid Height="128" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
