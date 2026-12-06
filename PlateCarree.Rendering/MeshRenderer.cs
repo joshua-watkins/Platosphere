@@ -154,10 +154,19 @@ namespace PlateCarree.Rendering
         /// </summary>
         public const float SurfaceClearance = 0.002f;
 
+        /// <summary>
+        /// How far the camera can go from a mesh's centre, in multiples of its bounding radius: 30,000 km for an
+        /// Earth-sized world (1.5 times the 20,000 km the view used to stop at), from where the whole world is small
+        /// in the view.
+        /// </summary>
+        public const float MaxDistance = 30000f / 6378.137f;
+
         private Mesh mesh;
         /// <summary>
-        /// The mesh to draw. Setting it keeps the camera outside it: <see cref="OrbitalCamera.MinRadius"/> becomes
-        /// the mesh's bounding radius plus <see cref="SurfaceClearance"/>, and a camera that was closer is moved out.
+        /// The mesh to draw. Setting it keeps the camera outside it and within sight of it:
+        /// <see cref="OrbitalCamera.MinRadius"/> becomes the mesh's bounding radius plus
+        /// <see cref="SurfaceClearance"/>, <see cref="OrbitalCamera.MaxRadius"/> <see cref="MaxDistance"/> times that
+        /// radius, and a camera outside that range is moved into it.
         /// </summary>
         public Mesh Mesh
         {
@@ -169,7 +178,7 @@ namespace PlateCarree.Rendering
                     mesh = value;
                     UpdateMesh();
                     if (mesh != null)
-                        Camera.MinRadius = mesh.BoundingRadius * (1 + SurfaceClearance);
+                        Camera.SetRadiusRange(mesh.BoundingRadius * (1 + SurfaceClearance), mesh.BoundingRadius * MaxDistance);
                     OnPropertyChanged();
                 }
             }
@@ -424,6 +433,23 @@ namespace PlateCarree.Rendering
             if (aspectRatio < 1.0f)
                 fovAngleY /= aspectRatio;
             return MathF.Min(fovAngleY, MathF.PI * 0.95f); // Very narrow targets would otherwise exceed 180°.
+        }
+
+        /// <summary>How much closer to the surface one step of <see cref="Zoom"/> (a mouse wheel notch) brings the camera.</summary>
+        public const float ZoomStep = 0.8f;
+
+        /// <summary>
+        /// Moves the camera closer to the mesh's surface (positive <paramref name="steps"/>) or further away
+        /// (negative), each step <see cref="ZoomStep"/> times the height above the surface, so zooming slows as the
+        /// ground gets near. Stays within the camera's range. Fractions of a step are allowed, for touchpads.
+        /// </summary>
+        public void Zoom(double steps)
+        {
+            if (Mesh == null)
+                return;
+            float surface = Mesh.BoundingRadius, height = Camera.Radius - surface;
+            float radius = surface + height * MathF.Pow(ZoomStep, (float)steps);
+            Camera.Radius = Math.Clamp(radius, Camera.MinRadius, Camera.MaxRadius);
         }
 
         /// <summary>

@@ -99,8 +99,10 @@ In a world tab:
 - **Generate World:** builds the mesh and shows it.
 - **Latitude, Longitude** and **r** (the sliders around the view) move the
   camera around the world and closer to it. The camera can't go below the
-  world's highest point. Dragging the view turns the world too, and the
-  sliders follow.
+  world's highest point, nor further than about 4.7 world radii (30,000 km for
+  an Earth-sized world), which is where a new world is first shown from.
+  Dragging the view turns the world, and the mouse wheel zooms; the sliders
+  follow.
 - Before a world is generated, the view shows the chosen geometry as it is
   before subdivision.
 

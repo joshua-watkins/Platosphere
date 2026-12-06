@@ -88,7 +88,10 @@ namespace PlateCarree.View
             // Until a world is generated, the view shows the chosen geometry. A generated world stays until the next
             // Generate, even if the geometry changes, as the other settings work the same way.
             else if (e.PropertyName == nameof(ViewModel.WorldTab.PreviewMesh) && VM.GeneratedWorld == null && !isReleased)
+            {
                 Renderer.Mesh = VM.PreviewMesh;
+                Renderer.Camera.Radius = Renderer.Camera.MaxRadius; // Fully zoomed out, as for a generated world.
+            }
         }
 
         public MeshRenderer Renderer { get; } = new MeshRenderer();
@@ -140,6 +143,15 @@ namespace PlateCarree.View
             Windows.Foundation.Point position = e.GetCurrentPoint(DragSurface).Position;
             Renderer.Drag(position.X - dragFrom.X, position.Y - dragFrom.Y);
             dragFrom = position;
+            e.Handled = true;
+        }
+
+        /// <summary>The mouse wheel zooms: away from you brings the camera closer. One notch is 120.</summary>
+        private void ZoomView(object sender, PointerRoutedEventArgs e)
+        {
+            if (isReleased)
+                return;
+            Renderer.Zoom(e.GetCurrentPoint(DragSurface).Properties.MouseWheelDelta / 120.0);
             e.Handled = true;
         }
 

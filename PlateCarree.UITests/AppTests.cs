@@ -171,6 +171,25 @@ namespace PlateCarree.UITests
         }
 
         [TestMethod]
+        public void TheMouseWheel_Zooms_FromFullyZoomedOut()
+        {
+            app = AppSession.Launch(DataFolder, WriteSetup());
+            app.WaitForName("Generate World");
+            AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
+            app.Invoke("Generate World");
+            AppSession.Poll(() => app.GetValue("ViewDistance"), distance => distance > 10000, "the generated world");
+            Assert.AreEqual(app.GetMaximum("ViewDistance"), app.GetValue("ViewDistance"), 1, "a new world is shown fully zoomed out");
+            Assert.AreEqual(30000, app.GetMaximum("ViewDistance"), 100, "from about 30,000 km");
+
+            app.Wheel(app.WaitForId("ViewLatitude"), 0, 300, 3); // Away from you: closer.
+            double closer = app.GetValue("ViewDistance");
+            Assert.IsLessThan(25000.0, closer);
+
+            app.Wheel(app.WaitForId("ViewLatitude"), 0, 300, -1);
+            Assert.IsGreaterThan(closer, app.GetValue("ViewDistance"), "towards you: further");
+        }
+
+        [TestMethod]
         public void OpeningASetup_ShowsItsSettings()
         {
             app = AppSession.Launch(DataFolder, WriteSetup());

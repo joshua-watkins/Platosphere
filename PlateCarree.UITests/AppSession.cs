@@ -281,6 +281,35 @@ namespace PlateCarree.UITests
             }
         }
 
+        /// <summary>
+        /// Turns the real mouse wheel by <paramref name="notches"/> (positive away from you) with the pointer at the
+        /// middle of an element moved by (<paramref name="fromX"/>, <paramref name="fromY"/>) physical pixels.
+        /// </summary>
+        public void Wheel(AutomationElement element, int fromX, int fromY, int notches)
+        {
+            SetForegroundWindow(new IntPtr(Window.Current.NativeWindowHandle));
+            System.Windows.Rect bounds = element.Current.BoundingRectangle;
+            IntPtr previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            try
+            {
+                MoveMouse((int)(bounds.X + bounds.Width / 2) + fromX, (int)(bounds.Y + bounds.Height / 2) + fromY);
+                for (int i = 0; i < Math.Abs(notches); i++)
+                {
+                    Thread.Sleep(30);
+                    SendInput(1, [new Input { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = MOUSEEVENTF_WHEEL, MouseData = unchecked((uint)(120 * Math.Sign(notches))) } }], Marshal.SizeOf<Input>());
+                }
+                Thread.Sleep(200);
+            }
+            finally
+            {
+                SetThreadDpiAwarenessContext(previous);
+            }
+        }
+
+        /// <summary>A slider's maximum, by its automation ID.</summary>
+        public double GetMaximum(string automationId)
+            => ((RangeValuePattern)WaitForId(automationId).GetCurrentPattern(RangeValuePattern.Pattern)).Current.Maximum;
+
         /// <summary>Presses the left button at a screen point, moves by an offset in ten steps, and lets go.</summary>
         private static void DragFrom(int x, int y, int byX, int byY)
         {
@@ -319,7 +348,7 @@ namespace PlateCarree.UITests
         }
 
         private const uint INPUT_MOUSE = 0, MOUSEEVENTF_MOVE = 0x0001, MOUSEEVENTF_LEFTDOWN = 0x0002, MOUSEEVENTF_LEFTUP = 0x0004,
-            MOUSEEVENTF_VIRTUALDESK = 0x4000, MOUSEEVENTF_ABSOLUTE = 0x8000;
+            MOUSEEVENTF_WHEEL = 0x0800, MOUSEEVENTF_VIRTUALDESK = 0x4000, MOUSEEVENTF_ABSOLUTE = 0x8000;
         private const int SM_XVIRTUALSCREEN = 76, SM_YVIRTUALSCREEN = 77, SM_CXVIRTUALSCREEN = 78, SM_CYVIRTUALSCREEN = 79;
 
         [DllImport("user32.dll")]

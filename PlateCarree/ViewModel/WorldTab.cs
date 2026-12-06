@@ -149,7 +149,7 @@ namespace PlateCarree.ViewModel
             meshRenderer = renderer;
             ++meshBuild; // Any redraw still running is of the old world.
             renderer.Mesh = mesh; // Also keeps the camera above the world's highest point.
-            renderer.Camera.Radius = 15000;
+            renderer.Camera.Radius = renderer.Camera.MaxRadius; // Fully zoomed out, to see the whole world.
             if (textured != IsTextured || shaded != IsReliefShaded) // Changed while generating.
                 await RedrawAsync();
         }

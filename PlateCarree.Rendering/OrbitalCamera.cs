@@ -25,6 +25,39 @@ namespace PlateCarree.Rendering
             }
         }
 
+        private float maxRadius = float.MaxValue;
+        /// <summary>The furthest the camera can be from the focus: a larger <see cref="Radius"/> stops here.</summary>
+        public float MaxRadius
+        {
+            get => maxRadius;
+            set
+            {
+                if (SetField(ref maxRadius, value) && Radius > MaxRadius)
+                    Radius = MaxRadius;
+            }
+        }
+
+        /// <summary>
+        /// Sets <see cref="MinRadius"/> and <see cref="MaxRadius"/> together and moves the camera into the new range,
+        /// in whichever order keeps the radius valid throughout (setting them one at a time could briefly have the
+        /// minimum above the maximum).
+        /// </summary>
+        public void SetRadiusRange(float min, float max)
+        {
+            if (!(max >= min))
+                throw new ArgumentOutOfRangeException(nameof(max), max, "The maximum can't be below the minimum.");
+            if (min > MaxRadius)
+            {
+                MaxRadius = max;
+                MinRadius = min;
+            }
+            else
+            {
+                MinRadius = min;
+                MaxRadius = max;
+            }
+        }
+
         private bool lockToFocus = true;
         public bool LockToFocus
         {
@@ -54,14 +87,17 @@ namespace PlateCarree.Rendering
         }
 
         private float radius = 4;
-        /// <summary>Distance from the focus point.</summary>
+        /// <summary>
+        /// Distance from the focus point. A value below <see cref="MinRadius"/> is ignored, and one above
+        /// <see cref="MaxRadius"/> stops at it.
+        /// </summary>
         public float Radius
         {
             get => radius;
             set
             {
                 if (value >= MinRadius)
-                    SetField(ref radius, value);
+                    SetField(ref radius, MathF.Min(value, MaxRadius));
             }
         }
 

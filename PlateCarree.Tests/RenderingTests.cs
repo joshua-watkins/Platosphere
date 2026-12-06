@@ -586,11 +586,55 @@ namespace PlateCarree.Tests
             renderer.Camera.Radius = 6000;
             Assert.AreEqual(expected, renderer.Camera.Radius, 1e-2f, "and can't be moved back in");
 
-            // A smaller mesh lowers the minimum but leaves the camera where it is.
-            renderer.Camera.Radius = 20000;
+            // The furthest is MaxDistance radii: about 30,000 km for a planet.
+            Assert.AreEqual(6400 * MeshRenderer.MaxDistance, renderer.Camera.MaxRadius, 1e-1f);
+            Assert.AreEqual(30100f, renderer.Camera.MaxRadius, 50f);
+            renderer.Camera.Radius = 1e9f;
+            Assert.AreEqual(renderer.Camera.MaxRadius, renderer.Camera.Radius, "further stops at the maximum");
+
+            // A smaller mesh lowers the range and brings the camera within it.
             renderer.Mesh = Mesh.FromColors(new float[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 }, new float[9], indices);
             Assert.AreEqual(1 + MeshRenderer.SurfaceClearance, renderer.Camera.MinRadius, 1e-6f);
-            Assert.AreEqual(20000f, renderer.Camera.Radius);
+            Assert.AreEqual(MeshRenderer.MaxDistance, renderer.Camera.MaxRadius, 1e-6f);
+            Assert.AreEqual(MeshRenderer.MaxDistance, renderer.Camera.Radius, 1e-6f);
+
+            // And a larger one again pulls it out past the old maximum.
+            renderer.Mesh = planet;
+            Assert.AreEqual(expected, renderer.Camera.Radius, 1e-2f);
+        }
+
+        [TestMethod]
+        public void CameraRadiusStopsAtTheMaximum_AndTheRangeCanMoveEitherWay()
+        {
+            OrbitalCamera camera = new OrbitalCamera() { Radius = 10 };
+            camera.MaxRadius = 8;
+            Assert.AreEqual(8f, camera.Radius, "lowering the maximum past the radius pulls the camera in");
+            camera.Radius = 9;
+            Assert.AreEqual(8f, camera.Radius);
+
+            camera.SetRadiusRange(100, 200); // Entirely above the old range.
+            Assert.AreEqual((100f, 200f, 100f), (camera.MinRadius, camera.MaxRadius, camera.Radius));
+            camera.Radius = 200;
+            camera.SetRadiusRange(1, 3); // Entirely below it.
+            Assert.AreEqual((1f, 3f, 3f), (camera.MinRadius, camera.MaxRadius, camera.Radius));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => camera.SetRadiusRange(5, 4));
+        }
+
+        [TestMethod]
+        public void Zoom_ClosesInOnTheSurface_AndStaysInRange()
+        {
+            using MeshRenderer renderer = CreateRenderer(); // The default tetrahedron: radius 1.
+            renderer.Camera.Radius = 3;
+
+            renderer.Zoom(1);
+            Assert.AreEqual(1 + 2 * MeshRenderer.ZoomStep, renderer.Camera.Radius, 1e-5f, "a notch takes a fifth off the height above the surface");
+            renderer.Zoom(-1);
+            Assert.AreEqual(3f, renderer.Camera.Radius, 1e-5f, "and the opposite notch puts it back");
+
+            renderer.Zoom(1000);
+            Assert.AreEqual(renderer.Camera.MinRadius, renderer.Camera.Radius, 1e-5f);
+            renderer.Zoom(-1000);
+            Assert.AreEqual(renderer.Camera.MaxRadius, renderer.Camera.Radius, 1e-5f);
         }
 
         [TestMethod]

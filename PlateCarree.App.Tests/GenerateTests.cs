@@ -79,7 +79,8 @@ namespace PlateCarree.ViewModelTests
             Assert.AreEqual(vertices, renderer.Mesh.VertexCount);
             Assert.AreEqual(triangles * 3, renderer.Mesh.IndexCount);
             Assert.AreEqual(Geoids.WGS84, tab.GeneratedWorld.Geoid);
-            Assert.AreEqual(15000f, renderer.Camera.Radius, "the camera backs off to see a planet-sized world");
+            Assert.AreEqual(renderer.Camera.MaxRadius, renderer.Camera.Radius, "the camera starts fully zoomed out");
+            Assert.AreEqual(30000f, renderer.Camera.MaxRadius, 100f, "about 30,000 km for an Earth-sized world");
 
             // No bathymetry map: sea level. Vegetation green everywhere.
             float[] colours = tab.GeneratedWorld.GetColorBuffer();
