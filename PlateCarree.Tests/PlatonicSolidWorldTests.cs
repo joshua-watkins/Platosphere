@@ -17,6 +17,7 @@ namespace PlateCarree.Tests
         [DataRow(Geometry.Octahedron, 8)]
         [DataRow(Geometry.Dodecahedron, 12 * 5)]
         [DataRow(Geometry.Icosahedron, 20)]
+        [DataRow(Geometry.StackedTetrahedron, 6)]
         public void BaseSolid_HasExpectedTriangleCount(Geometry geometry, int triangles)
         {
             World world = new PlatonicSolidWorld(0, geometry);
@@ -30,6 +31,7 @@ namespace PlateCarree.Tests
         [DataRow(Geometry.Octahedron)]
         [DataRow(Geometry.Dodecahedron)]
         [DataRow(Geometry.Icosahedron)]
+        [DataRow(Geometry.StackedTetrahedron)]
         public void Subdivision_CountsFollowEuler(Geometry geometry)
         {
             int baseFaces = new PlatonicSolidWorld(0, geometry).GetIndexBuffer().Count() / 3;
@@ -52,6 +54,7 @@ namespace PlateCarree.Tests
         [DataRow(Geometry.Octahedron)]
         [DataRow(Geometry.Dodecahedron)]
         [DataRow(Geometry.Icosahedron)]
+        [DataRow(Geometry.StackedTetrahedron)]
         public void VerticesLieOnUnitSphere(Geometry geometry)
         {
             Vector3[] vertices = Vertices(new PlatonicSolidWorld(2, geometry));
@@ -66,6 +69,7 @@ namespace PlateCarree.Tests
         [DataRow(Geometry.Octahedron)]
         [DataRow(Geometry.Dodecahedron)]
         [DataRow(Geometry.Icosahedron)]
+        [DataRow(Geometry.StackedTetrahedron)]
         public void IndicesAreInRange(Geometry geometry)
         {
             World world = new PlatonicSolidWorld(2, geometry);
@@ -84,6 +88,7 @@ namespace PlateCarree.Tests
         [DataRow(Geometry.Octahedron)]
         [DataRow(Geometry.Dodecahedron)]
         [DataRow(Geometry.Icosahedron)]
+        [DataRow(Geometry.StackedTetrahedron)]
         public void TrianglesAreWoundConsistently(Geometry geometry)
         {
             World world = new PlatonicSolidWorld(2, geometry);
@@ -108,6 +113,7 @@ namespace PlateCarree.Tests
         [DataRow(Geometry.Octahedron)]
         [DataRow(Geometry.Dodecahedron)]
         [DataRow(Geometry.Icosahedron)]
+        [DataRow(Geometry.StackedTetrahedron)]
         public void MeshIsClosed(Geometry geometry)
         {
             int[] index = new PlatonicSolidWorld(1, geometry).GetIndexBuffer().ToArray();

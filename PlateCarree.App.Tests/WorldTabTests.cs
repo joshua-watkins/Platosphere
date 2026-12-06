@@ -118,14 +118,21 @@ namespace PlateCarree.ViewModelTests
         public void GeometryName_SelectsTheSolid()
         {
             WorldTab tab = new WorldTab(Geometry.Tetrahedron);
-            CollectionAssert.AreEqual(new[] { "Tetrahedron", "Cube", "Octahedron", "Dodecahedron", "Icosahedron" }, tab.PlatonicGeometries);
+            CollectionAssert.AreEqual(new[] { "Tetrahedron", "Stacked tetrahedron", "Cube", "Octahedron", "Dodecahedron", "Icosahedron" }, tab.PlatonicGeometries);
 
             tab.GeometryName = "Cube";
             Assert.AreEqual(Geometry.Cube, tab.Geometry);
             Assert.AreEqual("Cube", tab.GeometryName);
 
+            tab.GeometryName = "Stacked tetrahedron";
+            Assert.AreEqual(Geometry.StackedTetrahedron, tab.Geometry);
+            Assert.AreEqual(5, tab.PreviewMesh.VertexCount, "two poles and three on the equator");
+            Assert.AreEqual(6 * 3, tab.PreviewMesh.IndexCount);
+
             tab.GeometryName = "Torus"; // Not a geometry: ignored.
-            Assert.AreEqual(Geometry.Cube, tab.Geometry);
+            Assert.AreEqual(Geometry.StackedTetrahedron, tab.Geometry);
+            tab.GeometryName = "Projection"; // Not a solid: ignored.
+            Assert.AreEqual(Geometry.StackedTetrahedron, tab.Geometry);
         }
 
         [TestMethod]

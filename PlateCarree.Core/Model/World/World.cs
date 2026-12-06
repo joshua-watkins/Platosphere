@@ -123,7 +123,7 @@ namespace PlateCarree.Model.World
             return geometry switch
             {
                 Geometry.Projection => new ProjectionWorld(resolutionLevel),
-                Geometry.Tetrahedron or Geometry.Cube or Geometry.Octahedron or Geometry.Dodecahedron or Geometry.Icosahedron
+                Geometry.Tetrahedron or Geometry.Cube or Geometry.Octahedron or Geometry.Dodecahedron or Geometry.Icosahedron or Geometry.StackedTetrahedron
                     => new PlatonicSolidWorld(resolutionLevel, geometry),
                 _ => throw new ArgumentOutOfRangeException(nameof(geometry), geometry, "Unrecognized geometry.")
             };
@@ -140,7 +140,7 @@ namespace PlateCarree.Model.World
         public static World CreatePreview(Geometry geometry) => geometry switch
         {
             Geometry.Projection => new ProjectionWorld(PreviewProjectionResolution),
-            Geometry.Tetrahedron or Geometry.Cube or Geometry.Octahedron or Geometry.Dodecahedron or Geometry.Icosahedron
+            Geometry.Tetrahedron or Geometry.Cube or Geometry.Octahedron or Geometry.Dodecahedron or Geometry.Icosahedron or Geometry.StackedTetrahedron
                 => new PlatonicSolidWorld(geometry),
             _ => throw new ArgumentOutOfRangeException(nameof(geometry), geometry, "Unrecognized geometry.")
         };

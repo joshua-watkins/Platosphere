@@ -448,14 +448,22 @@ namespace PlateCarree.ViewModel
         public bool IsPlatonicGeometry => Geometry != Geometry.Unknown && Geometry != Geometry.Projection;
 
         // WinUI 3 can't display boxed .NET enums in a ComboBox (items render blank), so the picker binds to names.
-        public List<string> PlatonicGeometries { get; } = Enum.GetNames<Geometry>().Skip(2).ToList();
+        // The stacked tetrahedron sits beside the tetrahedron, though it was added last.
+        private static readonly Geometry[] PlatonicOrder =
+            { Geometry.Tetrahedron, Geometry.StackedTetrahedron, Geometry.Cube, Geometry.Octahedron, Geometry.Dodecahedron, Geometry.Icosahedron };
+
+        /// <summary>A geometry's shown name: its own, with spaces between words ("Stacked tetrahedron").</summary>
+        public static string DisplayName(Geometry geometry)
+            => System.Text.RegularExpressions.Regex.Replace(geometry.ToString(), "(?<=[a-z])([A-Z])", m => " " + m.Value.ToLowerInvariant());
+
+        public List<string> PlatonicGeometries { get; } = PlatonicOrder.Select(DisplayName).ToList();
         public string GeometryName
         {
-            get => Geometry.ToString();
+            get => DisplayName(Geometry);
             set
             {
-                if (Enum.TryParse(value, out Geometry parsed))
-                    Geometry = parsed;
+                if (PlatonicOrder.FirstOrDefault(g => DisplayName(g) == value) is Geometry chosen && chosen != Geometry.Unknown)
+                    Geometry = chosen;
             }
         }
 

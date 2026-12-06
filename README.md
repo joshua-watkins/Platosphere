@@ -31,12 +31,15 @@ result covers the globe evenly, poles included, and the detail goes where the
 world is rather than where the map's pixels are.
 
 The latitude/longitude grid is available too, as the **Projection** geometry,
-for comparison and for maps that suit it.
+for comparison and for maps that suit it. So is the **stacked tetrahedron**
+(a triangular bipyramid): two tetrahedra joined at a face, with a vertex at
+each pole and three on the equator, like the octahedron with three equator
+points instead of four.
 
 ## How a world is built
 
 1. **Choose a geometry and a resolution.** The geometry is one of the five
-   Platonic solids or the Projection grid. Each resolution step splits every
+   Platonic solids, the stacked tetrahedron or the Projection grid. Each resolution step splits every
    triangle into four, so it multiplies the mesh by four (see
    [Resolution](#resolution)).
 2. **Subdivide.** The solid's faces (squares and pentagons are first split
@@ -138,8 +141,8 @@ triangles than one .NET array can index) are refused, and Generate is disabled
 until you lower the level.
 
 The same level is a different size on each solid, because they start from
-different numbers of triangles (tetrahedron 4, octahedron 8, icosahedron 20,
-cube 24, dodecahedron 60). For the icosahedron:
+different numbers of triangles (tetrahedron 4, stacked tetrahedron 6,
+octahedron 8, icosahedron 20, cube 24, dodecahedron 60). For the icosahedron:
 
 | Level | Triangles | Vertices |
 | ---: | ---: | ---: |

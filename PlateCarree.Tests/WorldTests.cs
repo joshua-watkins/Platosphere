@@ -40,6 +40,7 @@ namespace PlateCarree.Tests
         [DataRow(Geometry.Octahedron, 8)]
         [DataRow(Geometry.Dodecahedron, 60)] // Twelve pentagons, each fanned into five.
         [DataRow(Geometry.Icosahedron, 20)]
+        [DataRow(Geometry.StackedTetrahedron, 6)]
         public void CreatePreview_IsTheSolidBeforeSubdivision(Geometry geometry, int triangles)
         {
             World preview = World.CreatePreview(geometry);
@@ -79,7 +80,7 @@ namespace PlateCarree.Tests
         [TestMethod]
         public void AutoResolution_TakesEveryStepThatMostlyAddsDetail()
         {
-            foreach (Geometry geometry in new[] { Geometry.Projection, Geometry.Tetrahedron, Geometry.Cube, Geometry.Octahedron, Geometry.Dodecahedron, Geometry.Icosahedron })
+            foreach (Geometry geometry in new[] { Geometry.Projection, Geometry.Tetrahedron, Geometry.Cube, Geometry.Octahedron, Geometry.Dodecahedron, Geometry.Icosahedron, Geometry.StackedTetrahedron })
             {
                 int previous = World.MinResolution;
                 for (int width = 1; width <= 40_000; width = width * 5 / 4 + 1)
@@ -109,7 +110,7 @@ namespace PlateCarree.Tests
             => Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => World.AutoResolution(Geometry.Unknown, 1024));
 
         public static IEnumerable<object[]> AllGeometries()
-            => new[] { Geometry.Projection, Geometry.Tetrahedron, Geometry.Cube, Geometry.Octahedron, Geometry.Dodecahedron, Geometry.Icosahedron }
+            => new[] { Geometry.Projection, Geometry.Tetrahedron, Geometry.Cube, Geometry.Octahedron, Geometry.Dodecahedron, Geometry.Icosahedron, Geometry.StackedTetrahedron }
                 .Select(geometry => new object[] { geometry });
 
         /// <summary>The longitude and latitude of a direction, in degrees.</summary>

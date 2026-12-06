@@ -10,7 +10,8 @@ namespace PlateCarree.Tests
     {
         private static readonly Geometry[] AllGeometries =
         {
-            Geometry.Projection, Geometry.Tetrahedron, Geometry.Cube, Geometry.Octahedron, Geometry.Dodecahedron, Geometry.Icosahedron
+            Geometry.Projection, Geometry.Tetrahedron, Geometry.Cube, Geometry.Octahedron, Geometry.Dodecahedron, Geometry.Icosahedron,
+            Geometry.StackedTetrahedron
         };
 
         [TestMethod]
@@ -33,6 +34,7 @@ namespace PlateCarree.Tests
         [DataRow(Geometry.Icosahedron, 20L)]
         [DataRow(Geometry.Cube, 24L)] // 6 squares, each a fan of 4.
         [DataRow(Geometry.Dodecahedron, 60L)] // 12 pentagons, each a fan of 5.
+        [DataRow(Geometry.StackedTetrahedron, 6L)]
         public void MeshSize_GrowsFourfoldFromTheBaseSolid(Geometry geometry, long baseTriangles)
         {
             Assert.AreEqual(baseTriangles, World.MeshSize(geometry, 0).Triangles);
@@ -63,6 +65,7 @@ namespace PlateCarree.Tests
         [DataRow(Geometry.Icosahedron, 12)]
         [DataRow(Geometry.Cube, 12)]
         [DataRow(Geometry.Dodecahedron, 11)]
+        [DataRow(Geometry.StackedTetrahedron, 13)]
         public void LargestBuildableLevel(Geometry geometry, int largest)
         {
             // Not built (that would take gigabytes): only the size check is tested.

@@ -6,7 +6,7 @@ using System.Numerics;
 namespace PlateCarree.Model.World
 {
     /// <summary>
-    /// The five Platonic solids, inscribed in the unit sphere.
+    /// The five Platonic solids, and the stacked tetrahedron, inscribed in the unit sphere.
     /// </summary>
     internal static class PlatonicSolids
     {
@@ -23,6 +23,7 @@ namespace PlateCarree.Model.World
                 Geometry.Octahedron => Octahedron(),
                 Geometry.Dodecahedron => Dodecahedron(),
                 Geometry.Icosahedron => Icosahedron(),
+                Geometry.StackedTetrahedron => StackedTetrahedron(),
                 _ => throw new ArgumentOutOfRangeException(nameof(geometry), geometry, "Not a Platonic solid.")
             };
         }
@@ -40,6 +41,27 @@ namespace PlateCarree.Model.World
                 new Vector3(-MathF.Sqrt(2.0f / 9), MathF.Sqrt(2.0f / 3), -1.0f / 3),
             };
             return (vertices, TrianglesByEdgeLength(vertices));
+        }
+
+        /// <summary>
+        /// A vertex at each pole and three on the equator, at longitudes 0°, 120° and −120°: the octahedron's
+        /// arrangement with three equatorial vertices instead of four. Its edges aren't all the same length (√2 to
+        /// a pole, √3 along the equator), so its faces are listed rather than found by edge length.
+        /// </summary>
+        private static (Vector3[], int[][]) StackedTetrahedron()
+        {
+            float s = MathF.Sqrt(3) / 2;
+            Vector3[] vertices =
+            {
+                Vector3.UnitZ, -Vector3.UnitZ,
+                Vector3.UnitX, new Vector3(-0.5f, s, 0), new Vector3(-0.5f, -s, 0),
+            };
+            int[][] faces =
+            {
+                new[] { 0, 2, 3 }, new[] { 0, 3, 4 }, new[] { 0, 4, 2 },
+                new[] { 1, 2, 3 }, new[] { 1, 3, 4 }, new[] { 1, 4, 2 },
+            };
+            return (vertices, faces);
         }
 
         private static (Vector3[], int[][]) Octahedron()

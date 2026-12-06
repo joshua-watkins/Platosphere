@@ -2296,6 +2296,29 @@ Sinusoidal, Hammer or Mollweide.
 - In the app: switching the test world's vegetation map to Mollweide moved its colours against the
   topography, as expected, since the same image now stands for other places.
 
+### 46. The stacked tetrahedron (item 4)
+
+**The shape:** two tetrahedra joined at a face, a triangular bipyramid. It has a vertex at each pole and
+three on the equator, at longitudes 0°, 120° and −120°. It's the octahedron's arrangement with three equator
+points instead of four.
+- **6 faces**, so a level has 1.5 times the tetrahedron's triangles and three quarters of the octahedron's.
+- **The largest level that can be built is 13**, as for the tetrahedron and octahedron.
+- **Its edges aren't all equal:** √2 from a pole to the equator and √3 along the equator, as the radius is 1.
+  So it isn't a Platonic solid, and its triangles are taller than they are wide. Subdividing keeps that
+  stretch, a little less towards the poles.
+- **The textured view is better at the poles:** each pole is a vertex, unlike the tetrahedron's south pole,
+  which lies inside a face (section 29).
+
+**In the app:** it's **Stacked tetrahedron** in the Platonic Base list, beside the tetrahedron.
+- The enum value is added last, `StackedTetrahedron`, so no other geometry's value changes.
+- Files save it by that name, as they do every geometry.
+- The list now shows names with spaces. The other names are single words, so they're unchanged.
+
+**Checked:**
+- Tests: the base shape (poles, equator spacing, edge lengths); and with every other solid, closed meshes,
+  winding, Euler counts, mesh sizes, previews and the largest level.
+- In the app: the preview shows the poles and an equator vertex facing the camera, and generating works.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. It isn't
