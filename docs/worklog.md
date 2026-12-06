@@ -26,6 +26,12 @@ section's **Verified** paragraph).
 | 12. Save, Open and Export | 14, 15 | `b1deec3` |
 | 13. Render only the active tab | 7 | `17af3ad` |
 | 14. Textured render path | 10 | `6d2168c` |
+| 15. Renderer in its own library | review 1 | `1c32082` |
+| 16. Resolution limits | review 2 | `f66cd79` |
+| 17. Culture always explicit | review 4 | `ac9dce0` |
+| 18. Packaged worlds (.ptw) | review 3 | `ec7c09f` |
+| 19. Solution file is now .slnx | | `026c611` |
+| 20. Test coverage review | | `28a6b86` |
 
 **Decisions most worth your review:**
 
