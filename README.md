@@ -85,6 +85,12 @@ In a world tab:
 - **Platonic Base:** which solid to subdivide.
 - **Resolution:** how fine the mesh is. Check **auto** to have it follow your
   maps instead.
+- **Shade relief:** shades the ground by its slope, as on a shaded relief map,
+  lit from the north-west. The slopes come from the topography and bathymetry
+  maps at their own detail, so mountains and coastlines show between the
+  vertices. The slider below it exaggerates the slopes (10 times by default,
+  1 to 50), as true-scale slopes are too gentle to see on a whole world; the
+  world's shape stays true.
 - **Show as texture:** draws the vegetation map over the world at the map's
   own detail (up to 16384 pixels wide), instead of one colour per vertex. A
   coarse mesh then still shows sharp coastlines. It switches straight away,
@@ -93,7 +99,10 @@ In a world tab:
 - **Generate World:** builds the mesh and shows it.
 - **Latitude, Longitude** and **r** (the sliders around the view) move the
   camera around the world and closer to it. The camera can't go below the
-  world's highest point.
+  world's highest point. Dragging the view turns the world too, and the
+  sliders follow.
+- Before a world is generated, the view shows the chosen geometry as it is
+  before subdivision.
 
 **File** has New, Open, Save, Save as and Export.
 

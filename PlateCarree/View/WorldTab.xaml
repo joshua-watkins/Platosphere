@@ -68,6 +68,22 @@
                     <ColumnDefinition Width="4"/>
                     <ColumnDefinition Width="20"/>
                 </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="1" Text="Shade relief"/>
+                <CheckBox Grid.Column="3" AutomationProperties.AutomationId="Relief" AutomationProperties.Name="Shade relief"
+                          ToolTipService.ToolTip="Shade the ground by its slope, from the topography and bathymetry maps at their full detail, as on a shaded relief map"
+                          IsChecked="{x:Bind Path=VM.IsReliefShaded, Mode=TwoWay}"/>
+            </Grid>
+            <Slider AutomationProperties.AutomationId="ReliefExaggeration" AutomationProperties.Name="Relief exaggeration"
+                    ToolTipService.ToolTip="How many times steeper than real the slopes are shaded; the world's shape stays true"
+                    Minimum="{x:Bind Path=VM.MinimumReliefExaggeration}" Maximum="{x:Bind Path=VM.MaximumReliefExaggeration}"
+                    IsEnabled="{x:Bind Path=VM.IsReliefShaded, Mode=OneWay}" Value="{x:Bind Path=VM.ReliefExaggeration, Mode=TwoWay}"/>
+            <Grid Height="20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="4"/>
+                    <ColumnDefinition Width="20"/>
+                </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="1" Text="Show as texture"/>
                 <CheckBox Grid.Column="3" AutomationProperties.AutomationId="Textured" AutomationProperties.Name="Show as texture"
                           ToolTipService.ToolTip="Draw the vegetation map over the world at its full detail, instead of one colour per vertex"

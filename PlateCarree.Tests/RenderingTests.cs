@@ -280,6 +280,139 @@ namespace PlateCarree.Tests
             Assert.IsGreaterThan(200, (int)PixelAt(renderer.RenderToImage(Size, Size, Black), Size / 2, Size / 2).G, "and green on the other side");
         }
 
+        /// <summary>
+        /// Relief on the unit sphere, 64 × 32 heights, rising steadily towards the east (or the north) by
+        /// <paramref name="rise"/> per radian of the equator; 0 for level ground.
+        /// </summary>
+        private static Relief Ramp(float rise, bool northward = false)
+        {
+            const int width = 64, height = 32;
+            ushort[] heights = new ushort[width * height];
+            if (rise == 0)
+                return new Relief(heights, width, height, 0, 1, Vector3.One);
+            for (int row = 0; row < height; row++)
+                for (int column = 0; column < width; column++)
+                    heights[row * width + column] = (ushort)Math.Round(65535.0 * (northward ? height - 1 - row : column) / ((northward ? height : width) - 1));
+            // The ramp spans 2π radians east to west, or π south to north.
+            float range = MathF.Abs(rise) * (northward ? MathF.PI : 2 * MathF.PI) * ((northward ? height : width) - 1) / (northward ? height : width);
+            return new Relief(heights, width, height, 0, range, Vector3.One);
+        }
+
+        private static Mesh GreyPatch(Relief relief)
+        {
+            (float[] vertices, int[] indices) = Patch(0, 0);
+            float[] colors = new float[vertices.Length];
+            Array.Fill(colors, 0.5f);
+            return Mesh.FromColors(vertices, colors, indices, relief);
+        }
+
+        private static int CentreBrightness(MeshRenderer renderer) => PixelAt(renderer.RenderToImage(Size, Size, Black), Size / 2, Size / 2).G;
+
+        [TestMethod]
+        public void Relief_LeavesLevelGroundItsColour()
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Mesh = GreyPatch(Ramp(0));
+            int level = CentreBrightness(renderer);
+
+            renderer.Mesh = GreyPatch(null);
+            Assert.AreEqual(CentreBrightness(renderer), level, 1);
+        }
+
+        [TestMethod]
+        public void Relief_LightsSlopesFacingTheNorthWest()
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Mesh = GreyPatch(null);
+            int level = CentreBrightness(renderer);
+
+            // Ground rising to the east faces west, towards the light; rising to the north, it faces south, away.
+            renderer.Mesh = GreyPatch(Ramp(0.5f));
+            int facingWest = CentreBrightness(renderer);
+            renderer.Mesh = GreyPatch(Ramp(0.5f, northward: true));
+            int facingSouth = CentreBrightness(renderer);
+
+            // A slope of 1 in 2 tilts the ground 26.6°: 1.21 times as bright facing the light, 0.58 times facing away.
+            Assert.AreEqual(level * 1.21, facingWest, 4);
+            Assert.AreEqual(level * 0.58, facingSouth, 4);
+        }
+
+        [TestMethod]
+        public void Relief_IsExaggeratedOnRequest()
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Mesh = GreyPatch(Ramp(0.25f, northward: true));
+            int real = CentreBrightness(renderer);
+
+            renderer.ReliefExaggeration = 2; // As steep as a slope of 1 in 2.
+            Assert.IsLessThan(real - 10, CentreBrightness(renderer));
+            renderer.Mesh = GreyPatch(Ramp(0.5f, northward: true));
+            renderer.ReliefExaggeration = 1;
+            int twiceAsSteep = CentreBrightness(renderer);
+            renderer.Mesh = GreyPatch(Ramp(0.25f, northward: true));
+            renderer.ReliefExaggeration = 2;
+            Assert.AreEqual(twiceAsSteep, CentreBrightness(renderer), 1);
+        }
+
+        [TestMethod]
+        public void Relief_ShadesTexturesToo()
+        {
+            (float[] vertices, int[] indices) = Patch(0, 0);
+            float[] coordinates = { 0, 1, 1, 1, 1, 0, 0, 0 };
+            byte[] grey = new byte[2 * 2 * 4];
+            Array.Fill(grey, (byte)128);
+
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Mesh = Mesh.FromCoordinates(vertices, coordinates, indices, grey, 2, 2);
+            int level = CentreBrightness(renderer);
+            renderer.Mesh = Mesh.FromCoordinates(vertices, coordinates, indices, grey, 2, 2, Ramp(0.5f, northward: true));
+
+            Assert.AreEqual(level * 0.58, CentreBrightness(renderer), 4);
+        }
+
+        /// <summary>
+        /// Ground that rises and falls once around the equator (a sine of longitude), so it slopes across the date
+        /// line. A pixel there whose neighbours' longitudes wrap would sample the heights as if far away, and lose
+        /// its slope: a line of level-looking ground.
+        /// </summary>
+        [TestMethod]
+        public void Relief_ShowsNoSeamAtTheDateLine()
+        {
+            const int width = 256, height = 128;
+            ushort[] heights = new ushort[width * height];
+            for (int row = 0; row < height; row++)
+                for (int column = 0; column < width; column++)
+                    heights[row * width + column] = (ushort)Math.Round(32767.5 * (1 + Math.Sin(((column + 0.5) / width * 2 - 1) * Math.PI)));
+            PlateCarree.Model.World.World world = PlateCarree.Model.World.World.Create(PlateCarree.Model.World.Geometry.Icosahedron, 5);
+            float[] vertices = world.GetVertexBuffer(), colors = new float[vertices.Length];
+            Array.Fill(colors, 0.5f);
+
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Mesh = Mesh.FromColors(vertices, colors, world.GetIndexBuffer(), new Relief(heights, width, height, 0, 1, Vector3.One));
+            // Pixels are shaded in 2 × 2 groups, and the line only shows in a group it crosses, so look from a few
+            // longitudes about half a pixel apart.
+            foreach (float longitude in new[] { 180f, 180.5f, 181f, 181.5f, 182f })
+            {
+                renderer.Camera.Longitude = longitude;
+                byte[] image = renderer.RenderToImage(Size, Size, Black);
+
+                // The slope is steepest at the date line, so the brightness varies slowly there: every column near
+                // the middle is close to its neighbours.
+                for (int x = Size / 2 - 6; x < Size / 2 + 6; x++)
+                    Assert.AreEqual(PixelAt(image, x + 1, Size / 2).G, PixelAt(image, x, Size / 2).G, 3, $"columns {x} and {x + 1} from {longitude}°");
+                Assert.AreNotEqual(128, PixelAt(image, Size / 2, Size / 2).G, 3, "and the ground there is lit as sloping");
+            }
+        }
+
+        [TestMethod]
+        public void Relief_RefusesBadHeights()
+        {
+            Assert.ThrowsExactly<ArgumentException>(() => new Relief(new ushort[5], 2, 2, 0, 1, Vector3.One));
+            Assert.ThrowsExactly<ArgumentException>(() => new Relief(new ushort[Mesh.MaxTextureSize + 1], Mesh.MaxTextureSize + 1, 1, 0, 1, Vector3.One));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new Relief(new ushort[4], 2, 2, 1, 1, Vector3.One));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new Relief(new ushort[4], 2, 2, 0, 1, new Vector3(1, 0, 1)));
+        }
+
         [TestMethod]
         public void TexturesLargerThanTheDeviceLimit_AreRefused()
         {

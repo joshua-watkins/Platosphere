@@ -15,6 +15,7 @@ struct VertexShaderOutput
 {
     float4 Position : SV_POSITION;
     float3 Color : COLOR0;
+    float3 Local : TEXCOORD1; // The position before the model transform, for relief shading.
 };
 
 VertexShaderOutput main(VertexShaderInput input)
@@ -30,6 +31,8 @@ VertexShaderOutput main(VertexShaderInput input)
 
     // Pass through the color without modification.
     output.Color = input.Color;
+
+    output.Local = input.Position;
 
     return output;
 }

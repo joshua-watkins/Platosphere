@@ -144,6 +144,77 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
+        public async Task Relief_IsOnByDefault_FromTheTopographyAndBathymetry()
+        {
+            WorldTab tab = TabWithTopography(Geometry.Icosahedron, 2);
+            byte[] pixels = new byte[16 * 8 * 4];
+            tab.BathymetryPicker.UseMap(new MapImage(16, 8, pixels, Projections.PlateCarree), null);
+            Assert.IsTrue(tab.IsReliefShaded);
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+
+            Relief relief = renderer.Mesh.Relief;
+            Assert.IsNotNull(relief);
+            Assert.AreEqual((16, 8), (relief.Width, relief.Height), "as detailed as the more detailed map");
+            Assert.AreEqual((-8f, 8.848f), (relief.Minimum, relief.Maximum), "from the deepest to the highest a world can be");
+            Assert.AreEqual(new System.Numerics.Vector3(Geoids.WGS84.A, Geoids.WGS84.B, Geoids.WGS84.C), relief.Radii);
+            // Grey topography (half of 8.848 km) and black bathymetry (bright is deep, so sea level).
+            ushort expected = (ushort)System.MathF.Round((8.848f / 2 * 128 / 127.5f + 8) / 16.848f * 65535);
+            Assert.AreEqual(expected, relief.Heights[0], 2.0);
+        }
+
+        [TestMethod]
+        public async Task Relief_TogglingRedrawsWithoutGenerating_AndSamplesTheHeightsOnce()
+        {
+            WorldTab tab = TabWithTopography(Geometry.Icosahedron, 2);
+            tab.IsReliefShaded = false;
+            await tab.Redrawing; // Nothing generated yet: nothing to redraw.
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+            Assert.IsNull(renderer.Mesh.Relief);
+            World world = tab.GeneratedWorld;
+
+            tab.IsReliefShaded = true;
+            await tab.Redrawing;
+            Relief relief = renderer.Mesh.Relief;
+            Assert.IsNotNull(relief);
+            Assert.AreSame(world, tab.GeneratedWorld, "the same world, drawn another way");
+
+            tab.IsReliefShaded = false;
+            await tab.Redrawing;
+            Assert.IsNull(renderer.Mesh.Relief);
+
+            tab.IsTextured = true; // No vegetation map, so still vertex colours.
+            tab.IsReliefShaded = true;
+            await tab.Redrawing;
+            Assert.AreSame(relief, renderer.Mesh.Relief, "sampled once per world");
+        }
+
+        [TestMethod]
+        public void Relief_IsAViewSetting_NotAChange()
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube);
+            tab.IsReliefShaded = false;
+            tab.ReliefExaggeration = 3;
+            Assert.IsFalse(tab.IsDirty);
+        }
+
+        [TestMethod]
+        public void ReliefExaggeration_StartsAt10_WithinItsRange()
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube);
+            Assert.AreEqual(10f, tab.ReliefExaggeration);
+            Assert.AreEqual((1f, 50f), (tab.MinimumReliefExaggeration, tab.MaximumReliefExaggeration));
+
+            tab.ReliefExaggeration = 0;
+            Assert.AreEqual(1f, tab.ReliefExaggeration);
+            tab.ReliefExaggeration = 500;
+            Assert.AreEqual(50f, tab.ReliefExaggeration);
+        }
+
+        [TestMethod]
         public void LoadingVegetation_IsReported_SoTheTextureOptionCanBeEnabled()
         {
             WorldTab tab = new WorldTab(Geometry.Cube);

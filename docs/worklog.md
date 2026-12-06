@@ -44,6 +44,10 @@ section's **Verified** paragraph).
 | 30. Unsaved changes and the save prompt | | `a215e06` |
 | 31. Start page merged into the New tab, with recent worlds | 22 | `33b2287` |
 | 32. Title bar and tab colours | | `eddd5c0`, `0fd4188`, `08e8f4f` |
+| 33. Panel padding, geometry preview, original logo | | `a1cf3da` |
+| 34. Logo on the start panel | | `bee2365` |
+| 35. Dragging the view turns the world | | `e21dc96` |
+| 36. Shaded relief between the vertices | | (this commit) |
 
 Sections 23 to 28 have their own list of **considerations for your review**
 at the end of the log, followed by answers to your questions and proposals
@@ -1775,6 +1779,114 @@ until you use the keyboard.
 Tests: the preview's triangle and vertex counts for each solid and the Projection grid, the view model's
 preview following the chosen solid, and a UI test that chooses Cube in the running app and checks the view
 changes.
+
+### 34. Logo on the start panel
+
+The globe logo is now left of "Plate Carrée World Generator", 56 pixels square. It uses the logo's
+256-pixel version so it stays sharp at any display scaling.
+
+### 35. Dragging the view turns the world
+
+**How it feels:** pressing the left mouse button (or a finger or pen) on the view and dragging turns the
+world, and the Latitude and Longitude sliders follow, because the drag moves the same camera they're bound
+to.
+
+- **Direction:** dragging right brings the west into view, and dragging down the north. The surface moves
+  with the pointer, as when grabbing a globe.
+- **Speed:** `MeshRenderer.Drag` scales the turn so the ground under the pointer roughly follows it near
+  the middle of the view. Close to the surface, the same drag turns the world much less.
+- **At the poles:** latitude stops at ±90°, and longitude wraps to stay from −180° to 180°, the slider's
+  range.
+- **Sideways drags:** these turn the world about its axis by the same angle at any latitude, like a desk
+  globe. The alternative, keeping the point under the pointer exactly underneath it, spins the world
+  quickly near the poles.
+
+**Two things that took finding:**
+
+- **A transparent grid takes the pointer.** A SwapChainPanel can't have a background, and setting one
+  stops the tab opening at all. An element without a background doesn't receive the pointer, so the grid
+  sits over the view, under the sliders.
+- **The UI tests' mouse helper now sends real mouse moves.** It used to only set the cursor position:
+  Windows' own window dragging follows that, but XAML gets no pointer events from it. The window-drag test
+  still passes with the change.
+
+**Tests:**
+
+- Rendering tests check that a patch under the view's centre follows the drag to within 1.5 pixels, in
+  three directions.
+- They also check the pole limit, the longitude wrap, the scaling with distance, and that nothing happens
+  before the view has a size.
+- A UI test drags with the real mouse and reads the sliders.
+
+### 36. Shaded relief between the vertices
+
+**What it shows:** a **Shade relief** check box, on by default, shades the ground by its slope as on a
+shaded relief map. The slopes come from the topography and bathymetry at the maps' own detail, so a
+coastline or a mountain range shows crisply even where the mesh has a vertex only every few hundred
+kilometres.
+
+**How it works:**
+
+- **The heights:** after Generate, the two maps are sampled together onto a plate carrée grid of 16-bit
+  heights (`HeightGrid`). The grid is as wide as the wider of the two maps, within the 16384 texture limit,
+  and runs from 8 km deep to 8.848 km high. Each step is 0.26 m.
+- **No float copy:** the grid is scaled to those fixed limits in one pass, so a full-size grid needs no float
+  copy, which would be 512 MB. It goes to the graphics card as a texture with mipmaps, 256 MB at the
+  largest.
+- **Each pixel's place on the map:** each pixel works out its own longitude and latitude from its position on
+  the ellipsoid, inverting how World places vertices. So relief needs no texture coordinates, works the same
+  with vertex colours and with Show as texture, and has no seam or pole vertices to manage.
+- **The slope:** each pixel compares the heights a texel east, west, north and south, at the mip level that
+  matches its size on screen. Distant ground is shaded by its overall slope instead of shimmering.
+  - Where a group of pixels straddles the date line, the map position jumps from one edge of the map to the
+    other, which would pick a very blurry level. That jump is taken out.
+- **The light:** it comes from the north-west, 45° up, relative to the ground at each point. That's the
+  convention for relief maps: light from the top left makes hills read as raised. Level ground keeps its
+  exact colour, slopes facing the light are up to 1.4 times as bright, and those facing away darker.
+- **Night side:** there isn't one. The light isn't a sun, so every region looks the same wherever the
+  camera is.
+
+**Exaggeration:** a slider under the check box exaggerates the slopes, 1 to 50 times, starting at 10.
+
+- At true scale, relief is almost invisible on a whole world. A map pixel spans 10 to 40 km, and over that
+  distance real slopes are a few percent.
+- I rendered a rough synthetic landscape at 1, 5 and 20 times: true scale was hard to tell from no shading,
+  5 times clear, and 20 times strong.
+- Only the shading is exaggerated; the mesh keeps its true heights.
+- Changing it applies on the next frame, with nothing rebuilt.
+
+**Settings:** Shade relief and the exaggeration are view settings like Show as texture. They aren't saved
+and don't count as unsaved changes.
+
+**Redrawing:** turning Shade relief on or off redraws the generated world without generating it again. The
+height grid is sampled once per world: when it's first shown, during Generate if shading is on, or at the
+first redraw.
+
+**Tests:**
+
+- Rendering:
+  - Level ground keeps its colour.
+  - A slope of 1 in 2 facing west is 1.21 times as bright and facing south 0.58 times, as the geometry
+    predicts.
+  - Exaggeration is equivalent to a steeper slope.
+  - Textures are shaded too.
+  - Bad heights are refused.
+  - There's no line at the date line. Without the date-line correction, this test fails; it only did once
+    it looked from longitudes that put the date line inside a 2 × 2 group.
+- Height grid: its size, the cell centres north first, and clamping.
+- View model:
+  - Relief is on by default, at the maps' detail, with the right range and radii.
+  - Toggling redraws without generating and samples the heights once.
+  - The exaggeration's range.
+  - Neither setting counts as a change.
+- UI: turning relief off changes the view.
+
+**Limits:**
+
+- Near the poles, the ground east and west of a point is very close on the map's grid, so heavily
+  exaggerated relief looks noisy there.
+- The light ignores the mesh's own coarse facets. Slopes come only from the maps, so shading doesn't change
+  where the triangles meet.
 
 ## Considerations for your review (third round)
 

@@ -1,13 +1,14 @@
-Texture2D MeshTexture;
-SamplerState ColorSampler;
+Texture2D MeshTexture : register(t0);
 
 struct PixelShaderInput
 {
     float4 Position : SV_POSITION;
     float2 Coordinates : TEXCOORD0;
+    float3 Local : TEXCOORD1;
 };
 
 float4 main(PixelShaderInput input) : SV_TARGET
 {
-    return MeshTexture.Sample(ColorSampler, input.Coordinates);
+    float4 color = MeshTexture.Sample(MapSampler, input.Coordinates);
+    return float4(color.rgb * ReliefShade(input.Local), color.a);
 }

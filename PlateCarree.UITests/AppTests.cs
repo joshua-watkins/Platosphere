@@ -219,6 +219,27 @@ namespace PlateCarree.UITests
             Assert.IsNull(app.FindByName("Couldn't redraw the world"));
         }
 
+        [TestMethod]
+        public void ShadeRelief_ShowsTheSlopesBetweenTheVertices()
+        {
+            app = AppSession.Launch(DataFolder, WriteSetup());
+            app.WaitForName("Generate World");
+            AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
+            app.SetValue("Resolution", 3); // Coarse: the plateaus' edges fall between vertices.
+            app.Invoke("Generate World");
+            AppSession.Poll(() => app.FindByName("Something went wrong") == null && !GenerateIsRunning(), done => done, "the world to generate");
+            using Bitmap shaded = SettledCapture();
+            SaveCapture(shaded, "shaded");
+
+            app.Toggle("Relief");
+
+            AppSession.Poll(() => { using Bitmap now = app.Capture(); return ViewDifference(shaded, now); },
+                difference => difference > 0.001, "the world to be drawn without relief");
+            using Bitmap flat = SettledCapture();
+            SaveCapture(flat, "flat");
+            Assert.IsNull(app.FindByName("Couldn't redraw the world"));
+        }
+
         private bool GenerateIsRunning() => !app.IsEnabled("Generate World");
 
         /// <summary>

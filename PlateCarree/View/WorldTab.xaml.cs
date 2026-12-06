@@ -70,6 +70,7 @@ namespace PlateCarree.View
                     vm.Closed += ReleaseRenderer;
                     ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.Tilt)));
                     ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.PreviewMesh)));
+                    ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.ReliefExaggeration)));
                 }
                 UpdateRenderLoop();
             }
@@ -80,6 +81,8 @@ namespace PlateCarree.View
         {
             if (e.PropertyName == nameof(ViewModel.WorldTab.Tilt))
                 Renderer.ModelTransform = Matrix4x4.CreateRotationX(MathF.PI * VM.Tilt / 180f);
+            else if (e.PropertyName == nameof(ViewModel.WorldTab.ReliefExaggeration))
+                Renderer.ReliefExaggeration = VM.ReliefExaggeration; // Takes effect from the next frame.
             else if (e.PropertyName == nameof(ViewModel.WorldTab.IsActive))
                 UpdateRenderLoop();
             // Until a world is generated, the view shows the chosen geometry. A generated world stays until the next

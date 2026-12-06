@@ -27,6 +27,25 @@ namespace PlateCarree.Rendering
             public Matrix4x4 Projection;
         }
 
+        /// <summary>The pixel shaders' relief settings; laid out as Relief.hlsl's ReliefConstants.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        private struct ReliefConstants
+        {
+            public Vector3 Radii;
+            public float Enabled;
+            public float HeightMinimum;
+            public float HeightRange;
+            public Vector2 Size;
+            public float Exaggeration;
+            public Vector3 LightDirection;
+        }
+
+        /// <summary>
+        /// Where relief is lit from, in (east, north, up) at each point: the north-west, 45° above the horizon, as
+        /// shaded relief maps are by convention (light from the top left reads as raised, not sunken).
+        /// </summary>
+        private static readonly Vector3 ReliefLight = Vector3.Normalize(new Vector3(-1, 1, MathF.Sqrt(2)));
+
         private const int ColoredVertexStride = sizeof(float) * 6;
         private const int TexturedVertexStride = sizeof(float) * 5; // Position (3) + texture coordinates (2).
         private const Format BackBufferFormat = Format.B8G8R8A8_UNorm;
@@ -53,6 +72,8 @@ namespace PlateCarree.Rendering
         private ID3D11InputLayout coordInputLayout;
         private ID3D11SamplerState samplerState;
         private ID3D11ShaderResourceView textureView;
+        private ID3D11ShaderResourceView reliefView;
+        private ID3D11Buffer reliefBuffer;
 
         private ID3D11Buffer vertexBuffer;
         private ID3D11Buffer indexBuffer;
@@ -153,6 +174,12 @@ namespace PlateCarree.Rendering
                 }
             }
         }
+
+        /// <summary>
+        /// How many times steeper than real a mesh's <see cref="Mesh.Relief"/> is shaded; 1, the default, is true to
+        /// scale.
+        /// </summary>
+        public float ReliefExaggeration { get; set; } = 1;
 
         /// <summary>Places the mesh in the scene (for example, the world's axial tilt). Identity by default.</summary>
         public Matrix4x4 ModelTransform { get; set; } = Matrix4x4.Identity;
@@ -272,18 +299,30 @@ namespace PlateCarree.Rendering
             LoadRenderResources();
         }
 
-        /// <summary>Compiles a shader embedded in this assembly (see the project file).</summary>
+        /// <summary>
+        /// Compiles a shader embedded in this assembly (see the project file). Pixel shaders get Relief.hlsl's
+        /// shading put before their own code.
+        /// </summary>
         private static ReadOnlyMemory<byte> CompileShader(string fileName, string profile)
+        {
+            string source = ReadShader(fileName);
+            if (profile.StartsWith("ps_", StringComparison.Ordinal))
+                source = ReadShader("Relief.hlsl") + "\n" + source;
+            return Compiler.Compile(source, "main", fileName, profile, ShaderFlags.OptimizationLevel3, EffectFlags.None);
+        }
+
+        private static string ReadShader(string fileName)
         {
             using Stream stream = typeof(MeshRenderer).Assembly.GetManifestResourceStream("Shaders." + fileName)
                 ?? throw new FileNotFoundException("The shader isn't embedded in the assembly.", fileName);
             using StreamReader reader = new StreamReader(stream);
-            return Compiler.Compile(reader.ReadToEnd(), "main", fileName, profile, ShaderFlags.OptimizationLevel3, EffectFlags.None);
+            return reader.ReadToEnd();
         }
 
         private void LoadRenderResources()
         {
             constantBuffer = device.CreateBuffer((uint)Marshal.SizeOf<ModelViewProjection>(), BindFlags.ConstantBuffer);
+            reliefBuffer = device.CreateBuffer((uint)Marshal.SizeOf<ReliefConstants>(), BindFlags.ConstantBuffer);
 
             {
                 ReadOnlyMemory<byte> vsByteCode = CompileShader("ColorVertexShader.hlsl", "vs_5_0");
@@ -427,10 +466,15 @@ namespace PlateCarree.Rendering
             indexBuffer = null;
             textureView?.Dispose();
             textureView = null;
+            reliefView?.Dispose();
+            reliefView = null;
             indexCount = 0;
 
             if (Mesh == null || device == null)
                 return; // Without a device yet, the buffers are made when it's created.
+
+            if (Mesh.Relief is Relief relief)
+                reliefView = CreateMippedTexture(Format.R16_UNorm, relief.Width, relief.Height, relief.Heights, sizeof(ushort));
 
             switch (Mesh.Type)
             {
@@ -447,21 +491,31 @@ namespace PlateCarree.Rendering
                     indexBuffer = device.CreateBuffer(Mesh.IndexData, BindFlags.IndexBuffer);
                     indexCount = (uint)Mesh.IndexCount;
 
-                    // With a full chain of mipmaps: a map is usually far larger than the view, and sampling it
-                    // without them shimmers as the camera moves. GenerateMips needs the texture to be a render target.
-                    Texture2DDescription description = new Texture2DDescription(
-                        Format.B8G8R8A8_UNorm, (uint)Mesh.TextureWidth, (uint)Mesh.TextureHeight, 1, 0,
-                        BindFlags.ShaderResource | BindFlags.RenderTarget, ResourceUsage.Default, CpuAccessFlags.None,
-                        1, 0, ResourceOptionFlags.GenerateMips);
-                    using (ID3D11Texture2D texture = device.CreateTexture2D(in description))
-                    {
-                        context.UpdateSubresource<byte>(Mesh.TexturePixels, texture, 0, (uint)Mesh.TextureWidth * 4);
-                        textureView = device.CreateShaderResourceView(texture, null);
-                    }
-                    context.GenerateMips(textureView);
+                    textureView = CreateMippedTexture(Format.B8G8R8A8_UNorm, Mesh.TextureWidth, Mesh.TextureHeight, Mesh.TexturePixels, 4);
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// A texture with a full chain of mipmaps: a map is usually far larger than the view, and sampling it without
+        /// them shimmers as the camera moves. GenerateMips needs the texture to be a render target.
+        /// </summary>
+        private ID3D11ShaderResourceView CreateMippedTexture<T>(Format format, int width, int height, T[] data, int bytesPerTexel)
+            where T : unmanaged
+        {
+            Texture2DDescription description = new Texture2DDescription(
+                format, (uint)width, (uint)height, 1, 0,
+                BindFlags.ShaderResource | BindFlags.RenderTarget, ResourceUsage.Default, CpuAccessFlags.None,
+                1, 0, ResourceOptionFlags.GenerateMips);
+            ID3D11ShaderResourceView view;
+            using (ID3D11Texture2D texture = device.CreateTexture2D(in description))
+            {
+                context.UpdateSubresource<T>(data, texture, 0, (uint)(width * bytesPerTexel));
+                view = device.CreateShaderResourceView(texture, null);
+            }
+            context.GenerateMips(view);
+            return view;
         }
 
         /// <summary>Clears the target and draws the mesh into it.</summary>
@@ -477,6 +531,19 @@ namespace PlateCarree.Rendering
             constants.Model = Matrix4x4.Transpose(ModelTransform); // HLSL constant buffers are column-major.
             context.UpdateSubresource(in constants, constantBuffer);
 
+            Relief relief = reliefView == null ? null : Mesh?.Relief;
+            ReliefConstants reliefConstants = relief == null ? new ReliefConstants() { LightDirection = ReliefLight } : new ReliefConstants()
+            {
+                Radii = relief.Radii,
+                Enabled = 1,
+                HeightMinimum = relief.Minimum,
+                HeightRange = relief.Maximum - relief.Minimum,
+                Size = new Vector2(relief.Width, relief.Height),
+                Exaggeration = ReliefExaggeration,
+                LightDirection = ReliefLight,
+            };
+            context.UpdateSubresource(in reliefConstants, reliefBuffer);
+
             RenderMesh();
         }
 
@@ -484,6 +551,11 @@ namespace PlateCarree.Rendering
         {
             if (Mesh == null)
                 return;
+
+            // Both pixel shaders shade by relief (Relief.hlsl).
+            context.PSSetConstantBuffer(1, reliefBuffer);
+            context.PSSetShaderResource(1, reliefView);
+            context.PSSetSampler(0, samplerState);
 
             switch (Mesh.Type)
             {
@@ -539,6 +611,9 @@ namespace PlateCarree.Rendering
             indexBuffer = null;
             textureView?.Dispose();
             textureView = null;
+            reliefView?.Dispose();
+            reliefView = null;
+            reliefBuffer?.Dispose();
             samplerState?.Dispose();
             coordInputLayout?.Dispose();
             coordPixelShader?.Dispose();

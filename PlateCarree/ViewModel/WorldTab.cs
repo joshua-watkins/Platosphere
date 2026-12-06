@@ -110,24 +110,28 @@ namespace PlateCarree.ViewModel
             Geometry geometry = Geometry;
             int resolution = Resolution;
             MapImage topography = TopographyPicker.Map, bathymetry = BathymetryPicker.Map, vegetation = VegetationPicker.Map;
-            bool brightIsDeep = IsBathymetryBrightDeep, textured = IsTextured;
+            bool brightIsDeep = IsBathymetryBrightDeep, textured = IsTextured, shaded = IsReliefShaded;
             if (topography == null)
                 return;
+            Func<float, float, float> topographyHeight = (lon, lat) => topography.GetBrightness(lon, lat) * MaxElevation;
+            Func<float, float, float> bathymetryHeight = (lon, lat) => bathymetry == null ? 0f : -MaxOceanDepth * BathymetryDepth(bathymetry, brightIsDeep, lon, lat);
+            GeneratedHeights heights = new GeneratedHeights((lon, lat) => topographyHeight(lon, lat) + bathymetryHeight(lon, lat),
+                Math.Max(topography.Width, bathymetry?.Width ?? 0));
 
             World world;
             Rendering.Mesh mesh;
+            Rendering.Relief relief;
             int generation = ++generationCount;
             SetBusy(true);
             try
             {
-                (world, mesh) = await Task.Run(() =>
+                (world, relief, mesh) = await Task.Run(() =>
                 {
                     World world = World.Create(geometry, resolution);
-                    world.ApplyMaps(Geoids.WGS84,
-                        (lon, lat) => topography.GetBrightness(lon, lat) * MaxElevation,
-                        (lon, lat) => bathymetry == null ? 0f : -MaxOceanDepth * BathymetryDepth(bathymetry, brightIsDeep, lon, lat),
+                    world.ApplyMaps(Geoids.WGS84, topographyHeight, bathymetryHeight,
                         (lon, lat, channel) => vegetation == null ? 1f : vegetation.GetChannel(lon, lat, channel));
-                    return (world, BuildMesh(world, textured ? vegetation : null));
+                    Rendering.Relief relief = shaded ? heights.ToRelief() : null;
+                    return (world, relief, BuildMesh(world, textured ? vegetation : null, relief));
                 });
             }
             finally
@@ -140,12 +144,30 @@ namespace PlateCarree.ViewModel
                 return;
             GeneratedWorld = world;
             generatedVegetation = vegetation;
+            generatedHeights = heights;
+            generatedRelief = relief;
             meshRenderer = renderer;
             ++meshBuild; // Any redraw still running is of the old world.
             renderer.Mesh = mesh; // Also keeps the camera above the world's highest point.
             renderer.Camera.Radius = 15000;
-            if (textured != IsTextured) // Changed while generating.
+            if (textured != IsTextured || shaded != IsReliefShaded) // Changed while generating.
                 await RedrawAsync();
+        }
+
+        /// <summary>The heights a world was generated from, to shade its relief: they're only sampled when shown.</summary>
+        private sealed class GeneratedHeights(Func<float, float, float> elevation, int widestMap)
+        {
+            /// <summary>
+            /// The heights on a grid as detailed as the most detailed height map (within the texture limit), from the
+            /// deepest to the highest a world can be. CPU-bound.
+            /// </summary>
+            public Rendering.Relief ToRelief()
+            {
+                (int width, int height) = HeightGrid.SizeFor(widestMap, Rendering.Mesh.MaxTextureSize);
+                ushort[] grid = HeightGrid.Sample(elevation, width, height, -MaxOceanDepth, MaxElevation);
+                Geoid geoid = Geoids.WGS84;
+                return new Rendering.Relief(grid, width, height, -MaxOceanDepth, MaxElevation, new System.Numerics.Vector3(geoid.A, geoid.B, geoid.C));
+            }
         }
 
         private int busyCount;
@@ -158,15 +180,16 @@ namespace PlateCarree.ViewModel
 
         /// <summary>
         /// The mesh to draw for a generated world: one colour per vertex, or, given a texture, the map drawn over
-        /// it at full detail (shrunk to the largest texture a graphics card is sure to hold).
+        /// it at full detail (shrunk to the largest texture a graphics card is sure to hold). With relief, it's
+        /// shaded by the slope of the ground.
         /// </summary>
-        private static Rendering.Mesh BuildMesh(World world, MapImage texture)
+        private static Rendering.Mesh BuildMesh(World world, MapImage texture, Rendering.Relief relief)
         {
             if (texture == null)
-                return Rendering.Mesh.FromColors(world.GetVertexBuffer(), world.GetColorBuffer(), world.GetIndexBuffer());
+                return Rendering.Mesh.FromColors(world.GetVertexBuffer(), world.GetColorBuffer(), world.GetIndexBuffer(), relief);
             (float[] vertices, float[] coordinates, int[] indices) = world.GetTexturedBuffers();
             (byte[] pixels, int width, int height) = texture.ToPlateCarreeTexture(Rendering.Mesh.MaxTextureSize);
-            return Rendering.Mesh.FromCoordinates(vertices, coordinates, indices, pixels, width, height);
+            return Rendering.Mesh.FromCoordinates(vertices, coordinates, indices, pixels, width, height, relief);
         }
 
         /// <summary>Corner colours for the preview, in turn: the first four are the original tetrahedron's.</summary>
@@ -195,9 +218,14 @@ namespace PlateCarree.ViewModel
             }
         }
 
-        /// <summary>The renderer the world was last generated into, and the vegetation map it used.</summary>
+        /// <summary>
+        /// The renderer the world was last generated into, the vegetation map and heights it used, and the relief
+        /// sampled from those heights (null until it's first shown).
+        /// </summary>
         private Rendering.MeshRenderer meshRenderer;
         private MapImage generatedVegetation;
+        private GeneratedHeights generatedHeights;
+        private Rendering.Relief generatedRelief;
         /// <summary>
         /// Count Generates and mesh builds, so a slow one that finishes after a newer one started doesn't replace
         /// its result.
@@ -205,8 +233,8 @@ namespace PlateCarree.ViewModel
         private int generationCount, meshBuild;
 
         /// <summary>
-        /// Rebuilds the generated world's mesh with or without its texture, without generating it again. The world
-        /// is drawn from the maps it was generated from, so a vegetation map chosen since then waits for Generate.
+        /// Rebuilds the generated world's mesh with or without its texture and relief, without generating it again.
+        /// The world is drawn from the maps it was generated from, so a map chosen since then waits for Generate.
         /// </summary>
         private async Task RedrawAsync()
         {
@@ -215,11 +243,21 @@ namespace PlateCarree.ViewModel
             if (world == null || renderer == null)
                 return;
             MapImage texture = IsTextured ? generatedVegetation : null;
+            bool shaded = IsReliefShaded;
+            Rendering.Relief relief = generatedRelief;
+            GeneratedHeights heights = generatedHeights;
             int build = ++meshBuild;
             SetBusy(true);
             try
             {
-                Rendering.Mesh mesh = await Task.Run(() => BuildMesh(world, texture));
+                Rendering.Mesh mesh;
+                (relief, mesh) = await Task.Run(() =>
+                {
+                    Rendering.Relief shown = shaded ? relief ?? heights.ToRelief() : null;
+                    return (shown ?? relief, BuildMesh(world, texture, shown));
+                });
+                if (world == GeneratedWorld && !IsClosed)
+                    generatedRelief = relief; // Sampled once, even if a newer redraw doesn't show it.
                 if (build == meshBuild && world == GeneratedWorld && !IsClosed)
                     renderer.Mesh = mesh;
             }
@@ -248,7 +286,55 @@ namespace PlateCarree.ViewModel
             }
         }
 
-        /// <summary>The redraw the last change of <see cref="IsTextured"/> started, to wait for; it never throws.</summary>
+        private bool isReliefShaded = true;
+        /// <summary>
+        /// True to shade the generated world by the slope of its ground, from the topography and bathymetry maps at
+        /// their own detail, so the relief shows between the vertices. Changing it redraws a generated world straight
+        /// away. A view setting: it isn't saved.
+        /// </summary>
+        public bool IsReliefShaded
+        {
+            get => isReliefShaded;
+            set
+            {
+                if (value != isReliefShaded)
+                {
+                    isReliefShaded = value;
+                    OnPropertyChanged(nameof(IsReliefShaded));
+                    Redrawing = RedrawReportingErrorsAsync();
+                }
+            }
+        }
+
+        /// <summary>The range of <see cref="ReliefExaggeration"/>.</summary>
+        public const float MinReliefExaggeration = 1, MaxReliefExaggeration = 50;
+
+        private float reliefExaggeration = 10;
+        /// <summary>
+        /// How many times steeper than real the relief is shaded: at true scale, slopes over the tens of kilometres
+        /// a map pixel spans are too gentle to see on a whole world. Only the shading; the mesh keeps its true
+        /// heights. A view setting: it isn't saved.
+        /// </summary>
+        public float ReliefExaggeration
+        {
+            get => reliefExaggeration;
+            set
+            {
+                value = Math.Clamp(value, MinReliefExaggeration, MaxReliefExaggeration);
+                if (value != reliefExaggeration)
+                {
+                    reliefExaggeration = value;
+                    OnPropertyChanged(nameof(ReliefExaggeration));
+                }
+            }
+        }
+        public float MinimumReliefExaggeration => MinReliefExaggeration;
+        public float MaximumReliefExaggeration => MaxReliefExaggeration;
+
+        /// <summary>
+        /// The redraw the last change of <see cref="IsTextured"/> or <see cref="IsReliefShaded"/> started, to wait
+        /// for; it never throws.
+        /// </summary>
         public Task Redrawing { get; private set; } = Task.CompletedTask;
 
         private async Task RedrawReportingErrorsAsync()
@@ -430,6 +516,8 @@ namespace PlateCarree.ViewModel
         {
             GeneratedWorld = null;
             generatedVegetation = null;
+            generatedHeights = null;
+            generatedRelief = null;
             meshRenderer = null;
             App.PackageWorkspace.Release(packageFolder);
             packageFolder = null;

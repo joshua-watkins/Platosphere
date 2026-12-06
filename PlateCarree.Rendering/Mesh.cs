@@ -8,9 +8,10 @@ namespace PlateCarree.Rendering
     public sealed class Mesh
     {
         /// <summary>
-        /// Builds a mesh with a per-vertex colour. Vertex layout: position (3 floats), colour (3 floats).
+        /// Builds a mesh with a per-vertex colour. Vertex layout: position (3 floats), colour (3 floats). With
+        /// <paramref name="relief"/>, it's shaded by the ground's slope between the vertices.
         /// </summary>
-        public static Mesh FromColors(float[] vertices, float[] colors, int[] indices)
+        public static Mesh FromColors(float[] vertices, float[] colors, int[] indices, Relief relief = null)
         {
             if (colors.Length != vertices.Length)
                 throw new ArgumentException("There must be one colour per vertex.", nameof(colors));
@@ -35,6 +36,7 @@ namespace PlateCarree.Rendering
 
             mesh.IndexData = (int[])indices.Clone();
             mesh.BoundingRadius = MaxLength(vertices);
+            mesh.Relief = relief;
 
             return mesh;
         }
@@ -48,9 +50,10 @@ namespace PlateCarree.Rendering
         /// Builds a textured mesh. Vertex layout: position (3 floats), texture coordinates (2 floats).
         /// The texture is 32-bit BGRA pixel data, row-major, <paramref name="textureWidth"/> pixels per row, at most
         /// <see cref="MaxTextureSize"/> on either side. The mesh keeps the pixel array rather than copying it, as it
-        /// can be hundreds of megabytes; don't change it afterwards.
+        /// can be hundreds of megabytes; don't change it afterwards. With <paramref name="relief"/>, it's shaded by the
+        /// ground's slope.
         /// </summary>
-        public static Mesh FromCoordinates(float[] vertices, float[] coordinates, int[] indices, byte[] texturePixels, int textureWidth, int textureHeight)
+        public static Mesh FromCoordinates(float[] vertices, float[] coordinates, int[] indices, byte[] texturePixels, int textureWidth, int textureHeight, Relief relief = null)
         {
             if (vertices.Length % 3 != 0 || coordinates.Length % 2 != 0 || coordinates.Length / 2 != vertices.Length / 3)
                 throw new ArgumentException("There must be one coordinate pair per vertex.", nameof(coordinates));
@@ -82,6 +85,7 @@ namespace PlateCarree.Rendering
             mesh.TexturePixels = texturePixels;
             mesh.TextureWidth = textureWidth;
             mesh.TextureHeight = textureHeight;
+            mesh.Relief = relief;
 
             return mesh;
         }
@@ -106,6 +110,9 @@ namespace PlateCarree.Rendering
         public float BoundingRadius { get; private set; }
 
         public MeshType Type { get; private set; } = MeshType.Unknown;
+
+        /// <summary>The heights to shade the surface by, or null to draw its colours as they are.</summary>
+        public Relief Relief { get; private set; }
         public int VertexCount { get; private set; }
         public int IndexCount { get; private set; }
 
