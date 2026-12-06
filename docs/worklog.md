@@ -2120,6 +2120,157 @@ from the north-west everywhere (section 36), not a sun. Notes for when it's done
 - **Where it goes:** the shader already works in each point's east, north and up directions. The sun would be
   one more direction in the relief constant buffer, turned into each point's frame.
 
+## Fourth round
+
+Your list, in order: plans for split maps and the menus, then other map projections, a stacked
+tetrahedron, saving the settings with the world, the installer's UI, a look at your other icons, and the
+broader vision (SVG export and more).
+
+### 43. Split maps: the plan (item 16)
+
+**What it's for:** maps that come as tiles. NASA's Blue Marble and GEBCO's topography and bathymetry come as
+eight 21600 × 21600 tiles, named A1 to D2:
+- columns A to D run west to east, 90° each from 180° W;
+- row 1 is the north, row 2 the south.
+
+Together they make one 86400 × 43200 plate carrée map.
+
+**What the app does today:**
+- The **split** check box only shows eight buttons (A1 to D2). Nothing is behind them.
+- Every map is decoded to 4 bytes a pixel. A single 21600 × 10800 map takes 0.9 GB, and the tiles would take
+  15 GB.
+- Topography and bathymetry use only brightness, so three of those four bytes are wasted on them.
+- Heights are 8-bit even when the file is 16-bit. That makes steps of about 35 m on Earth's scale, which
+  the relief shading shows as terraces.
+
+**The memory problem, and why detail beyond a point is wasted:**
+- The mesh can't use the full detail.
+  - The automatic resolution stops at level 11: about 42 million vertices for an icosahedron.
+  - A map about 11,500 pixels wide already gives each of those vertices its own pixel.
+  - The texture is limited to 16384 pixels by Direct3D, and so is the relief grid.
+- So **only resolutions 12 to 15, which the app already warns about, could use more than a 21600-pixel-wide
+  map.**
+- WIC can shrink an image while decoding it, a band of rows at a time, so a shrunk tile never needs its
+  full size in memory.
+
+**The plan, in commits:**
+
+1. **Greyscale maps in one or two bytes.**
+   - Topography and bathymetry decode as Gray16 when the file is 16-bit, and as Gray8 otherwise.
+   - Vegetation stays BGRA.
+   - `MapImage` gains a pixel format, and sampling reads 1, 2 or 4 bytes.
+   - This helps single maps too: a 21600-wide height map drops from 0.9 GB to 0.23 GB (0.47 GB from a
+     16-bit file), and 16-bit files keep their precision.
+   - Tests: the same samples from each format, and 16-bit precision kept.
+2. **A tiled map.**
+   - A `TiledMap` holds a grid of tiles, each a `MapImage` covering an equal share of longitude and latitude,
+     behind the same sampling interface as `MapImage`.
+   - Sampling works in the whole map's pixel coordinates and finds each of the four pixels in its own tile.
+     So blending across a tile edge (and across the date line) is seamless, with no special case.
+   - Each tile is its own array, so no one array hits .NET's 2 GB limit.
+   - Tests: a map split into tiles samples exactly like the same map whole, at tile edges and across the
+     date line.
+3. **Decoding at the detail the world can use.**
+   - A map wider than a limit is shrunk while it's decoded.
+   - The limit defaults to 21600 pixels for the whole map (5400 per Blue Marble tile): the size of NASA's
+     largest single-image maps, and already more than a level 11 mesh can use. Blue Marble's vegetation then
+     takes 0.9 GB, and each 16-bit height map 0.47 GB: under 2 GB for a whole world.
+   - A **Map detail** setting (Reduced / Full) can lift the limit, with the memory it will take shown before
+     loading.
+   - The automatic resolution still follows the source width.
+4. **Picking the tiles.**
+   - With split checked, the picker shows the eight tiles.
+   - Picking any tile finds its siblings from the file name: the last A1 to D2 in the name, swapped for each of
+     the others, in the same folder.
+   - Missing tiles are marked, and Generate waits until all eight are there.
+   - Every tile must be the same size. One that isn't is refused, with a message naming it.
+   - Each button can also pick or replace its own tile.
+   - Previews decode small (`DecodePixelWidth`), so eight previews don't cost 15 GB. Today's single preview
+     decodes at full size too, and will get the same fix.
+5. **Saving.**
+   - A `.xtw` records a split map as its eight tile paths.
+   - A `.ptw` copies the tiles in. A full Blue Marble set is about 2 GB of PNGs, over the 1 GB package
+     limit. Saving one says so and suggests a `.xtw`.
+
+**Decisions for you:**
+- **Split per map, or for the whole world?** Today one check box splits all three maps. I'd make it per map.
+  You may well have tiled colour and a single height map, or the other way round.
+- **The default detail limit:** I'd use 21600, which keeps a full Blue Marble world under 2 GB.
+- **Other tile layouts:** only 4 × 2 (A1 to D2) at first. Other layouts can follow if you have maps that use
+  them.
+
+### 44. The menus: the plan (item 18)
+
+**Today:**
+- **File** is complete: New, Open, Close tab, Save, Save as and Export (OBJ).
+- **Edit** has Cut, Copy and Paste, and **Help** has About, but none of these does anything yet.
+
+**What I'd put in each menu**, with the shortcuts I'd use. A ✓ marks an item that exists.
+
+**File**
+- New ✓ (Ctrl+N), Open… ✓ (Ctrl+O)
+- **Open recent ▸**: the start panel's ten recent worlds, then *Clear recent list*.
+- Close tab ✓ (Ctrl+W)
+- Save ✓ (Ctrl+S), Save as… ✓ (Ctrl+Shift+S), **Save all** (Ctrl+Alt+S)
+- **Export ▸**
+  - *Wavefront OBJ…*: today's Export.
+  - *View as image…*: a PNG of the view as shown.
+  - *SVG projection…*: later, from the broader vision (item 8 of your list).
+- **Exit** (Alt+F4): it asks to save, as closing the window does.
+
+**Edit**
+- **Undo / Redo** (Ctrl+Z / Ctrl+Y) for a world's settings: name, geometry, ellipsoid, maps, check boxes and
+  sliders.
+  - Each tab keeps its own history. A slider drag counts as one step.
+  - This builds on what the unsaved-changes tracking already compares (section 30).
+  - In a text box, Ctrl+Z stays the box's own undo.
+- **Cut, Copy, Paste, Select all** (Ctrl+X / C / V / A): these act on the focused text or number box, and are
+  greyed out otherwise. Today they're in the menu but do nothing.
+- **Copy view** (Ctrl+Shift+C): the rendered globe as a picture on the clipboard.
+- **Rename world** (F2): focuses the Name box.
+- **Duplicate world**: a new tab with the same settings and maps, unsaved.
+
+**View** (new)
+- **Reset view** (Home): back to the starting latitude, longitude, zoom and tilt.
+- **Zoom in / Zoom out** (Ctrl+= / Ctrl+−)
+- **Look at ▸**: north pole, south pole, 0° 0°.
+- **Shade relief** and **Show as texture**: ticks that mirror the panel's check boxes.
+- **Settings panel** (Ctrl+B): hide it to give the globe the whole window.
+- **Full screen** (F11)
+- **Theme ▸**: System, Light or Dark. Solarized light and dark are both built already (section 40); this
+  would also be saved as a preference.
+
+**World** (new)
+- **Generate** (F5): the same as the button.
+- **Cancel generating** (Esc): a slow, high-resolution Generate can't be stopped today. This needs a
+  cancellation token through `ApplyMaps`.
+
+**Help**
+- **Documentation** (F1): the README on GitHub.
+- **Keyboard shortcuts**: a dialog listing the above.
+- **Report a problem**: GitHub's new-issue page.
+- **Open data folder**: `%LOCALAPPDATA%\PlateCarree`, where the recent list lives.
+- **About Plate Carrée**: the logo, version, licence and third-party notices (Windows App SDK, Vortice), and
+  credit for the logo's artwork.
+
+**Right-click menus** (not in the menu bar, but the same commands):
+- **A tab:** Close, Close others, Duplicate, Copy path, Open containing folder.
+- **A map preview:** Replace…, Remove, Open containing folder. Today a map can't be removed once picked.
+
+**The order I'd do them in:**
+1. Remove the dead items and add the simple commands (Exit, Open recent, Save all, the View menu, Generate,
+   Help).
+2. The Edit menu's text commands, Rename and Duplicate.
+3. Undo and redo.
+4. Cancel generating.
+5. Export view as image, and Copy view.
+
+**Decisions for you:**
+- **Undo/redo:** do you want it? It's the biggest piece.
+- **Help:** is the GitHub repository the right place for documentation and problem reports? If it's private,
+  a help page shipped with the app would be better.
+- **New menus:** do you want View and World as their own menus, or folded into Edit?
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. It isn't
@@ -2154,8 +2305,8 @@ from the north-west everywhere (section 36), not a sun. Notes for when it's done
 
 ## Skipped (as requested)
 
-Item 18 (Edit and Help menus) is still skipped. Item 16 (split maps) is still
-to do; see the proposal above.
+Items 16 (split maps) and 18 (Edit and Help menus) now have plans: sections 43
+and 44.
 
 ## Noticed but not fixed
 
