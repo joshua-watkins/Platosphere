@@ -31,6 +31,11 @@ namespace PlateCarree.ViewModel
             }
         }
 
+        /// <summary>
+        /// True when the tab has changes that saving would keep. Closing it then asks whether to save first.
+        /// </summary>
+        public virtual bool IsDirty => false;
+
         /// <summary>True once the tab has been closed. It's never shown again.</summary>
         public bool IsClosed { get; private set; }
 

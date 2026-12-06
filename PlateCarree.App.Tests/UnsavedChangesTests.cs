@@ -1,0 +1,218 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PlateCarree.Model;
+using PlateCarree.Model.Projection;
+using PlateCarree.Model.World;
+using PlateCarree.ViewModel;
+
+namespace PlateCarree.ViewModelTests
+{
+    [TestClass]
+    public class UnsavedChangesTests : FileTests
+    {
+        private static MapImage Blank() => new MapImage(2, 1, new byte[8], Projections.PlateCarree);
+
+        [TestMethod]
+        public void ANewWorld_HasNothingToSave_UntilItChanges()
+        {
+            WorldTab tab = new WorldTab(Geometry.Icosahedron);
+            Assert.IsFalse(tab.IsDirty);
+
+            List<string> changed = new List<string>();
+            tab.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
+            tab.Tilt = 23;
+
+            Assert.IsTrue(tab.IsDirty);
+            CollectionAssert.Contains(changed, nameof(WorldTab.IsDirty));
+        }
+
+        [TestMethod]
+        public void ChangingSomethingBack_ClearsIt()
+        {
+            WorldTab tab = new WorldTab(Geometry.Icosahedron) ;
+            tab.Resolution = 9;
+            Assert.IsTrue(tab.IsDirty);
+
+            tab.Resolution = 6;
+
+            Assert.IsFalse(tab.IsDirty);
+        }
+
+        [TestMethod]
+        public void EverySavedSettingCounts()
+        {
+            void IsAChange(System.Action<WorldTab> change, string what)
+            {
+                WorldTab tab = new WorldTab(Geometry.Icosahedron);
+                change(tab);
+                Assert.IsTrue(tab.IsDirty, what);
+            }
+
+            IsAChange(tab => tab.Name = "Terra", "name");
+            IsAChange(tab => tab.Geometry = Geometry.Cube, "geometry");
+            IsAChange(tab => tab.Resolution = 8, "resolution");
+            IsAChange(tab => tab.IsAutoResolution = true, "auto resolution");
+            IsAChange(tab => tab.Tilt = -10, "tilt");
+            IsAChange(tab => tab.IsBathymetryBrightDeep = false, "bright is deep");
+            IsAChange(tab => tab.TopographyPicker.UseMap(Blank(), PathOf("topo.png")), "topography map");
+            IsAChange(tab => tab.BathymetryPicker.UseMap(Blank(), PathOf("deep.png")), "bathymetry map");
+            IsAChange(tab => tab.VegetationPicker.UseMap(Blank(), PathOf("veg.png")), "vegetation map");
+        }
+
+        [TestMethod]
+        public void ViewSettings_AreNotChanges()
+        {
+            WorldTab tab = new WorldTab(Geometry.Icosahedron);
+            tab.IsTextured = true;
+            tab.IsSplitMap = true;
+
+            Assert.IsFalse(tab.IsDirty, "neither is saved in the file");
+        }
+
+        [TestMethod]
+        public async Task Saving_ClearsIt_AndOpening_StartsClean()
+        {
+            WorldTab tab = new WorldTab(Geometry.Octahedron) { Name = "Terra", Tilt = 12 };
+            Assert.IsTrue(tab.IsDirty);
+
+            await tab.SaveAsync(PathOf("terra.xtw"));
+            Assert.IsFalse(tab.IsDirty);
+
+            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("terra.xtw"));
+            Assert.IsFalse(opened.IsDirty);
+            opened.Tilt = 13;
+            Assert.IsTrue(opened.IsDirty);
+        }
+
+        [TestMethod]
+        public async Task OpeningWithAMissingMap_IsNotAChange()
+        {
+            await new WorldTab(Geometry.Cube).SaveAsync(PathOf("world.xtw"));
+            string xml = File.ReadAllText(PathOf("world.xtw")).Replace("<Topography />", "<Topography path=\"gone.png\" />");
+            File.WriteAllText(PathOf("world.xtw"), xml);
+
+            (WorldTab tab, List<string> problems) = await WorldTab.OpenAsync(PathOf("world.xtw"));
+
+            Assert.HasCount(1, problems);
+            Assert.IsFalse(tab.IsDirty);
+        }
+
+        /// <summary>A Main with one changed world tab that has a file, and the save prompt answering <paramref name="answer"/>.</summary>
+        private async Task<(Main Main, WorldTab Tab, List<string> Asked)> ChangedTab(SaveChoice answer)
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube);
+            await tab.SaveAsync(PathOf("world.xtw"));
+            tab.Tilt = 30;
+            List<string> asked = new List<string>();
+            Main main = new Main { AskToSave = t => { asked.Add(t.Title); return Task.FromResult(answer); } };
+            main.OpenTabs.Add(tab);
+            main.ActiveTab = tab;
+            return (main, tab, asked);
+        }
+
+        [TestMethod]
+        public async Task ClosingAChangedTab_Save_SavesThenCloses()
+        {
+            (Main main, WorldTab tab, List<string> asked) = await ChangedTab(SaveChoice.Save);
+
+            await main.CloseTab.ExecuteAsync(tab);
+
+            CollectionAssert.AreEqual(new[] { "world" }, asked);
+            Assert.IsEmpty(main.OpenTabs);
+            StringAssert.Contains(File.ReadAllText(PathOf("world.xtw")), "<Tilt>30</Tilt>");
+        }
+
+        [TestMethod]
+        public async Task ClosingAChangedTab_DontSave_ClosesWithoutSaving()
+        {
+            (Main main, WorldTab tab, _) = await ChangedTab(SaveChoice.DontSave);
+
+            await main.CloseActiveTab.ExecuteAsync();
+
+            Assert.IsEmpty(main.OpenTabs);
+            Assert.IsTrue(tab.IsClosed);
+            StringAssert.Contains(File.ReadAllText(PathOf("world.xtw")), "<Tilt>0</Tilt>");
+        }
+
+        [TestMethod]
+        public async Task ClosingAChangedTab_Cancel_KeepsItOpen()
+        {
+            (Main main, WorldTab tab, _) = await ChangedTab(SaveChoice.Cancel);
+
+            await main.CloseTab.ExecuteAsync(tab);
+
+            CollectionAssert.AreEqual(new[] { tab }, main.OpenTabs);
+            Assert.IsFalse(tab.IsClosed);
+            Assert.IsTrue(tab.IsDirty);
+        }
+
+        [TestMethod]
+        public async Task SavingANeverSavedTab_AsksWhere_AndCancellingThatKeepsItOpen()
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube) { Tilt = 5 };
+            int pickerShown = 0;
+            Main main = new Main
+            {
+                AskToSave = t => Task.FromResult(SaveChoice.Save),
+                PickSavePath = t => { pickerShown++; return Task.FromResult<string>(null); },
+            };
+            main.OpenTabs.Add(tab);
+
+            await main.CloseTab.ExecuteAsync(tab);
+
+            Assert.AreEqual(1, pickerShown);
+            Assert.HasCount(1, main.OpenTabs, "the Save As dialog was cancelled, so nothing is lost");
+        }
+
+        [TestMethod]
+        public async Task ClosingAnUnchangedTab_DoesntAsk()
+        {
+            Main main = new Main { AskToSave = t => throw new AssertFailedException("asked") };
+            WorldTab tab = new WorldTab(Geometry.Cube);
+            main.OpenTabs.Add(tab);
+
+            await main.CloseTab.ExecuteAsync(tab);
+
+            Assert.IsEmpty(main.OpenTabs);
+        }
+
+        [TestMethod]
+        public async Task ClosingTheWindow_AsksForEachChangedTab_ShowingEachInTurn_AndStopsAtCancel()
+        {
+            WorldTab clean = new WorldTab(Geometry.Cube), first = new WorldTab(Geometry.Cube) { Tilt = 1 },
+                second = new WorldTab(Geometry.Cube) { Tilt = 2 };
+            List<Tab> shownWhenAsked = new List<Tab>();
+            Main main = null;
+            main = new Main
+            {
+                AskToSave = t =>
+                {
+                    shownWhenAsked.Add(main.ActiveTab);
+                    return Task.FromResult(t == first ? SaveChoice.DontSave : SaveChoice.Cancel);
+                },
+            };
+            foreach (WorldTab tab in new[] { clean, first, second })
+                main.OpenTabs.Add(tab);
+            main.ActiveTab = clean;
+            Assert.IsTrue(main.HasUnsavedChanges);
+
+            bool canClose = await main.ConfirmCloseAllAsync();
+
+            Assert.IsFalse(canClose, "cancelled at the second");
+            CollectionAssert.AreEqual(new Tab[] { first, second }, shownWhenAsked);
+            Assert.HasCount(3, main.OpenTabs, "nothing is closed until the window is");
+        }
+
+        [TestMethod]
+        public async Task ClosingTheWindow_WithNothingChanged_DoesntAsk()
+        {
+            Main main = new Main { AskToSave = t => throw new AssertFailedException("asked") };
+            main.OpenTabs.Add(new WorldTab(Geometry.Cube));
+
+            Assert.IsFalse(main.HasUnsavedChanges);
+            Assert.IsTrue(await main.ConfirmCloseAllAsync());
+        }
+    }
+}

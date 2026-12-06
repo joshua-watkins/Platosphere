@@ -77,7 +77,7 @@ namespace PlateCarree.ViewModelTests
 
             CollectionAssert.AreEqual(new[]
             {
-                "Resolution", "ResolutionWarning", "HasResolutionWarning",
+                "IsDirty", "Resolution", "ResolutionWarning", "HasResolutionWarning", // The first change is unsaved.
                 "Geometry", "GeometryName", "IsPlatonicGeometry", "ResolutionWarning", "HasResolutionWarning",
             }, changed);
         }
@@ -131,7 +131,7 @@ namespace PlateCarree.ViewModelTests
             tab.IsBathymetryBrightDeep = false;
             tab.IsBathymetryBrightDeep = false;
 
-            CollectionAssert.AreEqual(new[] { "Tilt", "IsBathymetryBrightDeep" }, changed);
+            CollectionAssert.AreEqual(new[] { "IsDirty", "Tilt", "IsBathymetryBrightDeep" }, changed);
         }
 
         [TestMethod]

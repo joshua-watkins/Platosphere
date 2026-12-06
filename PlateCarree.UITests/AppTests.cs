@@ -272,6 +272,62 @@ namespace PlateCarree.UITests
             Assert.IsFalse(app.HasExited);
         }
 
+        private const string SavePrompt = "Save changes to “Test world”?";
+
+        [TestMethod]
+        public void ClosingAChangedTab_AsksToSave()
+        {
+            string setup = WriteSetup();
+            app = AppSession.Launch(setup);
+            app.WaitForName("Generate World");
+            Assert.IsNull(app.FindById("UnsavedChanges"), "just opened: nothing to save");
+
+            app.SetValue("Tilt", 10);
+            app.WaitForId("UnsavedChanges");
+
+            app.CloseTab("Test world");
+            app.WaitForName(SavePrompt);
+            app.Invoke("Cancel");
+            app.WaitForNoName(SavePrompt);
+            CollectionAssert.AreEqual(new[] { "Test world" }, app.TabNames(), "cancelled: still open");
+
+            // UI Automation can deliver this close before the Cancel above has finished, while the first close is
+            // still running (a person can't click behind the dialog). Ask again until the prompt shows.
+            AppSession.Poll(() =>
+            {
+                app.CloseTab("Test world");
+                System.Diagnostics.Stopwatch waited = System.Diagnostics.Stopwatch.StartNew();
+                while (waited.Elapsed < TimeSpan.FromSeconds(3))
+                {
+                    if (app.FindByName(SavePrompt) != null)
+                        return true;
+                    System.Threading.Thread.Sleep(100);
+                }
+                return false;
+            }, shown => shown, "the prompt to show again");
+            app.Invoke("Save");
+            app.WaitForName("Plate Carrée World Generator"); // Saved and closed: back to the start.
+            StringAssert.Contains(File.ReadAllText(setup), "<Tilt>10</Tilt>");
+        }
+
+        [TestMethod]
+        public void ClosingTheWindowWithChanges_AsksToSave()
+        {
+            string setup = WriteSetup();
+            app = AppSession.Launch(setup);
+            app.WaitForName("Generate World");
+            app.SetValue("Tilt", 10);
+            app.WaitForId("UnsavedChanges");
+
+            app.RequestClose();
+            app.WaitForName(SavePrompt);
+            Assert.IsFalse(app.HasExited, "waits for an answer");
+            app.Invoke("Don't save");
+
+            AppSession.Poll(() => app.HasExited, exited => exited, "the app to exit");
+            StringAssert.Contains(File.ReadAllText(setup), "<Tilt>23</Tilt>", "not saved");
+        }
+
         [TestMethod]
         public void ClosingATab_LeavesTheOthersWorking()
         {

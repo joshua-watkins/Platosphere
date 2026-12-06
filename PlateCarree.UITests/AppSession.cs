@@ -167,10 +167,13 @@ namespace PlateCarree.UITests
         /// <summary>Closes the window as the user would, and waits for the app to exit.</summary>
         public void Close()
         {
-            ((WindowPattern)Window.GetCurrentPattern(WindowPattern.Pattern)).Close();
+            RequestClose();
             if (!process.WaitForExit(Timeout))
                 Assert.Fail("The app didn't exit after its window was closed.");
         }
+
+        /// <summary>Asks the window to close, as its close button does, without waiting: the app may ask first.</summary>
+        public void RequestClose() => ((WindowPattern)Window.GetCurrentPattern(WindowPattern.Pattern)).Close();
 
         public void Dispose()
         {

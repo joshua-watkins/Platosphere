@@ -26,11 +26,11 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
-        public void ClosingTheActiveTab_ActivatesTheOneThatTakesItsPlace()
+        public async Task ClosingTheActiveTab_ActivatesTheOneThatTakesItsPlace()
         {
             (Main main, WorldTab[] tabs) = ThreeTabs(active: 1);
 
-            main.CloseTab.Execute(tabs[1]);
+            await main.CloseTab.ExecuteAsync(tabs[1]);
 
             CollectionAssert.AreEqual(new[] { tabs[0], tabs[2] }, main.OpenTabs);
             Assert.AreSame(tabs[2], main.ActiveTab);
@@ -38,35 +38,35 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
-        public void ClosingTheLastTabInTheRow_ActivatesTheOneBefore()
+        public async Task ClosingTheLastTabInTheRow_ActivatesTheOneBefore()
         {
             (Main main, WorldTab[] tabs) = ThreeTabs(active: 2);
 
-            main.CloseActiveTab.Execute();
+            await main.CloseActiveTab.ExecuteAsync();
 
             Assert.AreSame(tabs[1], main.ActiveTab);
         }
 
         [TestMethod]
-        public void ClosingAnotherTab_LeavesTheActiveOne()
+        public async Task ClosingAnotherTab_LeavesTheActiveOne()
         {
             (Main main, WorldTab[] tabs) = ThreeTabs(active: 0);
 
-            main.CloseTab.Execute(tabs[2]);
+            await main.CloseTab.ExecuteAsync(tabs[2]);
 
             Assert.AreSame(tabs[0], main.ActiveTab);
             Assert.HasCount(2, main.OpenTabs);
         }
 
         [TestMethod]
-        public void ATab_IsToldItsClosedOnce_AfterItStopsBeingActive()
+        public async Task ATab_IsToldItsClosedOnce_AfterItStopsBeingActive()
         {
             (Main main, WorldTab[] tabs) = ThreeTabs(active: 1);
             List<bool> activeWhenClosed = new List<bool>();
             tabs[1].Closed += (sender, e) => activeWhenClosed.Add(tabs[1].IsActive);
 
-            main.CloseTab.Execute(tabs[1]);
-            main.CloseTab.Execute(tabs[1]); // No longer open: ignored.
+            await main.CloseTab.ExecuteAsync(tabs[1]);
+            await main.CloseTab.ExecuteAsync(tabs[1]); // No longer open: ignored.
 
             CollectionAssert.AreEqual(new[] { false }, activeWhenClosed, "the view stops drawing before it releases its renderer");
             Assert.IsTrue(tabs[1].IsClosed);
@@ -74,7 +74,7 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
-        public void ClosingTheLastTab_RaisesAllTabsClosed()
+        public async Task ClosingTheLastTab_RaisesAllTabsClosed()
         {
             Main main = new Main();
             WorldTab tab = new WorldTab(Geometry.Cube);
@@ -82,22 +82,22 @@ namespace PlateCarree.ViewModelTests
             main.ActiveTab = tab;
             int raised = 0;
             main.AllTabsClosed += (sender, e) => raised++;
-            Assert.IsTrue(main.CloseActiveTab.CanExecute());
+            Assert.IsTrue(main.CloseActiveTab.CanExecute(null));
 
-            main.CloseActiveTab.Execute();
+            await main.CloseActiveTab.ExecuteAsync();
 
             Assert.AreEqual(1, raised);
             Assert.IsNull(main.ActiveTab);
-            Assert.IsFalse(main.CloseActiveTab.CanExecute(), "nothing left to close");
+            Assert.IsFalse(main.CloseActiveTab.CanExecute(null), "nothing left to close");
             Assert.IsFalse(main.SaveTab.CanExecute(null));
-            main.CloseActiveTab.Execute(); // With nothing active: does nothing.
+            await main.CloseActiveTab.ExecuteAsync(); // With nothing active: does nothing.
             Assert.AreEqual(1, raised);
         }
 
         [TestMethod]
         public async Task ClosingAWorldTab_DropsItsGeneratedWorld()
         {
-            Main main = new Main();
+            Main main = new Main { AskToSave = t => Task.FromResult(SaveChoice.DontSave) }; // The resolution is a change.
             WorldTab tab = new WorldTab(Geometry.Octahedron) { Resolution = 2 };
             tab.TopographyPicker.UseMap(new MapImage(2, 1, new byte[8], Model.Projection.Projections.PlateCarree), null);
             main.OpenTabs.Add(tab);
@@ -106,7 +106,7 @@ namespace PlateCarree.ViewModelTests
                 await tab.GenerateWorld.ExecuteAsync(renderer);
             Assert.IsNotNull(tab.GeneratedWorld);
 
-            main.CloseTab.Execute(tab);
+            await main.CloseTab.ExecuteAsync(tab);
 
             Assert.IsNull(tab.GeneratedWorld);
         }
@@ -125,7 +125,7 @@ namespace PlateCarree.ViewModelTests
             string extracted = System.Linq.Enumerable.Single(System.Linq.Enumerable.Except(Directory.GetDirectories(root), before));
             Assert.IsTrue(File.Exists(Path.Combine(extracted, "topography.png")));
 
-            main.CloseTab.Execute(tab);
+            await main.CloseTab.ExecuteAsync(tab);
 
             Assert.IsFalse(Directory.Exists(extracted));
         }

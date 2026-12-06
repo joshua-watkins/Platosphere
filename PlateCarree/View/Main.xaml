@@ -18,16 +18,32 @@
         </Grid>
         <MenuBar Grid.Row="0" HorizontalAlignment="Left" Height="32" Margin="32 0 0 0">
             <MenuBarItem Title="File">
-                <MenuFlyoutItem Text="New" Command="{x:Bind Path=VM.NewTab}"/>
-                <MenuFlyoutItem Text="Open" Command="{x:Bind Path=VM.OpenTab}"/>
+                <MenuFlyoutItem Text="New" Command="{x:Bind Path=VM.NewTab}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="N"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem Text="Open" Command="{x:Bind Path=VM.OpenTab}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="O"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
                 <MenuFlyoutItem Text="Close tab" Command="{x:Bind Path=VM.CloseActiveTab}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Modifiers="Control" Key="W"/>
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
                 <MenuFlyoutSeparator/>
-                <MenuFlyoutItem Text="Save" Command="{x:Bind Path=VM.SaveTab}"/>
-                <MenuFlyoutItem Text="Save as..." Command="{x:Bind Path=VM.SaveTabAs}"/>
+                <MenuFlyoutItem Text="Save" Command="{x:Bind Path=VM.SaveTab}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="S"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem Text="Save as..." Command="{x:Bind Path=VM.SaveTabAs}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Shift" Key="S"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
                 <MenuFlyoutSeparator/>
                 <MenuFlyoutItem Text="Export" Command="{x:Bind Path=VM.ExportTab}"/>
             </MenuBarItem>
@@ -55,7 +71,16 @@
                     </v:TabTemplateSelector.NewTabTemplate>
                     <v:TabTemplateSelector.WorldTabTemplate>
                         <DataTemplate x:DataType="vm:WorldTab">
-                            <TabViewItem Header="{x:Bind Path=Title, Mode=OneWay}">
+                            <!-- A dot after the title marks unsaved changes, as in most editors. The tab's accessible
+                                 name stays the title alone. -->
+                            <TabViewItem AutomationProperties.Name="{x:Bind Path=Title, Mode=OneWay}">
+                                <TabViewItem.Header>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{x:Bind Path=Title, Mode=OneWay}"/>
+                                        <TextBlock Text="●" AutomationProperties.AutomationId="UnsavedChanges" ToolTipService.ToolTip="Unsaved changes"
+                                                   Visibility="{x:Bind Path=IsDirty, Mode=OneWay}"/>
+                                    </StackPanel>
+                                </TabViewItem.Header>
                                 <v:WorldTab VM="{x:Bind}"/>
                             </TabViewItem>
                         </DataTemplate>

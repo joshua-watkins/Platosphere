@@ -98,6 +98,31 @@ namespace PlateCarree
         }
 
         /// <summary>
+        /// Asks whether to save a tab's changes before they're lost. Escape, or closing the dialog, cancels.
+        /// </summary>
+        public static async Task<ViewModel.SaveChoice> AskToSaveAsync(string title)
+        {
+            if (MainWindow?.Content?.XamlRoot == null)
+                return ViewModel.SaveChoice.Cancel;
+            ContentDialog dialog = new ContentDialog()
+            {
+                Title = $"Save changes to “{title}”?",
+                Content = new TextBlock() { Text = "Your changes will be lost if you don't save them.", TextWrapping = TextWrapping.Wrap },
+                PrimaryButtonText = "Save",
+                SecondaryButtonText = "Don't save",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = MainWindow.Content.XamlRoot,
+            };
+            return await dialog.ShowAsync() switch
+            {
+                ContentDialogResult.Primary => ViewModel.SaveChoice.Save,
+                ContentDialogResult.Secondary => ViewModel.SaveChoice.DontSave,
+                _ => ViewModel.SaveChoice.Cancel,
+            };
+        }
+
+        /// <summary>
         /// Invoked when Navigation to a certain page fails
         /// </summary>
         /// <param name="sender">The Frame which failed navigation</param>

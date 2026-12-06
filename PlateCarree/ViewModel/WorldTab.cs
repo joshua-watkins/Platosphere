@@ -39,7 +39,51 @@ namespace PlateCarree.ViewModel
                 {
                     if (e.PropertyName == nameof(ProjectionPicker.Map))
                         UpdateAutoResolution();
+                    else if (e.PropertyName == nameof(ProjectionPicker.FilePath))
+                        UpdateIsDirty();
                 };
+            PropertyChanged += (sender, e) =>
+            {
+                if (e.PropertyName != nameof(IsDirty))
+                    UpdateIsDirty();
+            };
+        }
+
+        /// <summary>Everything a saved world records, to tell whether the tab has changed since it was saved.</summary>
+        private sealed record SavedState(string Name, Geometry Geometry, int Resolution, bool IsAutoResolution, float Tilt,
+            bool IsBathymetryBrightDeep, string TopographyPath, string BathymetryPath, string VegetationPath);
+
+        private SavedState CurrentState() => new SavedState(string.IsNullOrEmpty(Name) ? null : Name, Geometry, Resolution,
+            IsAutoResolution, Tilt, IsBathymetryBrightDeep, TopographyPicker.FilePath, BathymetryPicker.FilePath, VegetationPicker.FilePath);
+
+        /// <summary>The state when the tab was last saved, opened or created.</summary>
+        private SavedState savedState;
+        private bool isDirty;
+
+        /// <summary>
+        /// True when the settings or maps differ from the file (or, for a world never saved, from how it started).
+        /// Changing something back clears it again. The generated mesh and view settings such as
+        /// <see cref="IsTextured"/> aren't saved, so they don't count.
+        /// </summary>
+        public override bool IsDirty => isDirty;
+
+        private void UpdateIsDirty()
+        {
+            if (savedState == null)
+                return; // Still being set up.
+            bool dirty = CurrentState() != savedState;
+            if (dirty != isDirty)
+            {
+                isDirty = dirty;
+                OnPropertyChanged(nameof(IsDirty));
+            }
+        }
+
+        /// <summary>Takes the current state as the saved one.</summary>
+        private void MarkSaved()
+        {
+            savedState = CurrentState();
+            UpdateIsDirty();
         }
 
         /// <summary>
@@ -198,6 +242,7 @@ namespace PlateCarree.ViewModel
             defaultTitle = "World" + ++newCount;
             Title = defaultTitle;
             Geometry = geometry;
+            MarkSaved(); // A new world has nothing to lose until it's changed.
         }
 
         /// <summary>The range of the Resolution slider: every level World accepts.</summary>
@@ -342,6 +387,8 @@ namespace PlateCarree.ViewModel
             await LoadMap(tab.TopographyPicker, setup.TopographyPath, "topography");
             await LoadMap(tab.BathymetryPicker, setup.BathymetryPath, "bathymetry");
             await LoadMap(tab.VegetationPicker, setup.VegetationPath, "vegetation");
+            // As opened. A map that couldn't be loaded counts as missing from then on, so it isn't a change.
+            tab.MarkSaved();
             return (tab, problems);
         }
 
@@ -398,6 +445,7 @@ namespace PlateCarree.ViewModel
             }
             SaveFilePath = path;
             UpdateTitle();
+            MarkSaved();
         }
 
         /// <summary>

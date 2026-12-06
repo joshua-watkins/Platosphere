@@ -205,8 +205,20 @@ namespace PlateCarree.ViewModel
             return extensions.ToList();
         }
 
-        /// <summary>The full path of the loaded image, or null.</summary>
-        public string FilePath { get; private set; }
+        private string filePath;
+        /// <summary>The full path of the loaded image, or null. It's what a saved world records.</summary>
+        public string FilePath
+        {
+            get => filePath;
+            private set
+            {
+                if (value != filePath)
+                {
+                    filePath = value;
+                    OnPropertyChanged(nameof(FilePath));
+                }
+            }
+        }
 
         /// <summary>Records that the loaded image's file is now at <paramref name="path"/> (a copy of the same file).</summary>
         public void Relocate(string path) => FilePath = path;
