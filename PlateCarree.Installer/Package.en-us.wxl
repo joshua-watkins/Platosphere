@@ -1,0 +1,14 @@
+<!--
+This file contains the declaration of all the localizable strings.
+-->
+<WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="en-US">
+
+  <String Id="ProductName" Value="Plate Carrée World Generator" />
+  <String Id="Manufacturer" Value="PlateCarree" />
+  <String Id="Description" Value="Builds 3D worlds from flat maps of their topography, bathymetry and vegetation." />
+  <String Id="DowngradeError" Value="A newer version of [ProductName] is already installed." />
+  <String Id="SetupFileDescription" Value="Extensible Terminus World" />
+  <String Id="PackageFileDescription" Value="Packaged Terminus World" />
+  <String Id="OpenVerb" Value="Open" />
+
+</WixLocalization>

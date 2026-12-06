@@ -1,0 +1,46 @@
+<Project Sdk="WixToolset.Sdk/7.0.1">
+
+  <PropertyGroup>
+    <!--
+      One installer per architecture, chosen by the platform: x64 (the default) or ARM64, like
+      "dotnet build -p:Platform=ARM64". Each installs a build of the app for its architecture.
+    -->
+    <Platform Condition="'$(Platform)' == '' Or '$(Platform)' == 'AnyCPU' Or '$(Platform)' == 'Any CPU'">x64</Platform>
+    <InstallerPlatform Condition="'$(Platform)' == 'ARM64'">arm64</InstallerPlatform>
+    <InstallerPlatform Condition="'$(InstallerPlatform)' == ''">x64</InstallerPlatform>
+    <OutputName>PlateCarree-$(InstallerPlatform)</OutputName>
+    <!--
+      ICE03 checks each table's data against its column's format. The Windows App SDK's XAML libraries list about
+      90 languages in their version resource, more than the File table's Language column holds, and a few of its
+      .mui files use language IDs newer than ICE03 knows (1152, 1153, 1169). Windows Installer only uses a file's
+      language to choose between two copies with the same version, so this doesn't affect installing.
+      Some .NET runtime files are versioned without a language; that's expected for a self-contained app (ICE60).
+      The installer replaces an installed copy of the same version, which every build is until the app has a
+      version of its own (ICE61; see Package.wxs).
+    -->
+    <SuppressIces>ICE03;ICE60;ICE61</SuppressIces>
+    <AcceptEula>wix7</AcceptEula>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Publish the app self-contained for the installer's architecture, so the target machine needs neither the
+      .NET runtime nor the Windows App SDK runtime (the app bundles that already). The publish output is available
+      to the .wxs files as !(bindpath.PlateCarree). The app picks its runtime identifier from its platform. The
+      self-contained build has folders of its own, so its files don't mix with the everyday build's.
+    -->
+    <ProjectReference Include="..\PlateCarree\PlateCarree.csproj"
+                      Publish="true"
+                      SetPlatform="Platform=$(Platform)"
+                      AdditionalProperties="SelfContained=true;OutputPath=bin\$(Platform)\$(Configuration)\self-contained\;IntermediateOutputPath=obj\$(Platform)\$(Configuration)\self-contained\" />
+  </ItemGroup>
+
+  <!--
+    The installer takes every file in the app's publish folder, which publishing doesn't empty, so a file the app
+    no longer has would still be installed. Publish into an empty one.
+  -->
+  <Target Name="CleanAppPublish" BeforeTargets="ResolveProjectReferences">
+    <RemoveDir Directories="$(IntermediateOutputPath)publish\" />
+  </Target>
+
+</Project>

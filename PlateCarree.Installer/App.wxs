@@ -1,0 +1,42 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <ComponentGroup Id="AppComponents" Directory="INSTALLFOLDER">
+      <Component>
+        <File Id="PlateCarreeExe" Name="PlateCarree.exe" Source="!(bindpath.PlateCarree)PlateCarree.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut"
+                    Directory="ProgramMenuFolder"
+                    Name="!(loc.ProductName)"
+                    Description="!(loc.Description)"
+                    WorkingDirectory="INSTALLFOLDER"
+                    Advertise="yes" />
+        </File>
+
+        <!--
+          Double-clicking a world file opens it: the app takes the file's path as its first argument. Explorer
+          shows each type's description.
+        -->
+        <ProgId Id="PlateCarree.SetupFile" Description="!(loc.SetupFileDescription)" Advertise="yes">
+          <Extension Id="xtw">
+            <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+        <ProgId Id="PlateCarree.PackageFile" Description="!(loc.PackageFileDescription)" Advertise="yes">
+          <Extension Id="ptw">
+            <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+      </Component>
+    </ComponentGroup>
+
+    <!--
+      Everything else the app needs: its libraries, the .NET and Windows App SDK runtimes, and its assets.
+      Debugging symbols are left out.
+    -->
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
+      <Files Include="!(bindpath.PlateCarree)**">
+        <Exclude Files="!(bindpath.PlateCarree)PlateCarree.exe" />
+        <Exclude Files="!(bindpath.PlateCarree)**\*.pdb" />
+      </Files>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

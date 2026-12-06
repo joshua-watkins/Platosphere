@@ -1,0 +1,22 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!--
+    The app's version is its .exe's file version. It's 1.0.0 until the app project sets a Version, so every build
+    is the same version: MajorUpgrade allows that, and replaces the installed copy rather than adding another.
+  -->
+  <Package Id="PlateCarree.WorldGenerator"
+           Name="!(loc.ProductName)"
+           Manufacturer="!(loc.Manufacturer)"
+           Version="!(bind.FileVersion.PlateCarreeExe)"
+           InstallerVersion="500"
+           Scope="perMachine">
+    <SummaryInformation Description="!(loc.Description)" />
+
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="!(loc.DowngradeError)" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="AppComponents" />
+      <ComponentGroupRef Id="ApplicationFiles" />
+    </Feature>
+  </Package>
+</Wix>
