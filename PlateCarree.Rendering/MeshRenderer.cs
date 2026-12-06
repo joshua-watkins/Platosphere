@@ -74,8 +74,9 @@ namespace PlateCarree.Rendering
         /// </summary>
         public MeshRenderer(bool useSoftwareDevice)
         {
+            // The device is created when it's first needed (EnsureDevice), so a renderer that's never shown costs
+            // nothing: XAML can create a view more than once for the same tab.
             this.useSoftwareDevice = useSoftwareDevice;
-            InitializeDevice();
 
             Camera = new OrbitalCamera();
 
@@ -173,7 +174,23 @@ namespace PlateCarree.Rendering
             }
             pixelWidth = newWidth;
             pixelHeight = newHeight;
+            EnsureDevice();
             CreateSwapChain();
+        }
+
+        /// <summary>True once the Direct3D device exists: after the first resize or off-screen render, until disposed.</summary>
+        internal bool HasDevice => device != null;
+
+        private bool isDisposed;
+
+        /// <summary>Creates the device and the mesh's buffers on first use.</summary>
+        private void EnsureDevice()
+        {
+            ObjectDisposedException.ThrowIf(isDisposed, this);
+            if (device != null)
+                return;
+            InitializeDevice();
+            UpdateMesh();
         }
 
         /// <summary>Draws the scene to the swap chain and presents it.</summary>
@@ -199,6 +216,7 @@ namespace PlateCarree.Rendering
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
+            EnsureDevice();
 
             Texture2DDescription targetDesc = new Texture2DDescription(
                 BackBufferFormat, (uint)width, (uint)height, 1, 1, BindFlags.RenderTarget,
@@ -385,8 +403,8 @@ namespace PlateCarree.Rendering
             textureView = null;
             indexCount = 0;
 
-            if (Mesh == null)
-                return;
+            if (Mesh == null || device == null)
+                return; // Without a device yet, the buffers are made when it's created.
 
             switch (Mesh.Type)
             {
@@ -504,6 +522,7 @@ namespace PlateCarree.Rendering
 
         public void Dispose()
         {
+            isDisposed = true;
             ReleaseDeviceResources();
         }
 

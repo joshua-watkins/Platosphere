@@ -309,6 +309,25 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        public void TheDevice_IsCreatedOnFirstUse_AndReleasedOnDispose()
+        {
+            MeshRenderer renderer = CreateRenderer();
+            Assert.IsFalse(renderer.HasDevice, "XAML may create views it never shows: they mustn't cost a device");
+
+            renderer.Mesh = RedPatch(0, 0); // Kept until the device exists.
+            Assert.IsFalse(renderer.HasDevice);
+
+            byte[] pixels = renderer.RenderToImage(Size, Size, Black);
+            Assert.IsTrue(renderer.HasDevice);
+            Assert.AreEqual(255, pixels[(Size / 2 * Size + Size / 2) * 4 + 2], "the mesh set before the device existed is drawn");
+
+            renderer.Dispose();
+            Assert.IsFalse(renderer.HasDevice);
+            Assert.ThrowsExactly<ObjectDisposedException>(() => renderer.RenderToImage(Size, Size, Black));
+            Assert.ThrowsExactly<ObjectDisposedException>(() => renderer.Resize(10, 10, 1, 1));
+        }
+
+        [TestMethod]
         public void MeshBoundingRadius_IsTheFurthestVertex()
         {
             int[] indices = { 0, 1, 2 };
