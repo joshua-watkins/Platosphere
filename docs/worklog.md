@@ -33,7 +33,17 @@ section's **Verified** paragraph).
 | 19. Solution file is now .slnx | | `026c611` |
 | 20. Test coverage review | | `28a6b86` |
 | 21. Serializer removed; packages limited to 1 GB | | `4736b31` |
-| 22. UI automation tests | | see `git log` |
+| 22. UI automation tests | | `1008c6a` |
+| 23. The code's own TODOs | | `9c61ba1`, `f6c74d7`, `261276c` |
+| 24. Automatic resolution | 17 | `71a7eab` |
+| 25. Close button on each tab | | `7d66896`, `6237890`, `77089cc` |
+| 26. Curved projections leave out the background | | `13c8a01`, `9c1c64a` |
+| 27. MSI installer | 26 | `88e001a` |
+| 28. README | 25 | `2b6f5d4` |
+
+Sections 23 to 28 have their own list of **considerations for your review**
+at the end of the log, followed by answers to your questions and proposals
+for items 16 and 22.
 
 **Decisions most worth your review:**
 
@@ -1208,25 +1218,359 @@ value, that test failed. With the Generate click removed, the Generate test
 timed out, in two runs out of two after the settling fix. The suite passed in
 three runs in a row, and no app processes were left behind.
 
+## Second round
+
+The sections below answer your reply to the TODO list.
+
+### 23. The code's own TODOs
+
+My earlier list mentioned the `TODO` comments in the code, and you took it to
+mean they were already done. **They weren't.** Each one described work still to
+do. All four are now implemented, and their comments are gone:
+
+- **`World.ApplyMaps` runs only once** (`9c61ba1`). The TODO asked what should
+  happen if maps are applied twice. The method reads each vertex's direction
+  from its current position, and a second call would read the already raised
+  positions, so the heights would compound. The mesh is never transformed back,
+  so a second call now throws `InvalidOperationException`, with a message to
+  create a new world instead. The app always builds a new world per Generate,
+  so nothing in it is affected.
+- **The camera stays outside the mesh** (`f6c74d7`). The TODO was to compute
+  the closest the camera may come. `Mesh` now has a `BoundingRadius`, the
+  furthest vertex from the centre, and setting a mesh sets
+  `Camera.MinRadius` to that radius plus 0.2% (`SurfaceClearance`). That's
+  about 13 km above Everest on an Earth-sized world. Generate's fixed
+  `MinRadius = 6400` is gone; it suited the Earth but not a mesh of any other
+  size, and it ignored the actual mountains.
+- **The map picker offers every format Windows can decode** (`261276c`). The
+  list was a fixed PNG/JPEG set. It now comes from WIC's decoder list
+  (`BitmapDecoder.GetDecoderInformationEnumerator()`): lower-cased,
+  without duplicates and sorted. That includes TIFF, BMP, GIF, DDS, HEIF and
+  WebP if their codecs are installed, and camera RAW formats.
+- **Automatic resolution** (section 24).
+
+### 24. Automatic resolution (item 17)
+
+You asked that auto add vertices that increase detail but avoid steps that
+only add memory. The rule:
+
+- **How much detail a map holds:** a map *W* pixels wide has its pixels spread
+  over the sphere's 4π steradians, and at the equator each pixel is 2π / *W*
+  radians across, so the globe holds about *W*² / π distinct samples
+  (`World.MapDetail`). Pixels near the poles repeat each other, so they don't
+  count twice.
+- **When to take a step:** going from level *L* to *L* + 1 adds about three
+  times *L*'s vertices. The step is taken if at least half of the added
+  vertices bring new detail, that is if
+  `detail − V(L) ≥ (V(L + 1) − V(L)) / 2`. Below that, most of the new
+  vertices would sample between pixels the mesh already reaches, which costs
+  memory without showing anything new (`World.AutoResolution`).
+- **Which map:** the **widest** of the three loaded maps, so the most detailed
+  one decides. The old TODO said the minimum. With the minimum, a coarse
+  vegetation map would throw away the detail of a fine topography map, and
+  topography is the one that shapes the mesh.
+- **Limits:** auto stays between 1 and 11, the top of the usual range. It never
+  chooses a level that the app would warn about as slow.
+
+A 1024-pixel map gives level 7 on an icosahedron (163,842 vertices for
+333,772 map samples), 5400 gives 10, and 21600 is capped at 11.
+
+**In the app:** the check box tracks every map change, the geometry and its own
+toggle, and while it's on the Resolution box follows it. Unchecking it keeps
+the level it last chose. The old `CalculateResolution` stub is gone.
+
+**For the Projection geometry** the vertex count is a rough guide: its grid
+crowds vertices at the poles, so the same count shows less of the map than on
+a Platonic solid. I used the same rule for all geometries rather than a
+separate one for it.
+
+**Tests:** the rule in `WorldTests` (1024 → 7, 5400 → 10, 21600 → 11, 16 → 1,
+and that every chosen level satisfies the half-the-vertices rule and the next
+one doesn't), two view-model tests, and a UI test that opens a world with a
+1024-pixel map and checks the box shows 7.
+
+### 25. Close button on each tab
+
+The `Pivot` is now a **`TabView`**: each tab has an ×, and **+** adds a new tab.
+**File > Close tab** (Ctrl+W) closes the active one.
+
+**Choices:**
+
+- **Which tab becomes active** when you close the active one: the one that
+  slides into its place (the next one), or the one before if it was last. This
+  is what browsers and Visual Studio do.
+- **Closing the last tab** goes back to the Start page and clears its back
+  stack, rather than leaving an empty window or closing the app.
+- **No "save changes?" prompt.** The app doesn't track unsaved changes, so it
+  can't tell when to ask. I recommend adding it; it's listed below.
+- **Reordering and dragging tabs out are turned off.** Neither is wired to
+  anything, and dragging out would need a second window.
+- **Closing releases the tab's resources:** its renderer (the Direct3D device
+  and swap chain), its generated world (the mesh can be hundreds of MB) and,
+  for a `.ptw`, its extracted folder in the package workspace. Before, those
+  lived until the app exited.
+
+**Two problems found on the way:**
+
+- **The view was cut short.** A `TabView` sizes to its content by default,
+  so the 3D view lost the bottom of its area. `VerticalAlignment="Stretch"` on
+  the TabView fixed it.
+- **XAML makes each tab's view twice.** The TabView's item templates build the
+  view once for measuring and again for display. Each one created a Direct3D
+  device in its constructor. The renderer now creates its device on first use,
+  when it's given a size or asked for an image (`7d66896`), so the spare view
+  costs nothing.
+
+`77089cc` only restores `Main.xaml`'s byte order mark, which my edit had
+dropped.
+
+**Tests:** 7 view-model tests (`CloseTabTests`) and 4 UI tests: add and close
+tabs, back to Start after the last, the remaining tab still works after
+another is closed, and a `.ptw`'s folder is removed when its tab closes.
+
+**The UI tests are slower now.** Every UI Automation action that changes
+something (setting a value, a toggle, a click) takes about 2 seconds on this
+machine. I checked out the build from before the TabView in a separate folder
+and it does the same, so it's the environment, not this change. The 11 UI
+tests take about 40 seconds.
+
+### 26. Curved projections leave out the background
+
+You asked whether the sampler ignores the background colour around a curved
+map's outline. **It didn't.** A Sinusoidal, Hammer or Mollweide map fills an
+oval or lens inside its rectangular image, and the corners are background,
+usually black or white. Bilinear sampling blends the four pixels around a
+point, and along the outline some of those four are background. Points just
+inside the edge of the world blended in up to half the background colour: a
+dark (or light) rim, and on topography a trench (or cliff) along the map's
+edge.
+
+**The fix** (`13c8a01`): for projections that don't wrap horizontally,
+`MapImage` checks whether each of the four pixel centres is inside the
+projection's outline (`Projection.Contains`). Pixels outside are left out,
+and the others' weights are scaled up to add to 1. If all four are outside,
+which can happen just inside the outline where it cuts across a pixel, it
+falls back to the plain blend, since nothing better is known.
+Plate carrée fills its whole image and skips the check, so it costs nothing
+there.
+
+`9c1c64a` followed: the scaled weights add up to 255 × 0.99999994 for an
+all-white map, which broke a test that relies on full white being exactly 1.
+The ordinary blend is back to two steps of linear interpolation, which gives
+equal pixels exactly their value, and the explicit weights are only used near
+an outline.
+
+**Tests:** a map of each curved projection with grey 200 inside and black
+outside samples as exactly 200 everywhere on the globe, including over 100
+points near the outline. Without the fix, all three fail.
+
+### 27. MSI installer (item 26)
+
+`PlateCarree.Installer` is a **WiX 7** project (`WixToolset.Sdk` 7.0.1), which
+HeatWave opens in Visual Studio. It's part of the solution, so every solution
+build makes `PlateCarree-x64.msi` or `PlateCarree-arm64.msi`.
+
+**What it installs:** the app, published self-contained, in
+`Program Files\PlateCarree` for all users; a Start menu shortcut; and `.xtw`
+and `.ptw` file associations whose open verb passes the file to the app.
+Upgrades replace older versions, including the same version (so test builds
+reinstall cleanly).
+
+**Choices:**
+
+- **WiX 7 and its EULA.** WiX 6 and later need the Open Source Maintenance Fee
+  EULA accepted to build. I followed your NuDepot project and set
+  `<AcceptEula>wix7</AcceptEula>`. That's an agreement on your behalf, so
+  please check you're happy with it.
+- **Self-contained.** The MSI holds the .NET runtime and the Windows App SDK,
+  so it needs nothing else installed. It's 75 MB (x64) or 72 MB (ARM64). A
+  framework-dependent build would be a few MB but would need the .NET 10
+  Desktop Runtime and the Windows App SDK runtime installed first, which an
+  MSI can't do itself (a WiX bundle could).
+- **No dialogs.** It installs with the standard progress window only: no
+  licence page, no folder choice. The project has no licence file to show.
+- **Manufacturer is "PlateCarree"** in `Package.en-us.wxl`, a placeholder. Put
+  your name or organisation there.
+- **Version 1.0.0.0** comes from the exe's file version. The app project
+  doesn't set `<Version>`, so it'll stay 1.0.0.0 until it does. Upgrades work
+  anyway, because same-version upgrades are allowed.
+- **No icon.** The app has no `.ico`, so the shortcut and file types show the
+  default exe icon. Adding an icon to the app would fix both.
+- **ICE03 is suppressed** with ICE60 and ICE61. The Windows App SDK's XAML
+  resource DLLs list about 90 languages, some with language IDs that MSI's
+  validation table doesn't know. The other two are about versioned resource
+  files and same-version upgrades, which are intended here.
+- **Debug symbols (`.pdb`) are left out.**
+- **The installer builds with every solution build**, which adds a
+  self-contained publish of the app to each build. If that gets in the way,
+  it can be built only in Release.
+
+**Verified:** I didn't install it on this machine. I extracted it with an
+administrative install (`msiexec /a`), which writes the files without
+registering anything: 529 files, no `.pdb`s, and the runtime present. The
+extracted app ran and generated a world. The ARM64 MSI's exe and runtime are
+ARM64 binaries. Decompiling the MSI showed the shortcut, the two ProgIds and
+verbs, and the upgrade rule.
+
+### 28. README (item 25)
+
+`README.md` is rewritten to explain the point of the project: why maps are
+drawn in plate carrée, why wrapping them on a latitude/longitude grid isn't
+even, and why subdividing Platonic solids is. It then covers how a world is
+built, using the app, the resolution table and auto resolution, the three file
+types, requirements, building (including the installer), testing, project
+layout and what isn't done yet.
+
+It says the app needs **Windows 11** (build 22000). That's the project's
+`TargetPlatformMinVersion`; correct it if you mean to support Windows 10.
+
+## Considerations for your review
+
+Choices I made in sections 23 to 28 that you may want to change:
+
+1. **Auto resolution follows the widest map**, not the narrowest as the old
+   TODO said (section 24).
+2. **The auto rule:** a step is taken when at least half its new vertices
+   bring detail, and the rule ignores the Projection grid's crowding at the
+   poles (section 24).
+3. **Auto is capped at 11.** A 21600-pixel map would earn 12 on an
+   icosahedron, which the app warns about as slow (section 24).
+4. **Unchecking auto keeps the last level** rather than restoring the one you
+   set before checking it (section 24).
+5. **`ApplyMaps` throws on a second call** rather than restoring the mesh and
+   reapplying (section 23).
+6. **0.2% clearance** above the highest vertex for the camera (section 23).
+7. **The picker lists every WIC decoder's extensions**, which includes RAW
+   camera formats and others nobody would use for a map. I didn't filter the
+   list (section 23).
+8. **Closing a tab doesn't ask to save.** I recommend adding change tracking
+   and a prompt (section 25).
+9. **Closing the last tab returns to the Start page** (section 25).
+10. **Tab reordering is off** (section 25).
+11. **WiX's EULA is accepted in the project file**, as in NuDepot
+    (section 27).
+12. **Self-contained MSI, 75 MB**, with no dialogs, a placeholder
+    Manufacturer, version 1.0.0.0 and no icon (section 27).
+13. **The installer builds with every solution build** (section 27).
+14. **The README says Windows 11** (section 28).
+15. **`Present(1)` is unchanged.** While chasing the 2-second UI Automation
+    delay I tried presenting without waiting for vsync; it made no
+    difference, so I put it back (section 25).
+
+## Your questions
+
+### The file name over the map preview
+
+You said the file name drawn over the preview is intentional, and asked why I
+listed it as a problem. My only concern was **legibility**: the text is drawn
+straight on the image, and a map is often light in one part and dark in
+another, so some of the name can vanish into it. Bathymetry and vegetation
+maps are especially busy. It's not a bug, and since it's intentional I've
+taken it off the list. If you ever want it easier to read, a translucent
+backplate behind the text (or a text shadow) would keep the design and fix
+that.
+
+### Curved projections
+
+Yes: the background around a curved map's outline was blended into samples
+near the edge. It's fixed; see section 26.
+
+### The textured render path
+
+The renderer has a second drawing mode, fixed in section 14: instead of one
+colour per vertex, it drapes a map over the mesh as a texture, so the GPU
+reads the map at every screen pixel. Its advantage is that the colours show
+the map's full resolution whatever the mesh resolution. A level 7 globe would
+show every coastline of a 21600-pixel map; with vertex colours it shows a blur
+of 163,842 colours. Nothing in the app uses it yet, because of three issues:
+
+- **The seam at the date line.** Each vertex gets a texture coordinate *u*
+  from its longitude, 0 at −180° and 1 at +180°. A triangle that straddles the
+  date line has vertices with *u* near 1 and near 0, and the GPU interpolates
+  across the whole map between them: a thin strip of the globe shows the
+  entire map squashed. The usual fix is to duplicate each vertex on the seam,
+  one copy with *u* = 0 and one with *u* = 1, and give each triangle the copy
+  on its side. It's a few dozen lines in mesh generation.
+- **The poles.** A pole is a single vertex, but on the map it's the whole top
+  row. Whatever *u* the pole vertex gets, its triangles fan towards it and
+  pinch the texture into a twist. The fix is similar: one pole vertex per
+  triangle that touches it, each with the *u* of the triangle's middle.
+- **Texture size.** Direct3D 11 textures can be at most 16384 pixels wide. A
+  21600-pixel map needs to be shrunk to fit, or split across two textures
+  that the shader chooses between. The bigger maps also cost GPU memory, about
+  0.9 GB for one 21600 × 10800 BGRA texture.
+
+Heights would still come from the mesh: the texture carries colour only (or a
+normal map, for lighting detail between vertices). I'd suggest it as a
+"texture" view option once the seam and poles are done, with the texture
+shrunk to the GPU's limit.
+
+### 16. Split maps: what I'd suggest
+
+The **split** check box is for maps that come as tiles, like NASA's Blue
+Marble at 500 m: eight tiles named A1 to D2, each 90° × 90° and 21600 ×
+21600 pixels, which together make an 86400 × 43200 plate carrée map. To finish
+it:
+
+1. **A tiled map source.** `MapImage` would become one of two kinds of map
+   behind one interface: a single image, or a grid of tiles. The tiled kind
+   finds a point's tile from its longitude and latitude, and blends across
+   tile edges by reading the neighbouring tile's pixels, so there are no seams.
+2. **Picking the tiles.** With split checked, you pick any one tile, and the
+   app finds its siblings from the file name (`…A1…` to `…D2…` in the same
+   folder) and says which are missing. A tile name pattern covers Blue Marble;
+   other tile sets could follow later.
+3. **Memory.** This is the hard part. Eight tiles as BGRA is 8 × 21600² × 4
+   bytes, about **15 GB** per map. Two things help: storing greyscale maps
+   (topography, bathymetry) at one byte per pixel, which makes them 3.7 GB, and
+   reading each vertex's samples tile by tile so only one tile needs to be
+   decoded at a time. I'd do the one-byte storage first, since it helps
+   ordinary maps too.
+4. **Files.** A `.xtw` would store each map as a list of tile paths. A `.ptw`
+   of a full Blue Marble set would be well over the 1 GB limit, so it would
+   have to say so and suggest an `.xtw`.
+5. **Auto resolution** would follow the combined width (86400 pixels), which
+   the cap of 11 limits anyway.
+
+I'd do it in that order: one-byte greyscale storage, the tiled source with its
+tests, then the picker and file formats.
+
+### 22. Merging the Start page and the New tab: what I'd suggest
+
+Both show the same three choices (Projection, Platonic Solid, Open). I'd
+suggest **one "new world" panel**, a single user control with those three
+buttons and, later, a list of recent files. Then either:
+
+- **Keep both, sharing the panel.** The Start page shows it full-window when
+  the app opens, and the New tab shows the same control inside a tab. This is
+  the smaller change.
+- **Or drop the Start page.** The window always has the tab strip; with no
+  tabs open, it shows the panel in the empty space, and **+** opens a New tab
+  with the panel. Closing the last tab then just shows the panel, with no
+  page navigation. This is what Visual Studio's start window and most
+  browsers do, and it's what I'd choose: one page, one way in.
+
+Either way the panel is the shared piece, so I'd build that first.
+
 ## Skipped (as requested)
 
-Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start
-page / New tab duplication), 25 (README) and 26 (signing certificate).
+Item 18 (Edit and Help menus) is still skipped. Item 16 (split maps) and
+item 22 (Start page and New tab) are still to do; see the proposals above.
 
 ## Noticed but not fixed
 
 These came up during the work but weren't on the list:
 
-- **No Close Tab command.** Tabs, and their GPU resources, live until the app
-  exits (section 13).
-- **Auto resolution is still a stub.** `CalculateResolution` does nothing
-  (item 17, skipped).
-- **The image picker's file-name text overlays the map preview.** This is a
-  layout issue in `ProjectionPicker`'s template.
-- **Curved projections blend background pixels** within half a pixel of the
-  map outline (section 8). Nothing produces such maps yet.
-- **The textured path needs seam vertices** at the date line before it can be
-  used (section 14).
+- **No unsaved-changes tracking**, so closing a tab or the window never asks
+  to save (section 25).
+- **The textured path needs seam and pole vertices** before it can be used
+  (section 14 and "The textured render path" above).
+- **The app has no icon**, so the Start menu shortcut and file types use the
+  default one (section 27).
+- **Maps are always read as plate carrée.** The model supports Sinusoidal,
+  Hammer and Mollweide, but the app has no way to choose one.
 - **The file dialogs aren't tested by automation**, not even by the UI tests
   (section 22), so Open, Save As and Export through the dialogs deserve a
   manual click-through.
+- **Each UI Automation action takes about 2 seconds** on this machine, before
+  and after these changes (section 25).
