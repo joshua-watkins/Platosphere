@@ -14,6 +14,13 @@
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="!(loc.DowngradeError)" />
     <MediaTemplate EmbedCab="yes" />
 
+    <!--
+      The app's icon, for the Start menu shortcut, the world files and Installed apps. Advertised shortcuts and
+      file types take their icon from here, not from the .exe, so without it they'd show Windows' default icon.
+    -->
+    <Icon Id="PlateCarree.ico" SourceFile="!(bindpath.PlateCarree)Assets\PlateCarree.ico" />
+    <Property Id="ARPPRODUCTICON" Value="PlateCarree.ico" />
+
     <Feature Id="Main">
       <ComponentGroupRef Id="AppComponents" />
       <ComponentGroupRef Id="ApplicationFiles" />

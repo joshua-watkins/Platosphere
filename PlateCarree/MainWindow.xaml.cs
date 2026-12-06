@@ -12,6 +12,8 @@ namespace PlateCarree
         public MainWindow()
         {
             InitializeComponent();
+            // The taskbar and Alt+Tab show the window's icon, which isn't taken from the .exe's by itself.
+            AppWindow.SetIcon(System.IO.Path.Combine(System.AppContext.BaseDirectory, "Assets", "PlateCarree.ico"));
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(Page.TitleBar);
             AppWindow.Closing += ConfirmClose;

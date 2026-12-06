@@ -8,6 +8,7 @@
                     Name="!(loc.ProductName)"
                     Description="!(loc.Description)"
                     WorkingDirectory="INSTALLFOLDER"
+                    Icon="PlateCarree.ico"
                     Advertise="yes" />
         </File>
 
@@ -15,12 +16,12 @@
           Double-clicking a world file opens it: the app takes the file's path as its first argument. Explorer
           shows each type's description.
         -->
-        <ProgId Id="PlateCarree.SetupFile" Description="!(loc.SetupFileDescription)" Advertise="yes">
+        <ProgId Id="PlateCarree.SetupFile" Description="!(loc.SetupFileDescription)" Icon="PlateCarree.ico" Advertise="yes">
           <Extension Id="xtw">
             <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
           </Extension>
         </ProgId>
-        <ProgId Id="PlateCarree.PackageFile" Description="!(loc.PackageFileDescription)" Advertise="yes">
+        <ProgId Id="PlateCarree.PackageFile" Description="!(loc.PackageFileDescription)" Icon="PlateCarree.ico" Advertise="yes">
           <Extension Id="ptw">
             <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
           </Extension>
