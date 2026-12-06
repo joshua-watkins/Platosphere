@@ -187,14 +187,12 @@ namespace PlateCarree.Model.World
             VertexMap.Clear();
             Colors.Clear();
             Colors.Capacity = VertexList.Count;
+            coordinates = GetCoordinates();
             for (int i = 0; i < VertexList.Count; i++)
             {
-                Vertex normal = VertexList[i].Normalize();
-                // Trig uses radians; the pickers take degrees. Clamp to guard against float error (Asin of 1.0000001 is NaN).
-                float longitudeRad = MathF.Atan2(normal.Y, normal.X);
-                float latitudeRad = MathF.Asin(MathF.Max(-1f, MathF.Min(1f, normal.Z)));
-                float longitude = MathF.Max(-180f, MathF.Min(180f, longitudeRad * 180f / MathF.PI));
-                float latitude = MathF.Max(-90f, MathF.Min(90f, latitudeRad * 180f / MathF.PI));
+                // Trig uses radians; the pickers take degrees.
+                (float longitude, float latitude) = coordinates[i];
+                float longitudeRad = longitude * MathF.PI / 180f, latitudeRad = latitude * MathF.PI / 180f;
 
                 Vertex ellipsoid = new Vertex()
                 {
@@ -203,7 +201,7 @@ namespace PlateCarree.Model.World
                     Z = geoid.C * MathF.Sin(latitudeRad)
                 };
                 // Surface normal is the gradient of x²/A² + y²/B² + z²/C².
-                normal = new Vertex()
+                Vertex normal = new Vertex()
                 {
                     X = ellipsoid.X / (geoid.A * geoid.A),
                     Y = ellipsoid.Y / (geoid.B * geoid.B),
@@ -246,6 +244,131 @@ namespace PlateCarree.Model.World
             // front-facing: the opposite of this mesh's winding, so B and C swap.
             foreach (Face f in Faces)
                 writer.WriteFaceElement(f.A + 1, f.C + 1, f.B + 1);
+        }
+
+        /// <summary>Each vertex's longitude and latitude, once maps are applied (when its position no longer gives them).</summary>
+        private (float Longitude, float Latitude)[] coordinates;
+
+        /// <summary>
+        /// Each vertex's longitude and latitude in degrees, from its direction from the origin. Before maps are
+        /// applied that's exact; afterwards, the coordinates the maps were sampled at are kept and returned.
+        /// </summary>
+        private (float Longitude, float Latitude)[] GetCoordinates()
+        {
+            if (coordinates != null)
+                return coordinates;
+            (float, float)[] result = new (float, float)[VertexList.Count];
+            for (int i = 0; i < result.Length; i++)
+            {
+                Vertex normal = VertexList[i].Normalize();
+                // Clamp to guard against float error (Asin of 1.0000001 is NaN).
+                float longitude = MathF.Atan2(normal.Y, normal.X) * 180f / MathF.PI;
+                float latitude = MathF.Asin(MathF.Max(-1f, MathF.Min(1f, normal.Z))) * 180f / MathF.PI;
+                result[i] = (MathF.Max(-180f, MathF.Min(180f, longitude)), MathF.Max(-90f, MathF.Min(90f, latitude)));
+            }
+            return result;
+        }
+
+        /// <summary>A vertex this close to a pole (in degrees of latitude) has no meaningful longitude.</summary>
+        private const float PoleTolerance = 1e-3f;
+
+        /// <summary>
+        /// The mesh with texture coordinates for a plate carrée texture, for drawing a map over it: u = 0 at
+        /// longitude −180° to 1 at +180°, v = 0 at the north pole to 1 at the south pole.
+        /// </summary>
+        /// <remarks>
+        /// Two kinds of vertex can't have just one texture coordinate, and are duplicated, so the result has a few
+        /// more vertices than <see cref="GetVertexBuffer"/>. The first <c>n</c> are the world's own, in the same
+        /// order; the copies follow.
+        /// <list type="bullet">
+        /// <item>
+        /// <b>The seam.</b> A triangle that crosses the date line has vertices with u near 1 and near 0. Drawn
+        /// as they are, the GPU interpolates back across the whole map in that one triangle. The vertices on the
+        /// near-0 side get a copy with u + 1, which the sampler wraps round to the same place.
+        /// </item>
+        /// <item>
+        /// <b>The poles.</b> A pole is one point but the map's whole top (or bottom) row. Each triangle that
+        /// touches it gets its own copy of the pole, with the u of the triangle's other two vertices' middle, so
+        /// the texture fans into the pole instead of twisting.
+        /// </item>
+        /// </list>
+        /// A pole that's inside a triangle rather than at a vertex (a tetrahedron's south pole is the middle of a
+        /// face, at every level) can't be fixed this way: that triangle surrounds every longitude. It shows a small
+        /// twist there.
+        /// </remarks>
+        public (float[] Vertices, float[] Coordinates, int[] Indices) GetTexturedBuffers()
+        {
+            (float Longitude, float Latitude)[] lonLat = GetCoordinates();
+            int count = VertexList.Count;
+            List<Vertex> positions = new List<Vertex>(VertexList);
+            List<float> us = new List<float>(count), vs = new List<float>(count);
+            bool[] isPole = new bool[count];
+            for (int i = 0; i < count; i++)
+            {
+                isPole[i] = MathF.Abs(lonLat[i].Latitude) >= 90f - PoleTolerance;
+                us.Add(isPole[i] ? 0.5f : (lonLat[i].Longitude + 180f) / 360f);
+                vs.Add((90f - lonLat[i].Latitude) / 180f);
+            }
+
+            Dictionary<(int Vertex, float U), int> copies = new Dictionary<(int, float), int>();
+            int IndexWithU(int vertex, float u)
+            {
+                if (u == us[vertex])
+                    return vertex;
+                if (!copies.TryGetValue((vertex, u), out int copy))
+                {
+                    copy = positions.Count;
+                    positions.Add(VertexList[vertex]);
+                    us.Add(u);
+                    vs.Add(vs[vertex]);
+                    copies.Add((vertex, u), copy);
+                }
+                return copy;
+            }
+
+            int[] indices = new int[Faces.Count * 3];
+            Span<int> corner = stackalloc int[3];
+            Span<float> u = stackalloc float[3];
+            for (int f = 0; f < Faces.Count; f++)
+            {
+                (corner[0], corner[1], corner[2]) = (Faces[f].A, Faces[f].B, Faces[f].C);
+                float min = float.MaxValue, max = float.MinValue, sum = 0;
+                int edgeCorners = 0;
+                for (int k = 0; k < 3; k++)
+                {
+                    u[k] = us[corner[k]];
+                    if (!isPole[corner[k]])
+                    {
+                        min = MathF.Min(min, u[k]);
+                        max = MathF.Max(max, u[k]);
+                    }
+                }
+                // Crossing the seam: move the near-0 side past 1, next to the others.
+                bool crossesSeam = max - min > 0.5f;
+                for (int k = 0; k < 3; k++)
+                    if (!isPole[corner[k]])
+                    {
+                        if (crossesSeam && u[k] < 0.5f)
+                            u[k] += 1f;
+                        sum += u[k];
+                        edgeCorners++;
+                    }
+                // A pole takes the middle of the triangle's other corners.
+                for (int k = 0; k < 3; k++)
+                    if (isPole[corner[k]] && edgeCorners > 0)
+                        u[k] = sum / edgeCorners;
+
+                for (int k = 0; k < 3; k++)
+                    indices[3 * f + k] = IndexWithU(corner[k], u[k]);
+            }
+
+            float[] coordinateBuffer = new float[us.Count * 2];
+            for (int i = 0; i < us.Count; i++)
+            {
+                coordinateBuffer[2 * i] = us[i];
+                coordinateBuffer[2 * i + 1] = vs[i];
+            }
+            return (Flatten(positions), coordinateBuffer, indices);
         }
 
         /// <summary>Vertex positions as x, y, z triples, ready for a vertex buffer.</summary>

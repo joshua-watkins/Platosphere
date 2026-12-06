@@ -108,6 +108,59 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        public void Texture_OfAPlateCarreeMapThatFits_IsTheMapItself()
+        {
+            byte[] pixels = new byte[8 * 4 * 4];
+            MapImage map = new MapImage(8, 4, pixels, Projections.PlateCarree);
+
+            (byte[] texture, int width, int height) = map.ToPlateCarreeTexture(8);
+
+            Assert.AreSame(pixels, texture, "no copy of what may be a very large map");
+            Assert.AreEqual((8, 4), (width, height));
+        }
+
+        [TestMethod]
+        public void Texture_OfALargerMap_IsShrunkToFitKeepingItsShape()
+        {
+            // Left half black, right half white, 64 × 32: shrunk to 16 × 8, it's still left black, right white.
+            const int width = 64, height = 32;
+            byte[] levels = new byte[width * height];
+            for (int i = 0; i < levels.Length; i++)
+                levels[i] = i % width < width / 2 ? (byte)0 : (byte)255;
+            MapImage map = Grey(width, height, levels);
+
+            (byte[] texture, int w, int h) = map.ToPlateCarreeTexture(16);
+
+            Assert.AreEqual((16, 8), (w, h));
+            for (int row = 0; row < h; row++)
+                for (int column = 0; column < w; column++)
+                {
+                    int i = (row * w + column) * 4;
+                    byte expected = column < w / 2 ? (byte)0 : (byte)255;
+                    Assert.AreEqual(expected, texture[i], $"{column}, {row}");
+                    Assert.AreEqual(expected, texture[i + 2]);
+                    Assert.AreEqual((byte)255, texture[i + 3], "opaque");
+                }
+        }
+
+        [TestMethod]
+        public void Texture_OfACurvedProjection_IsRedrawnInPlateCarree_WithoutTheBackground()
+        {
+            const int width = 64, height = 32;
+            byte[] levels = new byte[width * height];
+            for (int row = 0; row < height; row++)
+                for (int column = 0; column < width; column++)
+                    levels[row * width + column] = Projections.Mollweide.Contains((column + 0.5f) / width * 2 - 1, 1 - (row + 0.5f) / height * 2) ? (byte)200 : (byte)0;
+            MapImage map = Grey(width, height, levels, Projections.Mollweide);
+
+            (byte[] texture, int w, int h) = map.ToPlateCarreeTexture(1024);
+
+            Assert.AreEqual((width, height), (w, h), "redrawn at its own size");
+            for (int i = 0; i < texture.Length; i += 4)
+                Assert.AreEqual((byte)200, texture[i], $"pixel {i / 4}: every point on the globe is inside the map");
+        }
+
+        [TestMethod]
         public void PlateCarree_WrapsAcrossTheDateLine()
         {
             // At ±180 the sample is halfway between the last column (153) and the first (0) on the top row.

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PlateCarree.Model.World;
 
@@ -81,6 +83,115 @@ namespace PlateCarree.Tests
         [TestMethod]
         public void AutoResolution_RejectsUnknownGeometry()
             => Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => World.AutoResolution(Geometry.Unknown, 1024));
+
+        public static IEnumerable<object[]> AllGeometries()
+            => new[] { Geometry.Projection, Geometry.Tetrahedron, Geometry.Cube, Geometry.Octahedron, Geometry.Dodecahedron, Geometry.Icosahedron }
+                .Select(geometry => new object[] { geometry });
+
+        /// <summary>The longitude and latitude of a direction, in degrees.</summary>
+        private static (float Longitude, float Latitude) CoordinateOf(float x, float y, float z)
+        {
+            float length = MathF.Sqrt(x * x + y * y + z * z);
+            return (MathF.Atan2(y, x) * 180f / MathF.PI, MathF.Asin(z / length) * 180f / MathF.PI);
+        }
+
+        [TestMethod]
+        [DynamicData(nameof(AllGeometries))]
+        public void TexturedBuffers_NoTriangleSpansTheSeam_AndEveryCoordinateIsTheVertexsOwn(Geometry geometry)
+        {
+            World world = World.Create(geometry, 3);
+            float[] original = world.GetVertexBuffer();
+            int[] originalIndices = world.GetIndexBuffer();
+
+            (float[] vertices, float[] uv, int[] indices) = world.GetTexturedBuffers();
+
+            Assert.AreEqual(vertices.Length / 3, uv.Length / 2);
+            Assert.HasCount(originalIndices.Length, indices);
+            CollectionAssert.AreEqual(original, vertices[..original.Length], "the world's own vertices come first, unchanged");
+            int seamCopies = 0;
+            for (int t = 0; t < indices.Length; t += 3)
+            {
+                float min = float.MaxValue, max = float.MinValue;
+                for (int k = 0; k < 3; k++)
+                {
+                    int i = indices[t + k];
+                    Assert.AreEqual(original[3 * originalIndices[t + k]], vertices[3 * i], "a copy is at its vertex's position");
+                    Assert.AreEqual(original[3 * originalIndices[t + k] + 2], vertices[3 * i + 2]);
+                    (float longitude, float latitude) = CoordinateOf(vertices[3 * i], vertices[3 * i + 1], vertices[3 * i + 2]);
+                    float u = uv[2 * i], v = uv[2 * i + 1];
+                    Assert.AreEqual((90 - latitude) / 180, v, 1e-4f, "v follows latitude");
+                    if (MathF.Abs(latitude) < 89.99f)
+                    {
+                        // u may be past 1 (the sampler wraps), but it's always the vertex's own longitude.
+                        float wrapped = u - MathF.Floor(u);
+                        float expected = (longitude + 180) / 360;
+                        Assert.IsTrue(MathF.Abs(wrapped - expected) < 1e-4f || MathF.Abs(MathF.Abs(wrapped - expected) - 1) < 1e-4f,
+                            $"u {u} at longitude {longitude}");
+                    }
+                    if (u > 1)
+                        seamCopies++;
+                    min = MathF.Min(min, u);
+                    max = MathF.Max(max, u);
+                }
+                if (!ContainsAPole(vertices, indices[t], indices[t + 1], indices[t + 2]))
+                    Assert.IsLessThanOrEqualTo(0.5f, max - min, "a triangle never stretches back across the map");
+            }
+            Assert.IsGreaterThan(0, seamCopies, "some triangles cross the date line and use copies past u = 1");
+        }
+
+        /// <summary>
+        /// True if the triangle has a pole strictly inside it (a tetrahedron's south pole is the middle of a face,
+        /// never a vertex). Such a triangle surrounds every longitude, so no texture coordinates can be right for it.
+        /// </summary>
+        private static bool ContainsAPole(float[] v, int a, int b, int c)
+        {
+            if (MathF.Sign(v[3 * a + 2]) != MathF.Sign(v[3 * b + 2]) || MathF.Sign(v[3 * b + 2]) != MathF.Sign(v[3 * c + 2]))
+                return false;
+            // Is the Z axis (0, 0) inside the triangle seen from above?
+            float Side(int p, int q) => v[3 * p] * v[3 * q + 1] - v[3 * p + 1] * v[3 * q];
+            float ab = Side(a, b), bc = Side(b, c), ca = Side(c, a);
+            return (ab > 0 && bc > 0 && ca > 0) || (ab < 0 && bc < 0 && ca < 0);
+        }
+
+        [TestMethod]
+        [DynamicData(nameof(AllGeometries))]
+        public void TexturedBuffers_EachTriangleGetsItsOwnPole(Geometry geometry)
+        {
+            World world = World.Create(geometry, 3);
+            (float[] vertices, float[] uv, int[] indices) = world.GetTexturedBuffers();
+
+            int poleCorners = 0;
+            HashSet<float> poleUs = new HashSet<float>();
+            for (int t = 0; t < indices.Length; t += 3)
+                for (int k = 0; k < 3; k++)
+                {
+                    int pole = indices[t + k];
+                    if (MathF.Abs(MathF.Abs(vertices[3 * pole + 2]) - 1) > 1e-6f)
+                        continue;
+                    poleCorners++;
+                    int a = indices[t + (k + 1) % 3], b = indices[t + (k + 2) % 3];
+                    Assert.AreEqual((uv[2 * a] + uv[2 * b]) / 2, uv[2 * pole], 1e-6f, "the pole sits at the middle of its triangle's edge");
+                    poleUs.Add(uv[2 * pole]);
+                }
+
+            // Every solid used here has a vertex at each pole except the tetrahedron and dodecahedron, which have
+            // one at the north pole at most; all have triangles touching some pole once subdivided, or none at all.
+            if (poleCorners > 0)
+                Assert.IsGreaterThan(1, poleUs.Count, "the pole's copies spread across the map's top or bottom row");
+        }
+
+        [TestMethod]
+        public void TexturedBuffers_AfterMapsAreApplied_KeepTheCoordinatesTheMapsUsed()
+        {
+            World world = World.Create(Geometry.Octahedron, 2);
+            (_, float[] before, _) = world.GetTexturedBuffers();
+            world.ApplyMaps(Geoids.WGS84, (lon, lat) => lat > 0 ? 8 : 0, (lon, lat) => 0, (lon, lat, channel) => 1);
+
+            (float[] vertices, float[] after, _) = world.GetTexturedBuffers();
+
+            CollectionAssert.AreEqual(before, after, "the vertices moved, but they're at the same place on the map");
+            CollectionAssert.AreEqual(world.GetVertexBuffer(), vertices[..world.GetVertexBuffer().Length]);
+        }
 
         [TestMethod]
         public void ApplyMaps_CanOnlyBeAppliedOnce()

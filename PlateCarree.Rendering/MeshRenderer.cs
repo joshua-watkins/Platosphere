@@ -421,10 +421,18 @@ namespace PlateCarree.Rendering
                     indexBuffer = device.CreateBuffer(Mesh.IndexData, BindFlags.IndexBuffer);
                     indexCount = (uint)Mesh.IndexCount;
 
-                    using (ID3D11Texture2D texture = device.CreateTexture2D(Mesh.TexturePixels, Format.B8G8R8A8_UNorm,
-                        (uint)Mesh.TextureWidth, (uint)Mesh.TextureHeight, 1, 1, BindFlags.ShaderResource,
-                        ResourceOptionFlags.None, ResourceUsage.Immutable, CpuAccessFlags.None))
+                    // With a full chain of mipmaps: a map is usually far larger than the view, and sampling it
+                    // without them shimmers as the camera moves. GenerateMips needs the texture to be a render target.
+                    Texture2DDescription description = new Texture2DDescription(
+                        Format.B8G8R8A8_UNorm, (uint)Mesh.TextureWidth, (uint)Mesh.TextureHeight, 1, 0,
+                        BindFlags.ShaderResource | BindFlags.RenderTarget, ResourceUsage.Default, CpuAccessFlags.None,
+                        1, 0, ResourceOptionFlags.GenerateMips);
+                    using (ID3D11Texture2D texture = device.CreateTexture2D(in description))
+                    {
+                        context.UpdateSubresource<byte>(Mesh.TexturePixels, texture, 0, (uint)Mesh.TextureWidth * 4);
                         textureView = device.CreateShaderResourceView(texture, null);
+                    }
+                    context.GenerateMips(textureView);
                     break;
                 }
             }

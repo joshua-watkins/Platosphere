@@ -187,6 +187,52 @@ namespace PlateCarree.Tests
             Assert.AreEqual(((byte)0, (byte)255, (byte)0), PixelAt(image, Size / 2, Size / 2));
         }
 
+        /// <summary>
+        /// A whole textured world seen from above the date line. The texture is red within 90° of the date line and
+        /// green elsewhere, so a triangle that interpolated back across the map would show a streak of green.
+        /// </summary>
+        [TestMethod]
+        [DataRow(PlateCarree.Model.World.Geometry.Icosahedron)]
+        [DataRow(PlateCarree.Model.World.Geometry.Projection)]
+        public void TexturedWorld_ShowsNoSeamAtTheDateLine(PlateCarree.Model.World.Geometry geometry)
+        {
+            PlateCarree.Model.World.World world = PlateCarree.Model.World.World.Create(geometry, 4);
+            (float[] vertices, float[] coordinates, int[] indices) = world.GetTexturedBuffers();
+            const int textureWidth = 64, textureHeight = 32;
+            byte[] texture = new byte[textureWidth * textureHeight * 4];
+            for (int i = 0; i < textureWidth * textureHeight; i++)
+            {
+                int column = i % textureWidth;
+                bool nearDateLine = column < textureWidth / 4 || column >= textureWidth * 3 / 4;
+                (texture[4 * i], texture[4 * i + 1], texture[4 * i + 2], texture[4 * i + 3]) = (0, nearDateLine ? (byte)0 : (byte)255, nearDateLine ? (byte)255 : (byte)0, 255);
+            }
+
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Mesh = Mesh.FromCoordinates(vertices, coordinates, indices, texture, textureWidth, textureHeight);
+            renderer.Camera.Longitude = 180;
+            byte[] image = renderer.RenderToImage(Size, Size, Black);
+
+            // The middle of the view is within 60° of the date line, so it's all red.
+            int greenish = 0;
+            for (int y = Size * 3 / 8; y < Size * 5 / 8; y++)
+                for (int x = Size * 3 / 8; x < Size * 5 / 8; x++)
+                    if (PixelAt(image, x, y).G > 32)
+                        greenish++;
+            Assert.AreEqual(0, greenish, "no part of the map is smeared across the date line");
+            Assert.IsGreaterThan(200, (int)PixelAt(image, Size / 2, Size / 2).R);
+
+            renderer.Camera.Longitude = 0;
+            Assert.IsGreaterThan(200, (int)PixelAt(renderer.RenderToImage(Size, Size, Black), Size / 2, Size / 2).G, "and green on the other side");
+        }
+
+        [TestMethod]
+        public void TexturesLargerThanTheDeviceLimit_AreRefused()
+        {
+            (float[] vertices, int[] indices) = Patch(0, 0);
+            Assert.ThrowsExactly<ArgumentException>(() => Mesh.FromCoordinates(vertices, new float[8], indices,
+                new byte[(Mesh.MaxTextureSize + 1) * 4], Mesh.MaxTextureSize + 1, 1));
+        }
+
         [TestMethod]
         public void SwapChainIsCreatedOnTheFirstNonEmptyResize()
         {

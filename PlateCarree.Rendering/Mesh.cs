@@ -40,8 +40,15 @@ namespace PlateCarree.Rendering
         }
 
         /// <summary>
+        /// The largest texture, in pixels on either side, that every Direct3D 11 device can hold (feature level 11).
+        /// </summary>
+        public const int MaxTextureSize = 16384;
+
+        /// <summary>
         /// Builds a textured mesh. Vertex layout: position (3 floats), texture coordinates (2 floats).
-        /// The texture is 32-bit BGRA pixel data, row-major, <paramref name="textureWidth"/> pixels per row.
+        /// The texture is 32-bit BGRA pixel data, row-major, <paramref name="textureWidth"/> pixels per row, at most
+        /// <see cref="MaxTextureSize"/> on either side. The mesh keeps the pixel array rather than copying it, as it
+        /// can be hundreds of megabytes; don't change it afterwards.
         /// </summary>
         public static Mesh FromCoordinates(float[] vertices, float[] coordinates, int[] indices, byte[] texturePixels, int textureWidth, int textureHeight)
         {
@@ -49,6 +56,8 @@ namespace PlateCarree.Rendering
                 throw new ArgumentException("There must be one coordinate pair per vertex.", nameof(coordinates));
             if (textureWidth < 1 || textureHeight < 1 || texturePixels.Length != (long)textureWidth * textureHeight * 4)
                 throw new ArgumentException("Expected textureWidth × textureHeight BGRA pixels.", nameof(texturePixels));
+            if (textureWidth > MaxTextureSize || textureHeight > MaxTextureSize)
+                throw new ArgumentException($"The texture can be at most {MaxTextureSize} pixels on either side.", nameof(texturePixels));
 
             Mesh mesh = new Mesh()
             {
@@ -70,7 +79,7 @@ namespace PlateCarree.Rendering
             mesh.IndexData = (int[])indices.Clone();
             mesh.BoundingRadius = MaxLength(vertices);
 
-            mesh.TexturePixels = (byte[])texturePixels.Clone();
+            mesh.TexturePixels = texturePixels;
             mesh.TextureWidth = textureWidth;
             mesh.TextureHeight = textureHeight;
 

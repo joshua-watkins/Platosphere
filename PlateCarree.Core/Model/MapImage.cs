@@ -54,6 +54,41 @@ namespace PlateCarree.Model
         private int Sum(int i) => pixels[i + Blue] + pixels[i + Green] + pixels[i + Red];
 
         /// <summary>
+        /// The map as a plate carrée texture no larger than <paramref name="maxSize"/> pixels on either side: BGRA,
+        /// top row first, alpha opaque. A plate carrée map that fits is returned as it is, without a copy (it must
+        /// not be changed). Otherwise it's resampled: shrunk to fit, keeping its shape, and, for any other
+        /// projection, redrawn in plate carrée, with the background left out as <see cref="GetChannel"/> does.
+        /// </summary>
+        public (byte[] Pixels, int Width, int Height) ToPlateCarreeTexture(int maxSize)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(maxSize, 1);
+            bool isPlateCarree = Projection == Model.Projection.Projections.PlateCarree;
+            if (isPlateCarree && Width <= maxSize && Height <= maxSize)
+                return (pixels, Width, Height);
+
+            double scale = Math.Min(1.0, Math.Min((double)maxSize / Width, (double)maxSize / Height));
+            int width = Math.Max(1, (int)Math.Floor(Width * scale)), height = Math.Max(1, (int)Math.Floor(Height * scale));
+            byte[] texture = new byte[(long)width * height * BytesPerPixel];
+            System.Threading.Tasks.Parallel.For(0, height, row =>
+            {
+                float latitude = 90f - (row + 0.5f) * 180f / height;
+                for (int column = 0; column < width; column++)
+                {
+                    float longitude = (column + 0.5f) * 360f / width - 180f;
+                    Locate(longitude, latitude, out int i00, out int i10, out int i01, out int i11, out Weights w);
+                    long t = ((long)row * width + column) * BytesPerPixel;
+                    for (int channel = Blue; channel <= Red; channel++)
+                    {
+                        float value = w.Blend(pixels[i00 + channel], pixels[i10 + channel], pixels[i01 + channel], pixels[i11 + channel]);
+                        texture[t + channel] = (byte)Math.Clamp((int)MathF.Round(value), 0, 255);
+                    }
+                    texture[t + 3] = 255;
+                }
+            });
+            return (texture, width, height);
+        }
+
+        /// <summary>
         /// How much each of the four pixels around a sample counts. Normally that's the bilinear blend at (fx, fy),
         /// worked out as two steps of linear interpolation so that equal pixels give exactly their own value. Near a
         /// curved map's outline, it's explicit weights that leave the background out.
