@@ -40,32 +40,37 @@ namespace PlateCarree.Model
             if ((uint)channel > Red)
                 throw new ArgumentOutOfRangeException(nameof(channel));
 
-            Locate(longitude, latitude, out int i00, out int i10, out int i01, out int i11, out float fx, out float fy);
-            return Blend(pixels[i00 + channel], pixels[i10 + channel], pixels[i01 + channel], pixels[i11 + channel], fx, fy) / 255f;
+            Locate(longitude, latitude, out int i00, out int i10, out int i01, out int i11, out Weights w);
+            return w.Blend(pixels[i00 + channel], pixels[i10 + channel], pixels[i01 + channel], pixels[i11 + channel]) / 255f;
         }
 
         /// <summary>The mean of the red, green and blue channels, from 0 to 1.</summary>
         public float GetBrightness(float longitude, float latitude)
         {
-            Locate(longitude, latitude, out int i00, out int i10, out int i01, out int i11, out float fx, out float fy);
-            return Blend(Sum(i00), Sum(i10), Sum(i01), Sum(i11), fx, fy) / (3 * 255f);
+            Locate(longitude, latitude, out int i00, out int i10, out int i01, out int i11, out Weights w);
+            return w.Blend(Sum(i00), Sum(i10), Sum(i01), Sum(i11)) / (3 * 255f);
         }
 
         private int Sum(int i) => pixels[i + Blue] + pixels[i + Green] + pixels[i + Red];
 
-        private static float Blend(float v00, float v10, float v01, float v11, float fx, float fy)
+        /// <summary>How much each of the four pixels around a sample counts; they add up to 1.</summary>
+        private readonly struct Weights(float w00, float w10, float w01, float w11)
         {
-            float top = v00 + (v10 - v00) * fx;
-            float bottom = v01 + (v11 - v01) * fx;
-            return top + (bottom - top) * fy;
+            public float Blend(float v00, float v10, float v01, float v11) => w00 * v00 + w10 * v10 + w01 * v01 + w11 * v11;
         }
 
         /// <summary>
-        /// Finds the four pixels around a coordinate (as byte offsets) and the weights between them.
+        /// Finds the four pixels around a coordinate (as byte offsets) and how much each counts.
         /// Pixel i covers [i, i + 1) of the image, so its centre is at i + 0.5. Rows clamp at the poles;
         /// columns wrap around if the projection does, and clamp otherwise.
         /// </summary>
-        private void Locate(float longitude, float latitude, out int i00, out int i10, out int i01, out int i11, out float fx, out float fy)
+        /// <remarks>
+        /// A map whose outline isn't the whole image (Sinusoidal, Hammer, Mollweide) has background pixels around
+        /// it, which aren't map data. Near the outline, some of the four pixels can be background: those are left
+        /// out, and the others' weights scaled up to make 1. If all four are outside, which can happen just inside
+        /// the outline where it cuts across a pixel, the plain blend is used, as nothing better is known.
+        /// </remarks>
+        private void Locate(float longitude, float latitude, out int i00, out int i10, out int i01, out int i11, out Weights weights)
         {
             Projection.CoordToImage(longitude, latitude, out float u, out float v);
 
@@ -74,8 +79,7 @@ namespace PlateCarree.Model
             float y = (1f - v) / 2f * Height - 0.5f;
 
             int x0 = (int)MathF.Floor(x), y0 = (int)MathF.Floor(y);
-            fx = x - x0;
-            fy = y - y0;
+            float fx = x - x0, fy = y - y0;
             int x1 = x0 + 1, y1 = y0 + 1;
 
             if (Projection.WrapsHorizontally)
@@ -96,7 +100,22 @@ namespace PlateCarree.Model
             i10 = (row0 + x1) * BytesPerPixel;
             i01 = (row1 + x0) * BytesPerPixel;
             i11 = (row1 + x1) * BytesPerPixel;
+
+            float w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+            if (!Projection.WrapsHorizontally) // A wrapping map fills its whole image: every pixel is map data.
+            {
+                float m00 = IsOnMap(x0, y0) ? w00 : 0, m10 = IsOnMap(x1, y0) ? w10 : 0;
+                float m01 = IsOnMap(x0, y1) ? w01 : 0, m11 = IsOnMap(x1, y1) ? w11 : 0;
+                float total = m00 + m10 + m01 + m11;
+                if (total > 0)
+                    (w00, w10, w01, w11) = (m00 / total, m10 / total, m01 / total, m11 / total);
+            }
+            weights = new Weights(w00, w10, w01, w11);
         }
+
+        /// <summary>True if the centre of pixel (column, row) is inside the projection's outline.</summary>
+        private bool IsOnMap(int column, int row)
+            => Projection.Contains((column + 0.5f) / Width * 2f - 1f, 1f - (row + 0.5f) / Height * 2f);
 
         private static int Wrap(int i, int n) => ((i % n) + n) % n;
     }

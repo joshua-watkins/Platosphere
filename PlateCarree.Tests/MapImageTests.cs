@@ -47,6 +47,55 @@ namespace PlateCarree.Tests
             Assert.AreEqual(127.5f / 255f, FourByTwo.GetBrightness(-90, 0), 1e-6f);
         }
 
+        /// <summary>
+        /// A map drawn in a curved projection: grey 200 inside its outline, black background outside. Every sample
+        /// on the globe must come out 200: the background is never blended in, even along the outline.
+        /// </summary>
+        [TestMethod]
+        [DataRow("Sinusoidal")]
+        [DataRow("Hammer")]
+        [DataRow("Mollweide")]
+        public void CurvedProjections_NeverBlendInTheBackground(string name)
+        {
+            Projection projection = name switch { "Sinusoidal" => Projections.Sinusoidal, "Hammer" => Projections.Hammer, _ => Projections.Mollweide };
+            const int width = 64, height = 32;
+            byte[] levels = new byte[width * height];
+            int background = 0;
+            for (int row = 0; row < height; row++)
+                for (int column = 0; column < width; column++)
+                {
+                    bool inside = projection.Contains((column + 0.5f) / width * 2 - 1, 1 - (row + 0.5f) / height * 2);
+                    levels[row * width + column] = inside ? (byte)200 : (byte)0;
+                    background += inside ? 0 : 1;
+                }
+            Assert.IsGreaterThan(0, background, "the map has background around its outline");
+            MapImage map = Grey(width, height, levels, projection);
+
+            int nearTheOutline = 0;
+            for (float latitude = -90; latitude <= 90; latitude += 1.5f)
+                for (float longitude = -180; longitude <= 180; longitude += 1.5f)
+                {
+                    Assert.AreEqual(200 / 255f, map.GetBrightness(longitude, latitude), 1e-5f, $"{longitude}, {latitude}");
+                    Assert.AreEqual(200 / 255f, map.GetChannel(longitude, latitude, MapImage.Green), 1e-5f, $"{longitude}, {latitude}");
+                    projection.CoordToImage(longitude, latitude, out float x, out float y);
+                    if (MathF.Abs(x) > 0.9f || MathF.Abs(y) > 0.9f)
+                        nearTheOutline++;
+                }
+            Assert.IsGreaterThan(100, nearTheOutline, "plenty of samples were near the outline, where the background is");
+        }
+
+        [TestMethod]
+        public void CurvedProjections_StillInterpolateBetweenMapPixels()
+        {
+            // A Mollweide map's middle row pair: the four pixels around the centre are all inside, so the blend is
+            // the usual bilinear one: (0 + 100 + 200 + 100) / 4 at the meeting point of their centres.
+            const int width = 4, height = 2;
+            MapImage map = Grey(width, height, new byte[] { 0, 0, 100, 0, 0, 100, 200, 0 }, Projections.Mollweide);
+            Projections.Mollweide.ImageToCoord(0, 0, out float longitude, out float latitude);
+
+            Assert.AreEqual(100 / 255f, map.GetBrightness(longitude, latitude), 1e-5f);
+        }
+
         [TestMethod]
         public void PlateCarree_WrapsAcrossTheDateLine()
         {
