@@ -128,21 +128,31 @@ namespace PlateCarree.Model.World
             Faces.Add(pointsOutward ? new Face() { A = a, B = c, C = b } : new Face() { A = a, B = b, C = c });
         }
 
+        private bool mapsApplied;
+
         /// <summary>
         /// Moves each vertex onto the geoid, raised by topography and lowered by bathymetry, and colours it from
         /// the vegetation map. The pickers take longitude and latitude in degrees. CPU-bound: run it off the UI thread.
         /// </summary>
+        /// <remarks>
+        /// Each vertex's longitude and latitude come from its direction from the origin, which is exact for the mesh
+        /// as built: centred on the origin and never rotated (the view's tilt is applied only when drawing). Once
+        /// maps are applied, the vertices sit on the ellipsoid at their elevation, where the direction no longer
+        /// gives the same coordinate, so maps can be applied only once. Create a new world to apply others.
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">Maps have already been applied to this world.</exception>
         public void ApplyMaps(Geoid geoid, Func<float, float, float> topoPicker, Func<float, float, float> bathPicker, Func<float, float, int, float> vegiPicker)
         {
+            if (mapsApplied)
+                throw new InvalidOperationException("Maps have already been applied to this world. Create a new world to apply others.");
+            mapsApplied = true;
+
             // The map is only for finding shared vertices while the mesh is built; positions change from here on.
             VertexMap.Clear();
             Colors.Clear();
             Colors.Capacity = VertexList.Count;
             for (int i = 0; i < VertexList.Count; i++)
             {
-                // TODO: if the current model is transformed, unwind the transform (hopefully on the fly).
-                // ASSUMPTION (for now): the vertices are on a sphere.
-
                 Vertex normal = VertexList[i].Normalize();
                 // Trig uses radians; the pickers take degrees. Clamp to guard against float error (Asin of 1.0000001 is NaN).
                 float longitudeRad = MathF.Atan2(normal.Y, normal.X);
