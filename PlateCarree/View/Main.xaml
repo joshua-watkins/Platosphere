@@ -6,14 +6,14 @@
     xmlns:vm="using:PlateCarree.ViewModel"
     Background="{ThemeResource PrimaryBackgroundBrush}">
     <Page.Resources>
-        <vm:Main x:Name="VM"/>
+        <vm:Main x:Name="VM" x:FieldModifier="public"/>
     </Page.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="32"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Grid Grid.Row="0" Background="{ThemeResource SecondaryBackgroundBrush}" x:Name="TitleBar">
+        <Grid Grid.Row="0" Background="{ThemeResource SecondaryBackgroundBrush}" x:Name="TitleBarArea">
             <Image HorizontalAlignment="Left" Width="20" Height="20" Margin="6" Source="ms-appx:///Assets/Square44x44Logo.targetsize-24_altform-unplated.png"/>
         </Grid>
         <MenuBar Grid.Row="0" HorizontalAlignment="Left" Height="32" Margin="32 0 0 0">
@@ -58,7 +58,9 @@
         </MenuBar>
         <!-- Each tab has a close button, and + opens a New tab. Reordering is off: the tabs' order is OpenTabs'.
              TabView is top-aligned by default, which would cut the 3D view short at its content's height. -->
-        <TabView Grid.Row="1" VerticalAlignment="Stretch" TabItemsSource="{x:Bind Path=VM.OpenTabs}" SelectedItem="{x:Bind Path=VM.ActiveTab, Mode=TwoWay}"
+        <!-- With no tabs open, the start panel fills the window. -->
+        <v:NewTab Grid.Row="1" VM="{x:Bind Path=VM.Home}" Visibility="{x:Bind Path=VM.HasNoTabs, Mode=OneWay}"/>
+        <TabView Grid.Row="1" VerticalAlignment="Stretch" Visibility="{x:Bind Path=VM.HasTabs, Mode=OneWay}" TabItemsSource="{x:Bind Path=VM.OpenTabs}" SelectedItem="{x:Bind Path=VM.ActiveTab, Mode=TwoWay}"
                  CanReorderTabs="False" CanDragTabs="False" TabCloseRequested="CloseTab" AddTabButtonClick="AddTab">
             <TabView.TabItemTemplateSelector>
                 <v:TabTemplateSelector>

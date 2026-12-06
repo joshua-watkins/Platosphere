@@ -74,24 +74,26 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
-        public async Task ClosingTheLastTab_RaisesAllTabsClosed()
+        public async Task ClosingTheLastTab_ShowsTheStartPanel()
         {
             Main main = new Main();
             WorldTab tab = new WorldTab(Geometry.Cube);
             main.OpenTabs.Add(tab);
             main.ActiveTab = tab;
-            int raised = 0;
-            main.AllTabsClosed += (sender, e) => raised++;
+            Assert.IsTrue(main.HasTabs);
+            List<string> changed = new List<string>();
+            main.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
             Assert.IsTrue(main.CloseActiveTab.CanExecute(null));
 
             await main.CloseActiveTab.ExecuteAsync();
 
-            Assert.AreEqual(1, raised);
+            Assert.IsFalse(main.HasTabs);
+            Assert.IsTrue(main.HasNoTabs);
+            CollectionAssert.IsSubsetOf(new[] { nameof(Main.HasTabs), nameof(Main.HasNoTabs) }, changed);
             Assert.IsNull(main.ActiveTab);
             Assert.IsFalse(main.CloseActiveTab.CanExecute(null), "nothing left to close");
             Assert.IsFalse(main.SaveTab.CanExecute(null));
             await main.CloseActiveTab.ExecuteAsync(); // With nothing active: does nothing.
-            Assert.AreEqual(1, raised);
         }
 
         [TestMethod]

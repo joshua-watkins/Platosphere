@@ -3,6 +3,7 @@
     x:Class="PlateCarree.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:v="using:PlateCarree.View"
     Title="Plate Carrée">
-    <Frame x:Name="ContentFrame"/>
+    <v:Main x:Name="Page"/>
 </Window>

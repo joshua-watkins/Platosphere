@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -38,6 +38,31 @@ namespace PlateCarree.UITests
 
         private string PathOf(string name) => Path.Combine(folder, name);
 
+        /// <summary>The app's own files for this test: a recent list of its own.</summary>
+        private string DataFolder => PathOf("data");
+
+        [TestMethod]
+        public void TheStartPanel_ReopensRecentWorlds()
+        {
+            app = AppSession.Launch(DataFolder);
+            app.WaitForName("Worlds you open or save will be listed here.");
+            app.Close();
+
+            app = AppSession.Launch(DataFolder, WriteSetup());
+            app.WaitForName("Generate World");
+            app.Close();
+
+            app = AppSession.Launch(DataFolder);
+            System.Windows.Automation.AutomationElement recent = app.WaitForName("test");
+            Assert.IsNull(app.FindByName("Worlds you open or save will be listed here."));
+            using (Bitmap start = SettledCapture())
+                SaveCapture(start, "start-panel");
+            ((System.Windows.Automation.InvokePattern)recent.GetCurrentPattern(System.Windows.Automation.InvokePattern.Pattern)).Invoke();
+
+            app.WaitForName("Generate World");
+            CollectionAssert.AreEqual(new[] { "Test world" }, app.TabNames());
+        }
+
         /// <summary>Writes a setup file beside the test maps: an icosahedron at resolution 6, tilted 23°.</summary>
         private string WriteSetup(string bathymetry = null)
         {
@@ -62,7 +87,7 @@ namespace PlateCarree.UITests
         [TestMethod]
         public void WithoutAFile_ShowsTheStartPage()
         {
-            app = AppSession.Launch();
+            app = AppSession.Launch(DataFolder);
 
             app.WaitForName("Plate Carrée World Generator");
             Assert.IsTrue(app.IsEnabled("Projection"));
@@ -73,7 +98,7 @@ namespace PlateCarree.UITests
         [TestMethod]
         public void PlatonicSolid_OpensANewWorldThatNeedsATopographyMap()
         {
-            app = AppSession.Launch();
+            app = AppSession.Launch(DataFolder);
 
             app.Invoke("Platonic Solid");
 
@@ -86,7 +111,7 @@ namespace PlateCarree.UITests
         [TestMethod]
         public void OpeningASetup_ShowsItsSettings()
         {
-            app = AppSession.Launch(WriteSetup());
+            app = AppSession.Launch(DataFolder, WriteSetup());
 
             app.WaitForName("Generate World");
             CollectionAssert.AreEqual(new[] { "Test world" }, app.TabNames());
@@ -99,7 +124,7 @@ namespace PlateCarree.UITests
         [TestMethod]
         public void Generate_DrawsTheWorld()
         {
-            app = AppSession.Launch(WriteSetup());
+            app = AppSession.Launch(DataFolder, WriteSetup());
             app.WaitForName("Generate World");
             AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
             using Bitmap before = SettledCapture();
@@ -114,7 +139,7 @@ namespace PlateCarree.UITests
         [TestMethod]
         public void ShowAsTexture_RedrawsTheWorldWithTheMap()
         {
-            app = AppSession.Launch(WriteSetup());
+            app = AppSession.Launch(DataFolder, WriteSetup());
             app.WaitForName("Generate World");
             AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
             app.SetValue("Resolution", 3); // Coarse, so one colour per vertex looks quite unlike the map.
@@ -201,7 +226,7 @@ namespace PlateCarree.UITests
         [TestMethod]
         public void Resolution_WarnsOutsideTheUsualRange_AndRefusesSizesThatCantBeBuilt()
         {
-            app = AppSession.Launch(WriteSetup());
+            app = AppSession.Launch(DataFolder, WriteSetup());
             app.WaitForName("Generate World");
             AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
             Assert.IsNull(app.FindById("ResolutionWarning"), "6 is in the usual range");
@@ -224,7 +249,7 @@ namespace PlateCarree.UITests
         [TestMethod]
         public void AutoResolution_FollowsTheMaps()
         {
-            app = AppSession.Launch(WriteSetup());
+            app = AppSession.Launch(DataFolder, WriteSetup());
             app.WaitForName("Generate World");
             AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
             Assert.AreEqual(6, app.GetValue("Resolution"));
@@ -239,7 +264,7 @@ namespace PlateCarree.UITests
         [TestMethod]
         public void AMissingMap_IsReported_AndTheRestOfTheSetupStillOpens()
         {
-            app = AppSession.Launch(WriteSetup(bathymetry: "missing.png"));
+            app = AppSession.Launch(DataFolder, WriteSetup(bathymetry: "missing.png"));
 
             app.WaitForName("Some maps couldn't be loaded");
             Assert.IsTrue(app.Window.FindAll(System.Windows.Automation.TreeScope.Descendants, System.Windows.Automation.Condition.TrueCondition)
@@ -255,7 +280,7 @@ namespace PlateCarree.UITests
         [TestMethod]
         public void Tabs_CanBeAddedAndClosed_AndClosingTheLastShowsTheStartPage()
         {
-            app = AppSession.Launch(WriteSetup());
+            app = AppSession.Launch(DataFolder, WriteSetup());
             app.WaitForName("Generate World");
 
             app.Invoke("Add New Tab");
@@ -278,7 +303,7 @@ namespace PlateCarree.UITests
         public void ClosingAChangedTab_AsksToSave()
         {
             string setup = WriteSetup();
-            app = AppSession.Launch(setup);
+            app = AppSession.Launch(DataFolder, setup);
             app.WaitForName("Generate World");
             Assert.IsNull(app.FindById("UnsavedChanges"), "just opened: nothing to save");
 
@@ -314,7 +339,7 @@ namespace PlateCarree.UITests
         public void ClosingTheWindowWithChanges_AsksToSave()
         {
             string setup = WriteSetup();
-            app = AppSession.Launch(setup);
+            app = AppSession.Launch(DataFolder, setup);
             app.WaitForName("Generate World");
             app.SetValue("Tilt", 10);
             app.WaitForId("UnsavedChanges");
@@ -331,7 +356,7 @@ namespace PlateCarree.UITests
         [TestMethod]
         public void ClosingATab_LeavesTheOthersWorking()
         {
-            app = AppSession.Launch(WriteSetup());
+            app = AppSession.Launch(DataFolder, WriteSetup());
             app.WaitForName("Generate World");
             app.Invoke("Add New Tab");
             app.Invoke("Platonic Solid");
@@ -351,7 +376,7 @@ namespace PlateCarree.UITests
             string package = WritePackage();
             string workspace = Path.Combine(Path.GetTempPath(), "PlateCarree", "Packages");
             string[] foldersBefore = Directory.Exists(workspace) ? Directory.GetDirectories(workspace) : [];
-            app = AppSession.Launch(package);
+            app = AppSession.Launch(DataFolder, package);
             AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
             string extracted = Directory.GetDirectories(workspace).Except(foldersBefore).Single();
             app.Invoke("Add New Tab"); // So closing the package's tab doesn't leave the window empty.
@@ -386,7 +411,7 @@ namespace PlateCarree.UITests
             string workspace = Path.Combine(Path.GetTempPath(), "PlateCarree", "Packages");
             string[] foldersBefore = Directory.Exists(workspace) ? Directory.GetDirectories(workspace) : [];
 
-            app = AppSession.Launch(package);
+            app = AppSession.Launch(DataFolder, package);
             app.WaitForName("Generate World");
             CollectionAssert.AreEqual(new[] { "Packaged world" }, app.TabNames());
             Assert.AreEqual("Octahedron", app.SelectedName("PlatonicBase"));

@@ -2,7 +2,6 @@
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Navigation;
 
 namespace PlateCarree
 {
@@ -38,8 +37,25 @@ namespace PlateCarree
         public static Model.PackageWorkspace PackageWorkspace { get; } =
             new Model.PackageWorkspace(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "PlateCarree", "Packages"));
 
-        /// <summary>The frame that hosts the application's pages.</summary>
-        public static Frame RootFrame => MainWindow.RootFrame;
+        /// <summary>
+        /// Where the app keeps its own files, such as the recent worlds list: %LOCALAPPDATA%\PlateCarree, or the
+        /// folder the PLATECARREE_DATA_FOLDER environment variable names (the tests use it to keep their own).
+        /// </summary>
+        public static string DataFolder
+        {
+            get
+            {
+                string folder = Environment.GetEnvironmentVariable("PLATECARREE_DATA_FOLDER");
+                return string.IsNullOrEmpty(folder)
+                    ? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PlateCarree")
+                    : folder;
+            }
+        }
+
+        private static Model.RecentWorlds recentWorlds;
+        /// <summary>The worlds opened or saved most recently, kept between runs.</summary>
+        public static Model.RecentWorlds RecentWorlds
+            => recentWorlds ??= new Model.RecentWorlds(System.IO.Path.Combine(DataFolder, "recent.txt"));
 
         /// <summary>
         /// Invoked when the application is launched.
@@ -50,14 +66,11 @@ namespace PlateCarree
             PackageWorkspace.RemoveUnused(); // Left behind by copies of the app that crashed.
             MainWindow = new MainWindow();
             MainWindow.Closed += (sender, e) => PackageWorkspace.Dispose();
-            RootFrame.NavigationFailed += OnNavigationFailed;
             // A setup file passed on the command line (or by double-clicking an associated file) opens directly.
             // Unpackaged apps don't get it in args.Arguments, so read the process's own command line.
             string[] commandLine = Environment.GetCommandLineArgs();
             if (commandLine.Length > 1 && System.IO.File.Exists(commandLine[1]))
-                RootFrame.Navigate(typeof(View.Main), System.IO.Path.GetFullPath(commandLine[1]));
-            else
-                RootFrame.Navigate(typeof(View.Start));
+                MainWindow.MainPage.OpenAtStartup(System.IO.Path.GetFullPath(commandLine[1]));
             MainWindow.Activate();
         }
 
@@ -122,14 +135,5 @@ namespace PlateCarree
             };
         }
 
-        /// <summary>
-        /// Invoked when Navigation to a certain page fails
-        /// </summary>
-        /// <param name="sender">The Frame which failed navigation</param>
-        /// <param name="e">Details about the navigation failure</param>
-        private void OnNavigationFailed(object sender, NavigationFailedEventArgs e)
-        {
-            throw new Exception("Failed to load Page " + e.SourcePageType.FullName);
-        }
     }
 }

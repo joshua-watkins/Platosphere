@@ -34,10 +34,14 @@ namespace PlateCarree.UITests
         public static string ExePath => typeof(AppSession).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .Single(a => a.Key == "AppUnderTest").Value;
 
-        /// <summary>Starts the app, optionally with a file to open, and waits for its window.</summary>
-        public static AppSession Launch(string file = null)
+        /// <summary>
+        /// Starts the app, optionally with a file to open, and waits for its window. The app keeps its own files
+        /// (the recent worlds list) in <paramref name="dataFolder"/>, so tests never touch the user's.
+        /// </summary>
+        public static AppSession Launch(string dataFolder, string file = null)
         {
             ProcessStartInfo start = new ProcessStartInfo(ExePath) { UseShellExecute = false };
+            start.Environment["PLATECARREE_DATA_FOLDER"] = dataFolder;
             if (file != null)
                 start.ArgumentList.Add(file);
             Process process = Process.Start(start);
