@@ -85,6 +85,17 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        public void EqualPixels_GiveExactlyTheirValue()
+        {
+            // A one-colour map must sample as exactly that colour (1, not 0.99999994): the app relies on it, and a
+            // weighted sum of four equal values doesn't always give it in floating point.
+            MapImage full = Grey(4, 2, new byte[] { 255, 255, 255, 255, 255, 255, 255, 255 });
+            for (float latitude = -90; latitude <= 90; latitude += 7.5f)
+                for (float longitude = -180; longitude <= 180; longitude += 7.5f)
+                    Assert.AreEqual(1f, full.GetChannel(longitude, latitude, MapImage.Red), $"{longitude}, {latitude}");
+        }
+
+        [TestMethod]
         public void CurvedProjections_StillInterpolateBetweenMapPixels()
         {
             // A Mollweide map's middle row pair: the four pixels around the centre are all inside, so the blend is

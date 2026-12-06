@@ -53,10 +53,39 @@ namespace PlateCarree.Model
 
         private int Sum(int i) => pixels[i + Blue] + pixels[i + Green] + pixels[i + Red];
 
-        /// <summary>How much each of the four pixels around a sample counts; they add up to 1.</summary>
-        private readonly struct Weights(float w00, float w10, float w01, float w11)
+        /// <summary>
+        /// How much each of the four pixels around a sample counts. Normally that's the bilinear blend at (fx, fy),
+        /// worked out as two steps of linear interpolation so that equal pixels give exactly their own value. Near a
+        /// curved map's outline, it's explicit weights that leave the background out.
+        /// </summary>
+        private readonly struct Weights
         {
-            public float Blend(float v00, float v10, float v01, float v11) => w00 * v00 + w10 * v10 + w01 * v01 + w11 * v11;
+            private readonly float fx, fy, w00, w10, w01, w11;
+            private readonly bool isMasked;
+
+            public Weights(float fx, float fy)
+            {
+                this.fx = fx;
+                this.fy = fy;
+                w00 = w10 = w01 = w11 = 0;
+                isMasked = false;
+            }
+
+            public Weights(float w00, float w10, float w01, float w11)
+            {
+                fx = fy = 0;
+                (this.w00, this.w10, this.w01, this.w11) = (w00, w10, w01, w11);
+                isMasked = true;
+            }
+
+            public float Blend(float v00, float v10, float v01, float v11)
+            {
+                if (isMasked)
+                    return w00 * v00 + w10 * v10 + w01 * v01 + w11 * v11;
+                float top = v00 + (v10 - v00) * fx;
+                float bottom = v01 + (v11 - v01) * fx;
+                return top + (bottom - top) * fy;
+            }
         }
 
         /// <summary>
@@ -101,16 +130,20 @@ namespace PlateCarree.Model
             i01 = (row1 + x0) * BytesPerPixel;
             i11 = (row1 + x1) * BytesPerPixel;
 
-            float w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
-            if (!Projection.WrapsHorizontally) // A wrapping map fills its whole image: every pixel is map data.
+            weights = new Weights(fx, fy);
+            // A wrapping map fills its whole image: every pixel is map data.
+            if (!Projection.WrapsHorizontally)
             {
-                float m00 = IsOnMap(x0, y0) ? w00 : 0, m10 = IsOnMap(x1, y0) ? w10 : 0;
-                float m01 = IsOnMap(x0, y1) ? w01 : 0, m11 = IsOnMap(x1, y1) ? w11 : 0;
-                float total = m00 + m10 + m01 + m11;
-                if (total > 0)
-                    (w00, w10, w01, w11) = (m00 / total, m10 / total, m01 / total, m11 / total);
+                bool in00 = IsOnMap(x0, y0), in10 = IsOnMap(x1, y0), in01 = IsOnMap(x0, y1), in11 = IsOnMap(x1, y1);
+                if (!(in00 && in10 && in01 && in11))
+                {
+                    float m00 = in00 ? (1 - fx) * (1 - fy) : 0, m10 = in10 ? fx * (1 - fy) : 0;
+                    float m01 = in01 ? (1 - fx) * fy : 0, m11 = in11 ? fx * fy : 0;
+                    float total = m00 + m10 + m01 + m11;
+                    if (total > 0)
+                        weights = new Weights(m00 / total, m10 / total, m01 / total, m11 / total);
+                }
             }
-            weights = new Weights(w00, w10, w01, w11);
         }
 
         /// <summary>True if the centre of pixel (column, row) is inside the projection's outline.</summary>
