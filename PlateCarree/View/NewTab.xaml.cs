@@ -14,6 +14,11 @@ namespace PlateCarree.View
 
         public ViewModel.NewTab VM { get; set; }
 
+        /// <summary>
+        /// Puts focus on the first button, as if clicked, so there's no focus rectangle until the keyboard is used.
+        /// </summary>
+        public void FocusFirst() => FirstButton.Focus(FocusState.Pointer);
+
         private void OpenRecent(object sender, ItemClickEventArgs e) => _ = VM.OpenRecent.ExecuteAsync((RecentWorld)e.ClickedItem);
 
         private void RemoveRecent(object sender, RoutedEventArgs e)

@@ -18,4 +18,28 @@
     <SolidColorBrush Color="#268bd2" x:Key="AccentBlueBrush"/>
     <SolidColorBrush Color="#2aa198" x:Key="AccentCyanBrush"/>
     <SolidColorBrush Color="#859900" x:Key="AccentGreenBrush"/>
+
+    <!-- Tabs, as in VS Code: the strip is the title bar's colour, and the selected tab is the page's, so it joins
+         what it shows. The others are the strip's colour. -->
+    <SolidColorBrush x:Key="TabViewBackground" Color="#073642"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderBackground" Color="Transparent"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="#002b36"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderBackgroundPointerOver" Color="#04303b"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderBackgroundPressed" Color="#022d38"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderForeground" Color="#839496"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderForegroundPointerOver" Color="#93a1a1"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderForegroundPressed" Color="#839496"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderForegroundSelected" Color="#93a1a1"/>
+    <SolidColorBrush x:Key="TabViewSelectedItemBorderBrush" Color="#002b36"/>
+    <SolidColorBrush x:Key="TabViewItemSeparator" Color="#002b36"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderCloseButtonForeground" Color="#839496"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderCloseButtonForegroundPointerOver" Color="#93a1a1"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderCloseButtonForegroundPressed" Color="#93a1a1"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderCloseButtonBackgroundPointerOver" Color="#26839496"/>
+    <SolidColorBrush x:Key="TabViewItemHeaderCloseButtonBackgroundPressed" Color="#40839496"/>
+    <SolidColorBrush x:Key="TabViewButtonForeground" Color="#839496"/>
+    <SolidColorBrush x:Key="TabViewButtonForegroundPointerOver" Color="#93a1a1"/>
+    <SolidColorBrush x:Key="TabViewButtonForegroundPressed" Color="#93a1a1"/>
+    <SolidColorBrush x:Key="TabViewButtonBackgroundPointerOver" Color="#26839496"/>
+    <SolidColorBrush x:Key="TabViewButtonBackgroundPressed" Color="#40839496"/>
 </ResourceDictionary>

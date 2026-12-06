@@ -201,6 +201,90 @@ namespace PlateCarree.UITests
             }
         }
 
+        /// <summary>
+        /// Clicks the middle of an element with the real mouse, as a person would. Unlike invoking it through UI
+        /// Automation, this goes through Windows' hit testing, so it fails if something (such as the title bar's drag
+        /// area) takes the click instead.
+        /// </summary>
+        public void Click(AutomationElement element)
+        {
+            SetForegroundWindow(new IntPtr(Window.Current.NativeWindowHandle));
+            System.Windows.Rect bounds = element.Current.BoundingRectangle; // Physical screen pixels.
+            IntPtr previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            try
+            {
+                SetCursorPos((int)(bounds.X + bounds.Width / 2), (int)(bounds.Y + bounds.Height / 2));
+                Input[] inputs =
+                {
+                    new Input { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = MOUSEEVENTF_LEFTDOWN } },
+                    new Input { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = MOUSEEVENTF_LEFTUP } },
+                };
+                SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>());
+            }
+            finally
+            {
+                SetThreadDpiAwarenessContext(previous);
+            }
+        }
+
+        /// <summary>
+        /// Drags with the real mouse from a point in the window (in physical pixels from its top-left corner) by an
+        /// offset, and returns how far the window moved.
+        /// </summary>
+        public (int X, int Y) DragWindow(int fromX, int fromY, int byX, int byY)
+        {
+            IntPtr handle = new IntPtr(Window.Current.NativeWindowHandle);
+            SetForegroundWindow(handle);
+            IntPtr previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            try
+            {
+                GetWindowRect(handle, out Rect before);
+                SetCursorPos(before.Left + fromX, before.Top + fromY);
+                SendInput(1, [new Input { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = MOUSEEVENTF_LEFTDOWN } }], Marshal.SizeOf<Input>());
+                for (int step = 1; step <= 10; step++)
+                {
+                    Thread.Sleep(20);
+                    SetCursorPos(before.Left + fromX + byX * step / 10, before.Top + fromY + byY * step / 10);
+                }
+                SendInput(1, [new Input { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = MOUSEEVENTF_LEFTUP } }], Marshal.SizeOf<Input>());
+                Thread.Sleep(200);
+                GetWindowRect(handle, out Rect after);
+                return (after.Left - before.Left, after.Top - before.Top);
+            }
+            finally
+            {
+                SetThreadDpiAwarenessContext(previous);
+            }
+        }
+
+        private const uint INPUT_MOUSE = 0, MOUSEEVENTF_LEFTDOWN = 0x0002, MOUSEEVENTF_LEFTUP = 0x0004;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MouseInput
+        {
+            public int X, Y;
+            public uint MouseData, Flags, Time;
+            public IntPtr ExtraInfo;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Input
+        {
+            public uint Type;
+            public MouseInput Mouse;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern uint SendInput(uint count, Input[] inputs, int size);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetCursorPos(int x, int y);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetForegroundWindow(IntPtr window);
+
         private const uint PW_RENDERFULLCONTENT = 2;
         private static readonly IntPtr DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = new IntPtr(-4);
 

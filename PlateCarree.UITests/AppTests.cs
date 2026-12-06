@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Windows.Automation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PlateCarree.Model;
 using PlateCarree.Model.World;
@@ -40,6 +41,32 @@ namespace PlateCarree.UITests
 
         /// <summary>The app's own files for this test: a recent list of its own.</summary>
         private string DataFolder => PathOf("data");
+
+        [TestMethod]
+        public void TheMenus_OpenWithTheMouse_ThoughTheTitleBarDragsTheWindow()
+        {
+            app = AppSession.Launch(DataFolder);
+            app.WaitForName("Projection");
+
+            app.Click(app.WaitForName("File"));
+
+            app.WaitForName("Save as...");
+            app.WaitForName("Close tab");
+        }
+
+        [TestMethod]
+        public void TheTitleBar_DragsTheWindow()
+        {
+            app = AppSession.Launch(DataFolder);
+            app.WaitForName("Projection");
+            WindowPattern window = (WindowPattern)app.Window.GetCurrentPattern(WindowPattern.Pattern);
+            window.SetWindowVisualState(WindowVisualState.Normal); // A maximized window can't be dragged by a little.
+
+            // From the empty part of the title bar, right of the menus and left of the title.
+            (int x, int y) = app.DragWindow(400, 15, 60, 40);
+
+            Assert.AreEqual((60, 40), (x, y));
+        }
 
         [TestMethod]
         public void TheStartPanel_ReopensRecentWorlds()

@@ -15,6 +15,31 @@ namespace PlateCarree
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(Page.TitleBar);
             AppWindow.Closing += ConfirmClose;
+            Activated += (sender, args) => Page.ShowActive(args.WindowActivationState != WindowActivationState.Deactivated);
+            ColorCaptionButtons();
+            Page.ActualThemeChanged += (sender, args) => ColorCaptionButtons();
+        }
+
+        /// <summary>
+        /// Colours the minimize, maximize and close buttons from the theme, like the rest of the title bar. Windows
+        /// draws them, so they don't follow the theme's brushes by themselves.
+        /// </summary>
+        private void ColorCaptionButtons()
+        {
+            Windows.UI.Color Color(string key) => ((Microsoft.UI.Xaml.Media.SolidColorBrush)Application.Current.Resources[key]).Color;
+            Windows.UI.Color content = Color("PrimaryContentBrush"), emphasized = Color("EmphesizedContentBrush"), dim = Color("SecondaryContentBrush");
+            Windows.UI.Color hover = content, pressed = content;
+            hover.A = 0x26;
+            pressed.A = 0x40;
+
+            AppWindowTitleBar titleBar = AppWindow.TitleBar;
+            titleBar.ButtonBackgroundColor = titleBar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
+            titleBar.ButtonForegroundColor = content;
+            titleBar.ButtonInactiveForegroundColor = dim;
+            titleBar.ButtonHoverBackgroundColor = hover;
+            titleBar.ButtonHoverForegroundColor = emphasized;
+            titleBar.ButtonPressedBackgroundColor = pressed;
+            titleBar.ButtonPressedForegroundColor = emphasized;
         }
 
         public View.Main MainPage => Page;

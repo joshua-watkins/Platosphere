@@ -8,11 +8,14 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <!-- After the controls' own resources, so the Solarized colours override theirs (such as the tabs'). -->
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary Source="SolarizedLight.xaml" x:Key="Light"/>
+                        <ResourceDictionary Source="SolarizedDark.xaml" x:Key="Dark"/>
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
             </ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary Source="SolarizedLight.xaml" x:Key="Light"/>
-                <ResourceDictionary Source="SolarizedDark.xaml" x:Key="Dark"/>
-            </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

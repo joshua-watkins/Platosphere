@@ -14,7 +14,7 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="Projection"
+                <Button x:Name="FirstButton" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="Projection"
                         ToolTipService.ToolTip="A new world on a latitude and longitude grid" Command="{x:Bind Path=VM.NewProjection}"/>
                 <Button Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="Platonic Solid"
                         ToolTipService.ToolTip="A new world built from a subdivided Platonic solid" Command="{x:Bind Path=VM.NewPlatonicSolid}"/>
