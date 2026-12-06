@@ -166,6 +166,7 @@ namespace PlateCarree.ViewModelTests
                 Resolution = 9,
                 IsAutoResolution = true,
                 Tilt = -7.5f,
+                IsTopographyBrightHigh = false,
                 IsBathymetryBrightDeep = false,
             };
 
@@ -176,6 +177,7 @@ namespace PlateCarree.ViewModelTests
             Assert.AreEqual(9, setup.Resolution);
             Assert.IsTrue(setup.IsAutoResolution);
             Assert.AreEqual(-7.5f, setup.Tilt);
+            Assert.IsFalse(setup.IsTopographyBrightHigh);
             Assert.IsFalse(setup.IsBathymetryBrightDeep);
             Assert.IsNull(setup.TopographyPath, "no maps loaded");
         }

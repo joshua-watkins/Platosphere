@@ -1,0 +1,27 @@
+<UserControl
+    x:Class="PlateCarree.View.OutlinedText"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+    <!-- XAML text has no stroke, so the outline is the text again in the background colour, a pixel out each way. -->
+    <Grid>
+        <Grid.Resources>
+            <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource PrimaryBackgroundBrush}"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="TextAlignment" Value="Center"/>
+                <!-- Screen readers would read it nine times; whatever shows it names itself instead. -->
+                <Setter Property="AutomationProperties.AccessibilityView" Value="Raw"/>
+            </Style>
+        </Grid.Resources>
+        <TextBlock Text="{x:Bind Path=Text, Mode=OneWay}" Translation="-1,-1,0"/>
+        <TextBlock Text="{x:Bind Path=Text, Mode=OneWay}" Translation="0,-1,0"/>
+        <TextBlock Text="{x:Bind Path=Text, Mode=OneWay}" Translation="1,-1,0"/>
+        <TextBlock Text="{x:Bind Path=Text, Mode=OneWay}" Translation="-1,0,0"/>
+        <TextBlock Text="{x:Bind Path=Text, Mode=OneWay}" Translation="1,0,0"/>
+        <TextBlock Text="{x:Bind Path=Text, Mode=OneWay}" Translation="-1,1,0"/>
+        <TextBlock Text="{x:Bind Path=Text, Mode=OneWay}" Translation="0,1,0"/>
+        <TextBlock Text="{x:Bind Path=Text, Mode=OneWay}" Translation="1,1,0"/>
+        <TextBlock Text="{x:Bind Path=Text, Mode=OneWay}" Foreground="{x:Bind Path=Foreground, Mode=OneWay}"/>
+    </Grid>
+</UserControl>

@@ -88,6 +88,23 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
+        [DataRow(true, 6378.137f + 8.848f)]
+        [DataRow(false, 6378.137f)]
+        public async Task Generate_ReadsTopographyBrightAsHigh_OrReversed(bool brightIsHigh, float equatorialRadius)
+        {
+            WorldTab tab = new WorldTab(Geometry.Octahedron) { Resolution = 2, IsTopographyBrightHigh = brightIsHigh };
+            Assert.IsTrue(new WorldTab(Geometry.Octahedron).IsTopographyBrightHigh, "bright is high unless changed");
+            tab.TopographyPicker.UseMap(Flat(255, 255, 255), null); // White: the highest ground, or sea level reversed.
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+
+            float[] vertices = tab.GeneratedWorld.GetVertexBuffer();
+            float widest = Enumerable.Range(0, vertices.Length / 3).Max(i => System.MathF.Sqrt(vertices[3 * i] * vertices[3 * i] + vertices[3 * i + 1] * vertices[3 * i + 1]));
+            Assert.AreEqual(equatorialRadius, widest, 0.01f);
+        }
+
+        [TestMethod]
         public async Task Generate_UsesTheSettingsAtTheMomentItStarted()
         {
             WorldTab tab = TabWithTopography(Geometry.Tetrahedron, 2);

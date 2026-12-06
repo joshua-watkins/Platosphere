@@ -38,9 +38,15 @@ namespace PlateCarree.ViewModel
                 {
                     single = value;
                     OnPropertyChanged(nameof(Single));
+                    OnPropertyChanged(nameof(HasPreview));
+                    OnPropertyChanged(nameof(HasNoPreview));
                 }
             }
         }
+
+        /// <summary>True when there's a preview to show, so the picker's button lets it show through.</summary>
+        public bool HasPreview => Single != null;
+        public bool HasNoPreview => Single == null;
 
         private Model.MapImage map;
         /// <summary>The loaded map, or null. Immutable, so safe to sample from a background thread.</summary>

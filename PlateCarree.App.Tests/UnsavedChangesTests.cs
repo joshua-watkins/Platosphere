@@ -55,6 +55,7 @@ namespace PlateCarree.ViewModelTests
             IsAChange(tab => tab.Resolution = 8, "resolution");
             IsAChange(tab => tab.IsAutoResolution = true, "auto resolution");
             IsAChange(tab => tab.Tilt = -10, "tilt");
+            IsAChange(tab => tab.IsTopographyBrightHigh = false, "bright is high");
             IsAChange(tab => tab.IsBathymetryBrightDeep = false, "bright is deep");
             IsAChange(tab => tab.TopographyPicker.UseMap(Blank(), PathOf("topo.png")), "topography map");
             IsAChange(tab => tab.BathymetryPicker.UseMap(Blank(), PathOf("deep.png")), "bathymetry map");
@@ -90,7 +91,7 @@ namespace PlateCarree.ViewModelTests
         public async Task OpeningWithAMissingMap_IsNotAChange()
         {
             await new WorldTab(Geometry.Cube).SaveAsync(PathOf("world.xtw"));
-            string xml = File.ReadAllText(PathOf("world.xtw")).Replace("<Topography />", "<Topography path=\"gone.png\" />");
+            string xml = File.ReadAllText(PathOf("world.xtw")).Replace("<Topography ", "<Topography path=\"gone.png\" ");
             File.WriteAllText(PathOf("world.xtw"), xml);
 
             (WorldTab tab, List<string> problems) = await WorldTab.OpenAsync(PathOf("world.xtw"));

@@ -51,10 +51,10 @@ namespace PlateCarree.ViewModel
 
         /// <summary>Everything a saved world records, to tell whether the tab has changed since it was saved.</summary>
         private sealed record SavedState(string Name, Geometry Geometry, int Resolution, bool IsAutoResolution, float Tilt,
-            bool IsBathymetryBrightDeep, string TopographyPath, string BathymetryPath, string VegetationPath);
+            bool IsTopographyBrightHigh, bool IsBathymetryBrightDeep, string TopographyPath, string BathymetryPath, string VegetationPath);
 
         private SavedState CurrentState() => new SavedState(string.IsNullOrEmpty(Name) ? null : Name, Geometry, Resolution,
-            IsAutoResolution, Tilt, IsBathymetryBrightDeep, TopographyPicker.FilePath, BathymetryPicker.FilePath, VegetationPicker.FilePath);
+            IsAutoResolution, Tilt, IsTopographyBrightHigh, IsBathymetryBrightDeep, TopographyPicker.FilePath, BathymetryPicker.FilePath, VegetationPicker.FilePath);
 
         /// <summary>The state when the tab was last saved, opened or created.</summary>
         private SavedState savedState;
@@ -110,11 +110,11 @@ namespace PlateCarree.ViewModel
             Geometry geometry = Geometry;
             int resolution = Resolution;
             MapImage topography = TopographyPicker.Map, bathymetry = BathymetryPicker.Map, vegetation = VegetationPicker.Map;
-            bool brightIsDeep = IsBathymetryBrightDeep, textured = IsTextured, shaded = IsReliefShaded;
+            bool brightIsHigh = IsTopographyBrightHigh, brightIsDeep = IsBathymetryBrightDeep, textured = IsTextured, shaded = IsReliefShaded;
             if (topography == null)
                 return;
-            Func<float, float, float> topographyHeight = (lon, lat) => topography.GetBrightness(lon, lat) * MaxElevation;
-            Func<float, float, float> bathymetryHeight = (lon, lat) => bathymetry == null ? 0f : -MaxOceanDepth * BathymetryDepth(bathymetry, brightIsDeep, lon, lat);
+            Func<float, float, float> topographyHeight = (lon, lat) => MaxElevation * Level(topography, brightIsHigh, lon, lat);
+            Func<float, float, float> bathymetryHeight = (lon, lat) => bathymetry == null ? 0f : -MaxOceanDepth * Level(bathymetry, brightIsDeep, lon, lat);
             GeneratedHeights heights = new GeneratedHeights((lon, lat) => topographyHeight(lon, lat) + bathymetryHeight(lon, lat),
                 Math.Max(topography.Width, bathymetry?.Width ?? 0));
 
@@ -479,6 +479,7 @@ namespace PlateCarree.ViewModel
                 Resolution = setup.Resolution, // Already within World's valid range; unusual levels show a warning.
                 IsAutoResolution = setup.IsAutoResolution,
                 Tilt = setup.Tilt,
+                IsTopographyBrightHigh = setup.IsTopographyBrightHigh,
                 IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep,
             };
             tab.UpdateTitle();
@@ -531,6 +532,7 @@ namespace PlateCarree.ViewModel
             Resolution = Resolution,
             IsAutoResolution = IsAutoResolution,
             Tilt = Tilt,
+            IsTopographyBrightHigh = IsTopographyBrightHigh,
             IsBathymetryBrightDeep = IsBathymetryBrightDeep,
             TopographyPath = TopographyPicker.FilePath,
             BathymetryPath = BathymetryPicker.FilePath,
@@ -626,8 +628,29 @@ namespace PlateCarree.ViewModel
         private const float MaxElevation = 8.848f; // km, the height of the brightest topography pixel (Mount Everest).
         private const float MaxOceanDepth = 8f; // km, deepest value a bathymetry map can express.
 
+        private bool isTopographyBrightHigh = true;
+        /// <summary>
+        /// True when bright topography pixels are high ground and black is sea level; false when black is high and
+        /// white is sea level.
+        /// </summary>
+        public bool IsTopographyBrightHigh
+        {
+            get => isTopographyBrightHigh;
+            set
+            {
+                if (value != isTopographyBrightHigh)
+                {
+                    isTopographyBrightHigh = value;
+                    OnPropertyChanged(nameof(IsTopographyBrightHigh));
+                }
+            }
+        }
+
         private bool isBathymetryBrightDeep = true;
-        /// <summary>True when bright bathymetry pixels mean deep water; false when bright means shallow.</summary>
+        /// <summary>
+        /// True when bright bathymetry pixels are deep water and black is sea level; false when black is deep and
+        /// white is sea level.
+        /// </summary>
         public bool IsBathymetryBrightDeep
         {
             get => isBathymetryBrightDeep;
@@ -641,11 +664,14 @@ namespace PlateCarree.ViewModel
             }
         }
 
-        /// <summary>Normalized depth at a coordinate, 0 (sea level) to 1 (MaxOceanDepth).</summary>
-        private static float BathymetryDepth(MapImage bathymetry, bool brightIsDeep, float longitude, float latitude)
+        /// <summary>
+        /// A height or depth map's level at a coordinate, from 0 (sea level) to 1 (the highest or deepest it shows):
+        /// its brightness, or the reverse when <paramref name="brightIsFar"/> is false.
+        /// </summary>
+        private static float Level(MapImage map, bool brightIsFar, float longitude, float latitude)
         {
-            float brightness = bathymetry.GetBrightness(longitude, latitude);
-            return brightIsDeep ? brightness : 1f - brightness;
+            float brightness = map.GetBrightness(longitude, latitude);
+            return brightIsFar ? brightness : 1f - brightness;
         }
 
         public bool IsTopographyLoaded => TopographyPicker.IsComplete;

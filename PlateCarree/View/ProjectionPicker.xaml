@@ -1,7 +1,47 @@
 ﻿<UserControl
     x:Class="PlateCarree.View.ProjectionPicker"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:v="using:PlateCarree.View">
+    <UserControl.Resources>
+        <!-- Over a loaded map: no background, so the map shows, only a light tint while pointed at or pressed. -->
+        <Style x:Key="OverPreviewButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{ThemeResource PrimaryContentBrush}"/>
+            <Setter Property="UseSystemFocusVisuals" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="{TemplateBinding Background}" CornerRadius="{ThemeResource ControlCornerRadius}">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal"/>
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Tint.Opacity" Value="0.3"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Tint.Opacity" Value="0.5"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="Content.Opacity" Value="0.5"/>
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <Border x:Name="Tint" Background="{ThemeResource PrimaryBackgroundBrush}" Opacity="0"/>
+                            <ContentPresenter x:Name="Content" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
@@ -14,7 +54,16 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Image Grid.ColumnSpan="4" Grid.RowSpan="2" Source="{x:Bind Path=VM.Single, Mode=OneWay}" Visibility="{x:Bind Path=IsSingleMap, Mode=OneWay}"/>
-        <Button Grid.ColumnSpan="4" Grid.RowSpan="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="{x:Bind Path=PickerMessage, Mode=OneWay}" Command="{x:Bind Path=VM.PickSingleImage}" Visibility="{x:Bind Path=IsSingleMap, Mode=OneWay}"/>
+        <!-- Until a map is loaded, an ordinary button; then one that lets the map show, its text outlined. -->
+        <Grid Grid.ColumnSpan="4" Grid.RowSpan="2" Visibility="{x:Bind Path=IsSingleMap, Mode=OneWay}">
+            <Button HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="{x:Bind Path=PickerMessage, Mode=OneWay}"
+                    Command="{x:Bind Path=VM.PickSingleImage}" Visibility="{x:Bind Path=VM.HasNoPreview, Mode=OneWay}"/>
+            <Button HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource OverPreviewButtonStyle}"
+                    AutomationProperties.Name="{x:Bind Path=PickerMessage, Mode=OneWay}"
+                    Command="{x:Bind Path=VM.PickSingleImage}" Visibility="{x:Bind Path=VM.HasPreview, Mode=OneWay}">
+                <v:OutlinedText Text="{x:Bind Path=PickerMessage, Mode=OneWay}"/>
+            </Button>
+        </Grid>
         <Image Grid.Column="0" Grid.Row="0" Source="{x:Bind Path=VM.A1, Mode=OneWay}" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
         <Button Grid.Column="0" Grid.Row="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="A1" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
         <Image Grid.Column="0" Grid.Row="1" Source="{x:Bind Path=VM.A2, Mode=OneWay}" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>

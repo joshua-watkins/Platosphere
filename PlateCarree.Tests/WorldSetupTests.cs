@@ -31,6 +31,7 @@ namespace PlateCarree.Tests
                 Resolution = 9,
                 IsAutoResolution = true,
                 Tilt = 23.44f,
+                IsTopographyBrightHigh = false,
                 IsBathymetryBrightDeep = false,
                 TopographyPath = Path.Combine(Base, "topo.png"),
                 BathymetryPath = Path.Combine(Base, "maps", "bath.png"),
@@ -44,6 +45,7 @@ namespace PlateCarree.Tests
             Assert.AreEqual(setup.Resolution, copy.Resolution);
             Assert.AreEqual(setup.IsAutoResolution, copy.IsAutoResolution);
             Assert.AreEqual(setup.Tilt, copy.Tilt);
+            Assert.AreEqual(setup.IsTopographyBrightHigh, copy.IsTopographyBrightHigh);
             Assert.AreEqual(setup.IsBathymetryBrightDeep, copy.IsBathymetryBrightDeep);
             Assert.AreEqual(setup.TopographyPath, copy.TopographyPath);
             Assert.AreEqual(setup.BathymetryPath, copy.BathymetryPath);
@@ -88,6 +90,7 @@ namespace PlateCarree.Tests
 
             Assert.AreEqual(Geometry.Tetrahedron, setup.Geometry);
             Assert.AreEqual(6, setup.Resolution);
+            Assert.IsTrue(setup.IsTopographyBrightHigh);
             Assert.IsTrue(setup.IsBathymetryBrightDeep);
             Assert.IsNull(setup.TopographyPath);
         }

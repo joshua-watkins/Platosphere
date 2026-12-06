@@ -51,9 +51,11 @@ for comparison and for maps that suit it.
      kilometres;
    - raised along the surface normal by the **topography** map: black is sea
      level and white is 8.848 km, the height of Mount Everest;
-   - lowered by the **bathymetry** map, if there is one, by up to 8 km. A
-     check box chooses whether bright pixels are deep or shallow, since data
-     sets differ;
+   - lowered by the **bathymetry** map, if there is one, by up to 8 km: black
+     is sea level and white is the deepest;
+
+   Either map can be read the other way round, white as sea level, since data
+   sets differ.
    - coloured by the **vegetation** map, if there is one, or else white.
 4. **View and export.** The mesh is drawn with Direct3D 11. Export writes it
    as a Wavefront OBJ file.
@@ -81,7 +83,10 @@ In a world tab:
   bathymetry and vegetation are optional. Any format Windows can decode
   works: PNG, JPEG, TIFF, BMP, GIF, DDS and any other codecs installed. Maps
   are read as plate carrée, so the image should be twice as wide as it is
-  tall.
+  tall. Once a map is loaded it shows in its box, which you can click again to
+  choose another.
+- **Bright is high** and **Bright is deep:** checked, white is the highest
+  ground or the deepest water and black is sea level; unchecked, the reverse.
 - **Platonic Base:** which solid to subdivide.
 - **Resolution:** how fine the mesh is. Check **auto** to have it follow your
   maps instead.
@@ -103,6 +108,8 @@ In a world tab:
   an Earth-sized world), which is where a new world is first shown from.
   Dragging the view turns the world, and the mouse wheel zooms; the sliders
   follow.
+- Every slider has a box beside it (r's is above it) showing its value, where
+  you can type an exact one.
 - Before a world is generated, the view shows the chosen geometry as it is
   before subdivision.
 
@@ -142,7 +149,7 @@ within the usual range.
 
 | Extension | What it is |
 | --- | --- |
-| `.xtw` | **Extensible Terminus World.** The world's settings as XML: name, geometry, resolution, tilt, the bathymetry setting and the paths of its maps. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
+| `.xtw` | **Extensible Terminus World.** The world's settings as XML: name, geometry, resolution, tilt, the bright-is-high and bright-is-deep settings and the paths of its maps. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
 | `.ptw` | **Packaged Terminus World.** One file holding the settings and copies of the maps: a zip with `world.xtw` and a `maps` folder. Use it to share or archive a world. A package may hold at most 1 GB once extracted; for larger maps, save an `.xtw`. |
 | `.obj` | **Export.** The generated mesh as Wavefront OBJ: vertices in kilometres with +Z pointing to the north pole, each vertex's colour as three extra values after its position, and triangles wound counter-clockwise seen from outside. |
 

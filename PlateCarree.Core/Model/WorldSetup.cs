@@ -20,6 +20,9 @@ namespace PlateCarree.Model
         public int Resolution { get; set; } = 6;
         public bool IsAutoResolution { get; set; }
         public float Tilt { get; set; }
+        /// <summary>True when bright topography pixels are high ground and black is sea level; false for the reverse.</summary>
+        public bool IsTopographyBrightHigh { get; set; } = true;
+        /// <summary>True when bright bathymetry pixels are deep water and black is sea level; false for the reverse.</summary>
         public bool IsBathymetryBrightDeep { get; set; } = true;
 
         /// <summary>Full paths of the map images, or null for maps that aren't set.</summary>
@@ -44,7 +47,7 @@ namespace PlateCarree.Model
                 new XElement("Resolution", new XAttribute("auto", IsAutoResolution), Resolution),
                 new XElement("Tilt", Tilt.ToString(CultureInfo.InvariantCulture)),
                 new XElement("Maps",
-                    MapElement("Topography", TopographyPath, baseDirectory),
+                    MapElement("Topography", TopographyPath, baseDirectory, new XAttribute("brightIsHigh", IsTopographyBrightHigh)),
                     MapElement("Bathymetry", BathymetryPath, baseDirectory, new XAttribute("brightIsDeep", IsBathymetryBrightDeep)),
                     MapElement("Vegetation", VegetationPath, baseDirectory)));
 
@@ -111,6 +114,7 @@ namespace PlateCarree.Model
             setup.TopographyPath = MapPath(maps?.Element("Topography"), baseDirectory);
             setup.BathymetryPath = MapPath(maps?.Element("Bathymetry"), baseDirectory);
             setup.VegetationPath = MapPath(maps?.Element("Vegetation"), baseDirectory);
+            setup.IsTopographyBrightHigh = (bool?)maps?.Element("Topography")?.Attribute("brightIsHigh") ?? true;
             setup.IsBathymetryBrightDeep = (bool?)maps?.Element("Bathymetry")?.Attribute("brightIsDeep") ?? true;
             return setup;
         }

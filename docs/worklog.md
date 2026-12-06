@@ -2041,6 +2041,31 @@ state. They get the same generated colours.
 That is softer than Windows' white or black, as Solarized intends. Emphasized content (base1 or base01) is
 used for focus outlines.
 
+## 41. Map boxes, value boxes and bright-is-high
+
+**Map boxes:** the Solarized buttons are opaque, so the button over each map box hid the loaded map. Before,
+Windows' button fill was nearly transparent.
+- **With no map,** the box is still an ordinary button.
+- **Once a map is loaded,** a second button takes its place. It has no background, only a light tint while
+  pointed at or pressed, so the map shows.
+- **Its text is outlined** in the background colour so it stays readable on any map. XAML text has no
+  stroke, so the outline is the text drawn eight more times, a pixel out each way (`View\OutlinedText`). The
+  copies are hidden from screen readers; the button names itself.
+- **The split-map buttons** (A1 to D2) are unchanged, as split maps don't work yet.
+
+**Value boxes:** every slider has a NumberBox for typing an exact value: latitude, longitude, r, relief,
+resolution and tilt. Each is to the left of its slider, except r's, which is above its vertical slider.
+- **Both bind to the same property,** so either one moves the other.
+- **The boxes round what they show,** to 0.01° for angles, 0.1 for relief and 4 significant figures for r.
+  r is kilometres for a world but a few units for the preview. A typed value is kept as typed: typing 12.34
+  gives the slider 12.34, checked through UI Automation.
+
+**Bright is high:** a topography check box like bathymetry's. It's checked by default: white is the highest
+ground and black is sea level, as before. Unchecked, black is the highest. It's saved in the .xtw as
+`brightIsHigh` on the `Topography` element. Files without it read as checked, so the format version stays 1.
+
+**Bright is deep** was already checked by default (white deepest, black sea level). Only its tooltip and
+automation name are new.
 ### For later: lighting by time of year
 
 You'd like lighting to follow the time of year eventually. Today's light is a relief-map convention, the same

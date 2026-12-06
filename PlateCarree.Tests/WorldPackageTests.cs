@@ -49,6 +49,7 @@ namespace PlateCarree.Tests
             Resolution = 9,
             IsAutoResolution = true,
             Tilt = -12.5f,
+            IsTopographyBrightHigh = false,
             IsBathymetryBrightDeep = false,
             TopographyPath = WriteFile(Path.Combine("source", "Elevation.PNG"), Bytes(1)),
             BathymetryPath = WriteFile(Path.Combine("source", "deep", "sea.jpg"), Bytes(2)),
@@ -91,6 +92,7 @@ namespace PlateCarree.Tests
             Assert.AreEqual(original.Resolution, copy.Resolution);
             Assert.AreEqual(original.IsAutoResolution, copy.IsAutoResolution);
             Assert.AreEqual(original.Tilt, copy.Tilt);
+            Assert.AreEqual(original.IsTopographyBrightHigh, copy.IsTopographyBrightHigh);
             Assert.AreEqual(original.IsBathymetryBrightDeep, copy.IsBathymetryBrightDeep);
             CollectionAssert.AreEqual(File.ReadAllBytes(original.TopographyPath), File.ReadAllBytes(copy.TopographyPath));
             CollectionAssert.AreEqual(File.ReadAllBytes(original.BathymetryPath), File.ReadAllBytes(copy.BathymetryPath));
