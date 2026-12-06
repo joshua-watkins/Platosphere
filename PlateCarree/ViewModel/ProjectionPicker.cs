@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Windows.Foundation;
@@ -182,14 +184,25 @@ namespace PlateCarree.ViewModel
         {
             FileOpenPicker filePicker = new FileOpenPicker();
             WinRT.Interop.InitializeWithWindow.Initialize(filePicker, App.MainWindowHandle);
-            filePicker.FileTypeFilter.Add(".png");
-            filePicker.FileTypeFilter.Add(".jpg"); // TODO: check WIC formats, know DDS is in it.
-            filePicker.FileTypeFilter.Add(".jpeg");
-            filePicker.FileTypeFilter.Add(".tif");
-            filePicker.FileTypeFilter.Add(".tiff");
+            foreach (string extension in ImageFileExtensions())
+                filePicker.FileTypeFilter.Add(extension);
             StorageFile file = await filePicker.PickSingleFileAsync();
             if (file != null)
                 await LoadFromPathAsync(file.Path);
+        }
+
+        /// <summary>
+        /// The file extensions of every image format Windows can decode here (".png", ".jpg", ".tif", ".dds" and
+        /// so on, plus any codecs the user has installed, such as WebP or HEIF), lower-cased and without repeats.
+        /// These are the formats <see cref="LoadFromPathAsync"/> accepts, since it decodes with the same codecs.
+        /// </summary>
+        public static IReadOnlyList<string> ImageFileExtensions()
+        {
+            SortedSet<string> extensions = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (BitmapCodecInformation codec in BitmapDecoder.GetDecoderInformationEnumerator())
+                foreach (string extension in codec.FileExtensions)
+                    extensions.Add(extension.ToLowerInvariant());
+            return extensions.ToList();
         }
 
         /// <summary>The full path of the loaded image, or null.</summary>
