@@ -111,6 +111,45 @@ namespace PlateCarree.UITests
             Assert.IsNull(app.FindByName("Something went wrong"));
         }
 
+        [TestMethod]
+        public void ShowAsTexture_RedrawsTheWorldWithTheMap()
+        {
+            app = AppSession.Launch(WriteSetup());
+            app.WaitForName("Generate World");
+            AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
+            app.SetValue("Resolution", 3); // Coarse, so one colour per vertex looks quite unlike the map.
+            app.Invoke("Generate World");
+            AppSession.Poll(() => app.FindByName("Something went wrong") == null && !GenerateIsRunning(), done => done, "the world to generate");
+            using Bitmap colours = SettledCapture();
+            SaveCapture(colours, "vertex-colours");
+
+            app.Toggle("Textured");
+
+            AppSession.Poll(() => { using Bitmap now = app.Capture(); return ViewDifference(colours, now); },
+                difference => difference > 0.01, "the textured world to be drawn");
+            using Bitmap textured = SettledCapture();
+            SaveCapture(textured, "textured");
+            Assert.IsNull(app.FindByName("Couldn't redraw the world"));
+        }
+
+        private bool GenerateIsRunning() => !app.IsEnabled("Generate World");
+
+        /// <summary>
+        /// Saves a capture for a person to look at, when the PLATECARREE_UITEST_CAPTURES environment variable names
+        /// a folder. Tests don't need it; it's for checking how things look.
+        /// </summary>
+        private void SaveCapture(Bitmap capture, string name)
+        {
+            string captures = Environment.GetEnvironmentVariable("PLATECARREE_UITEST_CAPTURES");
+            if (!string.IsNullOrEmpty(captures))
+            {
+                Directory.CreateDirectory(captures);
+                capture.Save(Path.Combine(captures, $"{TestContext.TestName}-{name}.png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
+        }
+
+        public TestContext TestContext { get; set; }
+
         /// <summary>
         /// The window once its 3D view has stopped changing, so a later difference comes from what the test did and
         /// not from the first frames still arriving.

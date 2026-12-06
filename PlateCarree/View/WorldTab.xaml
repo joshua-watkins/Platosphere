@@ -61,6 +61,18 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="12"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="4"/>
+                    <ColumnDefinition Width="20"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="1" Text="Show as texture"/>
+                <CheckBox Grid.Column="3" AutomationProperties.AutomationId="Textured" AutomationProperties.Name="Show as texture"
+                          ToolTipService.ToolTip="Draw the vegetation map over the world at its full detail, instead of one colour per vertex"
+                          IsEnabled="{x:Bind Path=VM.IsVegetationLoaded, Mode=OneWay}" IsChecked="{x:Bind Path=VM.IsTextured, Mode=TwoWay}"/>
+            </Grid>
+            <Grid Height="20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="4"/>
                     <ColumnDefinition Width="20"/>

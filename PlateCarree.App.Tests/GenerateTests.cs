@@ -102,6 +102,60 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
+        public async Task Textured_DrawsTheVegetationMapAsATexture_AndTogglingRedrawsWithoutGenerating()
+        {
+            WorldTab tab = TabWithTopography(Geometry.Icosahedron, 3);
+            tab.VegetationPicker.UseMap(Flat(0, 255, 0), null);
+            tab.IsTextured = true;
+            await tab.Redrawing; // Nothing generated yet: nothing to redraw.
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+
+            Assert.AreEqual(MeshType.Textured, renderer.Mesh.Type);
+            Assert.IsGreaterThan(World.MeshSize(Geometry.Icosahedron, 3).Vertices, (long)renderer.Mesh.VertexCount, "plus the seam and pole copies");
+            World world = tab.GeneratedWorld;
+
+            List<bool> generating = new List<bool>();
+            tab.PropertyChanged += (sender, e) => { if (e.PropertyName == nameof(WorldTab.IsGenerating)) generating.Add(tab.IsGenerating); };
+            tab.IsTextured = false;
+            await tab.Redrawing;
+
+            Assert.AreEqual(MeshType.Colored, renderer.Mesh.Type);
+            Assert.AreSame(world, tab.GeneratedWorld, "the same world, drawn another way");
+            CollectionAssert.AreEqual(new[] { true, false }, generating, "the progress bar shows while it redraws");
+
+            tab.IsTextured = true;
+            await tab.Redrawing;
+            Assert.AreEqual(MeshType.Textured, renderer.Mesh.Type);
+        }
+
+        [TestMethod]
+        public async Task Textured_WithoutAVegetationMap_DrawsVertexColours()
+        {
+            WorldTab tab = TabWithTopography(Geometry.Octahedron, 2);
+            tab.IsTextured = true;
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+
+            Assert.AreEqual(MeshType.Colored, renderer.Mesh.Type);
+            Assert.IsFalse(tab.IsVegetationLoaded);
+        }
+
+        [TestMethod]
+        public void LoadingVegetation_IsReported_SoTheTextureOptionCanBeEnabled()
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube);
+            List<string> changed = new List<string>();
+            tab.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
+
+            tab.VegetationPicker.UseMap(Flat(0, 255, 0), null);
+
+            CollectionAssert.Contains(changed, nameof(WorldTab.IsVegetationLoaded));
+        }
+
+        [TestMethod]
         public async Task Export_WritesTheGeneratedWorld()
         {
             WorldTab tab = TabWithTopography(Geometry.Octahedron, 2);

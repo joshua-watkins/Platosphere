@@ -28,6 +28,11 @@ namespace PlateCarree.ViewModel
                     GenerateWorld.OnCanExecuteChanged();
                 }
             };
+            VegetationPicker.PropertyChanged += (sender, e) =>
+            {
+                if (e.PropertyName == nameof(ProjectionPicker.IsComplete))
+                    OnPropertyChanged(nameof(IsVegetationLoaded));
+            };
             // Any map can add detail, so automatic resolution follows all three.
             foreach (ProjectionPicker picker in new[] { TopographyPicker, BathymetryPicker, VegetationPicker })
                 picker.PropertyChanged += (sender, e) =>
@@ -61,13 +66,14 @@ namespace PlateCarree.ViewModel
             Geometry geometry = Geometry;
             int resolution = Resolution;
             MapImage topography = TopographyPicker.Map, bathymetry = BathymetryPicker.Map, vegetation = VegetationPicker.Map;
-            bool brightIsDeep = IsBathymetryBrightDeep;
+            bool brightIsDeep = IsBathymetryBrightDeep, textured = IsTextured;
             if (topography == null)
                 return;
 
             World world;
             Rendering.Mesh mesh;
-            IsGenerating = true;
+            int generation = ++generationCount;
+            SetBusy(true);
             try
             {
                 (world, mesh) = await Task.Run(() =>
@@ -77,18 +83,114 @@ namespace PlateCarree.ViewModel
                         (lon, lat) => topography.GetBrightness(lon, lat) * MaxElevation,
                         (lon, lat) => bathymetry == null ? 0f : -MaxOceanDepth * BathymetryDepth(bathymetry, brightIsDeep, lon, lat),
                         (lon, lat, channel) => vegetation == null ? 1f : vegetation.GetChannel(lon, lat, channel));
-                    return (world, Rendering.Mesh.FromColors(world.GetVertexBuffer(), world.GetColorBuffer(), world.GetIndexBuffer()));
+                    return (world, BuildMesh(world, textured ? vegetation : null));
                 });
             }
             finally
             {
-                IsGenerating = false;
+                SetBusy(false);
             }
 
-            // Back on the UI thread.
+            // Back on the UI thread. A Generate started since then has the newer world.
+            if (generation != generationCount || IsClosed)
+                return;
             GeneratedWorld = world;
+            generatedVegetation = vegetation;
+            meshRenderer = renderer;
+            ++meshBuild; // Any redraw still running is of the old world.
             renderer.Mesh = mesh; // Also keeps the camera above the world's highest point.
             renderer.Camera.Radius = 15000;
+            if (textured != IsTextured) // Changed while generating.
+                await RedrawAsync();
+        }
+
+        private int busyCount;
+        /// <summary>Generating and redrawing can overlap; the progress bar shows while either runs.</summary>
+        private void SetBusy(bool starting)
+        {
+            busyCount += starting ? 1 : -1;
+            IsGenerating = busyCount > 0;
+        }
+
+        /// <summary>
+        /// The mesh to draw for a generated world: one colour per vertex, or, given a texture, the map drawn over
+        /// it at full detail (shrunk to the largest texture a graphics card is sure to hold).
+        /// </summary>
+        private static Rendering.Mesh BuildMesh(World world, MapImage texture)
+        {
+            if (texture == null)
+                return Rendering.Mesh.FromColors(world.GetVertexBuffer(), world.GetColorBuffer(), world.GetIndexBuffer());
+            (float[] vertices, float[] coordinates, int[] indices) = world.GetTexturedBuffers();
+            (byte[] pixels, int width, int height) = texture.ToPlateCarreeTexture(Rendering.Mesh.MaxTextureSize);
+            return Rendering.Mesh.FromCoordinates(vertices, coordinates, indices, pixels, width, height);
+        }
+
+        /// <summary>The renderer the world was last generated into, and the vegetation map it used.</summary>
+        private Rendering.MeshRenderer meshRenderer;
+        private MapImage generatedVegetation;
+        /// <summary>
+        /// Count Generates and mesh builds, so a slow one that finishes after a newer one started doesn't replace
+        /// its result.
+        /// </summary>
+        private int generationCount, meshBuild;
+
+        /// <summary>
+        /// Rebuilds the generated world's mesh with or without its texture, without generating it again. The world
+        /// is drawn from the maps it was generated from, so a vegetation map chosen since then waits for Generate.
+        /// </summary>
+        private async Task RedrawAsync()
+        {
+            World world = GeneratedWorld;
+            Rendering.MeshRenderer renderer = meshRenderer;
+            if (world == null || renderer == null)
+                return;
+            MapImage texture = IsTextured ? generatedVegetation : null;
+            int build = ++meshBuild;
+            SetBusy(true);
+            try
+            {
+                Rendering.Mesh mesh = await Task.Run(() => BuildMesh(world, texture));
+                if (build == meshBuild && world == GeneratedWorld && !IsClosed)
+                    renderer.Mesh = mesh;
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+        }
+
+        private bool isTextured;
+        /// <summary>
+        /// True to draw the vegetation map over the world as a texture, at the map's own detail, instead of one colour
+        /// per vertex. Changing it redraws a generated world straight away. A view setting: it isn't saved.
+        /// </summary>
+        public bool IsTextured
+        {
+            get => isTextured;
+            set
+            {
+                if (value != isTextured)
+                {
+                    isTextured = value;
+                    OnPropertyChanged(nameof(IsTextured));
+                    Redrawing = RedrawReportingErrorsAsync();
+                }
+            }
+        }
+
+        /// <summary>The redraw the last change of <see cref="IsTextured"/> started (for tests); it never throws.</summary>
+        internal Task Redrawing { get; private set; } = Task.CompletedTask;
+
+        private async Task RedrawReportingErrorsAsync()
+        {
+            try
+            {
+                await RedrawAsync();
+            }
+            catch (Exception e) // Such as running out of memory for a large texture.
+            {
+                await App.ShowErrorAsync("Couldn't redraw the world", e);
+            }
         }
 
         public WorldTab(Geometry geometry) : this()
@@ -253,6 +355,8 @@ namespace PlateCarree.ViewModel
         protected override void OnClosed()
         {
             GeneratedWorld = null;
+            generatedVegetation = null;
+            meshRenderer = null;
             App.PackageWorkspace.Release(packageFolder);
             packageFolder = null;
         }
@@ -456,8 +560,11 @@ namespace PlateCarree.ViewModel
             get => isGenerating;
             private set
             {
-                isGenerating = value;
-                OnPropertyChanged(nameof(IsGenerating));
+                if (value != isGenerating)
+                {
+                    isGenerating = value;
+                    OnPropertyChanged(nameof(IsGenerating));
+                }
             }
         }
     }

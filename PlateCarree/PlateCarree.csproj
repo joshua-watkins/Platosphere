@@ -18,6 +18,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="PlateCarree.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Assets\**" />
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
