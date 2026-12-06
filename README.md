@@ -1,2 +1,208 @@
 # PlateCarree
-This repo is for managing all activity related to my thought-project terrain generation engine.
+
+**Plate Carrée World Generator** turns flat maps of a world into a 3D globe.
+Give it an image of a planet's topography, and optionally its ocean depths and
+vegetation, and it builds a mesh of the whole sphere: every point raised or
+lowered by the maps, coloured by them, and shaped to a real ellipsoid. You can
+look around the result in the app and export it for use elsewhere.
+
+It's the start of a terrain generation engine, and a thought project: a place
+to work out how a world described in two dimensions becomes one you can stand
+on in three.
+
+## Why
+
+Most world maps, real or invented, are drawn in the **plate carrée**
+(equirectangular) projection: longitude across, latitude down, every pixel the
+same number of degrees. It's the easiest projection to draw and to store, which
+is why satellite data sets such as NASA's Blue Marble use it. But it isn't the
+shape of a world. Its top and bottom rows are each a single point, the poles,
+stretched across the whole width, and a straight line on it is rarely the
+shortest path on the globe.
+
+Wrapping such a map onto a sphere sounds simple, and the obvious way, a grid
+of latitude and longitude lines, has the map's problem built in: its vertices
+crowd together at the poles and spread out at the equator. This project
+instead starts from the **Platonic solids** (tetrahedron, cube, octahedron,
+dodecahedron and icosahedron), whose vertices are spread evenly around a
+sphere, and subdivides their faces until the mesh is as fine as you ask.
+Every vertex then looks up the map at its own latitude and longitude. The
+result covers the globe evenly, poles included, and the detail goes where the
+world is rather than where the map's pixels are.
+
+The latitude/longitude grid is available too, as the **Projection** geometry,
+for comparison and for maps that suit it.
+
+## How a world is built
+
+1. **Choose a geometry and a resolution.** The geometry is one of the five
+   Platonic solids or the Projection grid. Each resolution step splits every
+   triangle into four, so it multiplies the mesh by four (see
+   [Resolution](#resolution)).
+2. **Subdivide.** The solid's faces (squares and pentagons are first split
+   into triangles around their centre) are divided and pushed out onto the
+   unit sphere. Shared vertices are kept once, so the mesh is closed and every
+   triangle faces outward.
+3. **Apply the maps.** Each vertex's direction from the centre gives its
+   latitude and longitude. The maps are sampled there, with bilinear
+   interpolation between pixel centres, wrapping across the date line. Then the
+   vertex is:
+   - placed on the **WGS84 ellipsoid**, the shape of the Earth used by GPS, in
+     kilometres;
+   - raised along the surface normal by the **topography** map: black is sea
+     level and white is 8.848 km, the height of Mount Everest;
+   - lowered by the **bathymetry** map, if there is one, by up to 8 km. A
+     check box chooses whether bright pixels are deep or shallow, since data
+     sets differ;
+   - coloured by the **vegetation** map, if there is one, or else white.
+4. **View and export.** The mesh is drawn with Direct3D 11. Export writes it
+   as a Wavefront OBJ file.
+
+Generating runs in the background, so the window stays responsive, and each
+world is built from the settings at the moment you pressed Generate.
+
+## Using the app
+
+The app opens to a Start page. Start a **Platonic Solid** or **Projection**
+world, or open a saved one. Each world is a tab; **+** adds a tab, and each
+tab's **×** closes it (File > Close tab, Ctrl+W, does the same).
+
+In a world tab:
+
+- **Maps:** click each box to choose an image. Topography is required;
+  bathymetry and vegetation are optional. Any format Windows can decode
+  works: PNG, JPEG, TIFF, BMP, GIF, DDS and any other codecs installed. Maps
+  are read as plate carrée, so the image should be twice as wide as it is
+  tall.
+- **Platonic Base:** which solid to subdivide.
+- **Resolution:** how fine the mesh is. Check **auto** to have it follow your
+  maps instead.
+- **Tilt:** the world's axial tilt in the view, in degrees.
+- **Generate World:** builds the mesh and shows it.
+- **Latitude, Longitude** and **r** (the sliders around the view) move the
+  camera around the world and closer to it. The camera can't go below the
+  world's highest point.
+
+**File** has New, Open, Save, Save as and Export.
+
+### Resolution
+
+Levels go from 1 to 15. The usual range is **5 to 11**; outside it the app
+warns that the world will look coarse, or that it may be slow to generate and
+need a lot of memory. Sizes that can't be built at all (a mesh can't have more
+triangles than one .NET array can index) are refused, and Generate is disabled
+until you lower the level.
+
+The same level is a different size on each solid, because they start from
+different numbers of triangles (tetrahedron 4, octahedron 8, icosahedron 20,
+cube 24, dodecahedron 60). For the icosahedron:
+
+| Level | Triangles | Vertices |
+| ---: | ---: | ---: |
+| 5 | 20,480 | 10,242 |
+| 6 | 81,920 | 40,962 |
+| 7 | 327,680 | 163,842 |
+| 8 | 1,310,720 | 655,362 |
+| 9 | 5,242,880 | 2,621,442 |
+| 10 | 20,971,520 | 10,485,762 |
+| 11 | 83,886,080 | 41,943,042 |
+
+**Automatic resolution** picks the level that shows the detail your most
+detailed map holds, without steps that only add memory. A map *W* pixels wide
+describes about *W*² / π distinct points on the globe. Each step is taken when
+at least half the vertices it adds bring new detail from the map, and not when
+most of them would only sample between its pixels. A 1024-pixel-wide map gives
+level 7 on an icosahedron, and a 5400-pixel map gives level 10. Auto stays
+within the usual range.
+
+### Files
+
+| Extension | What it is |
+| --- | --- |
+| `.xtw` | **Extensible Terminus World.** The world's settings as XML: name, geometry, resolution, tilt, the bathymetry setting and the paths of its maps. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
+| `.ptw` | **Packaged Terminus World.** One file holding the settings and copies of the maps: a zip with `world.xtw` and a `maps` folder. Use it to share or archive a world. A package may hold at most 1 GB once extracted; for larger maps, save an `.xtw`. |
+| `.obj` | **Export.** The generated mesh as Wavefront OBJ: vertices in kilometres with +Z pointing to the north pole, each vertex's colour as three extra values after its position, and triangles wound counter-clockwise seen from outside. |
+
+The generated mesh isn't saved with the world: it's rebuilt from the maps, and
+Export is how to keep it.
+
+A world file can be opened from the command line,
+`PlateCarree.exe path\to\world.xtw`, which is also what double-clicking one
+does once the app is installed.
+
+## Requirements
+
+- **Windows 11** (version 21H2, build 22000, or later), x64 or ARM64.
+- A Direct3D 11 graphics card. Without one, the app falls back to Windows'
+  software renderer, which works but is slower.
+
+The installer includes everything else, the .NET runtime and the Windows App
+SDK among it.
+
+## Building
+
+You need the **.NET 10 SDK**. Visual Studio 2026 with the WinUI workload is the
+easiest way to work on the app, and the **HeatWave** extension opens the
+installer project; neither is needed to build from the command line.
+
+```powershell
+dotnet build PlateCarree.slnx -p:Platform=x64      # or -p:Platform=ARM64
+```
+
+The app runs straight from its build folder, with nothing to install:
+`PlateCarree\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\PlateCarree.exe`.
+
+The solution build also makes the **installer**,
+`PlateCarree.Installer\bin\x64\Debug\en-US\PlateCarree-x64.msi` (or
+`PlateCarree-arm64.msi`). It installs the app for all users in
+`Program Files\PlateCarree`, adds it to the Start menu, and associates `.xtw`
+and `.ptw` files with it. It's built with **WiX Toolset 7**; building it means
+accepting WiX's Open Source Maintenance Fee EULA, which the project does with
+`AcceptEula`. See [wixtoolset.org/osmf](https://wixtoolset.org/osmf/).
+
+## Testing
+
+```powershell
+dotnet test PlateCarree.slnx -p:Platform=x64
+```
+
+There are three test projects:
+
+- **PlateCarree.Tests:** the model and the renderer. The renderer tests draw
+  off-screen with Windows' software renderer, so they give the same pixels on
+  every machine.
+- **PlateCarree.App.Tests:** the app's view models: opening, saving, generating,
+  automatic resolution and closing tabs, without a window.
+- **PlateCarree.UITests:** the app itself. Each test starts the built app,
+  drives it through UI Automation and checks what it shows. They open real
+  windows, so they need a signed-in, unlocked desktop; to skip them, add
+  `--filter "TestCategory!=UI"`.
+
+## Project layout
+
+| Project | What's in it |
+| --- | --- |
+| `PlateCarree` | The WinUI 3 app: views, view models, file dialogs. |
+| `PlateCarree.Core` | The model, with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation, and the `.xtw` and `.ptw` formats. |
+| `PlateCarree.Rendering` | The Direct3D 11 renderer (through Vortice), with no UI: it draws to a swap chain the app attaches to its window, or to an image. |
+| `Wavefront Formats` | Writes Wavefront OBJ files. |
+| `PlateCarree.Installer` | The WiX installer. |
+| `PlateCarree.Tests`, `PlateCarree.App.Tests`, `PlateCarree.UITests` | The tests above. |
+
+`docs/worklog.md` records the decisions behind the current version, change by
+change.
+
+## Status
+
+The generator works end to end: maps in, a world out, viewed and exported.
+Some things are not done yet:
+
+- **Split maps.** The *split* check box is meant for maps too large for one
+  image, such as NASA's Blue Marble tiles (eight 90° squares, A1 to D2). It
+  doesn't do anything yet.
+- **Other map projections.** Sinusoidal, Hammer and Mollweide maps are
+  supported by the model, but the app reads every map as plate carrée, as
+  there's no way to choose yet.
+- **Textured rendering.** The renderer can drape a map over the mesh as a
+  texture, for detail beyond the mesh's own, but the app doesn't use it yet.
+- **Edit and Help menus** are placeholders.
