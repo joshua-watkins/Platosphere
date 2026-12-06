@@ -154,6 +154,23 @@ namespace PlateCarree.UITests
         }
 
         [TestMethod]
+        public void DraggingTheWorld_TurnsItAndMovesTheSliders()
+        {
+            app = AppSession.Launch(DataFolder);
+            app.Invoke("Platonic Solid");
+            app.WaitForName("Generate World");
+            Assert.AreEqual((0.0, 0.0), (app.GetValue("ViewLatitude"), app.GetValue("ViewLongitude")));
+
+            // The view itself isn't in the automation tree (panels aren't), so start well below the Latitude slider,
+            // which runs along its top. Then right and down.
+            app.Drag(app.WaitForId("ViewLatitude"), 0, 300, 60, 40);
+
+            double latitude = app.GetValue("ViewLatitude"), longitude = app.GetValue("ViewLongitude");
+            Assert.IsGreaterThan(0.0, latitude, "dragging down brings the north into view");
+            Assert.IsLessThan(0.0, longitude, "dragging right brings the west into view");
+        }
+
+        [TestMethod]
         public void OpeningASetup_ShowsItsSettings()
         {
             app = AppSession.Launch(DataFolder, WriteSetup());

@@ -252,15 +252,7 @@ namespace PlateCarree.UITests
             try
             {
                 GetWindowRect(handle, out Rect before);
-                SetCursorPos(before.Left + fromX, before.Top + fromY);
-                SendInput(1, [new Input { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = MOUSEEVENTF_LEFTDOWN } }], Marshal.SizeOf<Input>());
-                for (int step = 1; step <= 10; step++)
-                {
-                    Thread.Sleep(20);
-                    SetCursorPos(before.Left + fromX + byX * step / 10, before.Top + fromY + byY * step / 10);
-                }
-                SendInput(1, [new Input { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = MOUSEEVENTF_LEFTUP } }], Marshal.SizeOf<Input>());
-                Thread.Sleep(200);
+                DragFrom(before.Left + fromX, before.Top + fromY, byX, byY);
                 GetWindowRect(handle, out Rect after);
                 return (after.Left - before.Left, after.Top - before.Top);
             }
@@ -270,7 +262,68 @@ namespace PlateCarree.UITests
             }
         }
 
-        private const uint INPUT_MOUSE = 0, MOUSEEVENTF_LEFTDOWN = 0x0002, MOUSEEVENTF_LEFTUP = 0x0004;
+        /// <summary>
+        /// Drags with the real mouse by an offset, starting from the middle of an element moved by
+        /// (<paramref name="fromX"/>, <paramref name="fromY"/>); all in physical pixels.
+        /// </summary>
+        public void Drag(AutomationElement element, int fromX, int fromY, int byX, int byY)
+        {
+            SetForegroundWindow(new IntPtr(Window.Current.NativeWindowHandle));
+            System.Windows.Rect bounds = element.Current.BoundingRectangle; // Physical screen pixels.
+            IntPtr previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            try
+            {
+                DragFrom((int)(bounds.X + bounds.Width / 2) + fromX, (int)(bounds.Y + bounds.Height / 2) + fromY, byX, byY);
+            }
+            finally
+            {
+                SetThreadDpiAwarenessContext(previous);
+            }
+        }
+
+        /// <summary>Presses the left button at a screen point, moves by an offset in ten steps, and lets go.</summary>
+        private static void DragFrom(int x, int y, int byX, int byY)
+        {
+            MoveMouse(x, y);
+            Thread.Sleep(50);
+            SendInput(1, [new Input { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = MOUSEEVENTF_LEFTDOWN } }], Marshal.SizeOf<Input>());
+            for (int step = 1; step <= 10; step++)
+            {
+                Thread.Sleep(20);
+                MoveMouse(x + byX * step / 10, y + byY * step / 10);
+            }
+            Thread.Sleep(50);
+            SendInput(1, [new Input { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = MOUSEEVENTF_LEFTUP } }], Marshal.SizeOf<Input>());
+            Thread.Sleep(200);
+        }
+
+        /// <summary>
+        /// Moves the mouse to a screen point as real input. SetCursorPos moves the cursor without the mouse input
+        /// that XAML's pointer events come from (and a move to where the cursor already is sends none).
+        /// </summary>
+        private static void MoveMouse(int x, int y)
+        {
+            int left = GetSystemMetrics(SM_XVIRTUALSCREEN), top = GetSystemMetrics(SM_YVIRTUALSCREEN);
+            int width = GetSystemMetrics(SM_CXVIRTUALSCREEN), height = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+            SendInput(1, [new Input
+            {
+                Type = INPUT_MOUSE,
+                Mouse = new MouseInput
+                {
+                    // Absolute positions run from 0 to 65535 across the whole virtual desktop.
+                    X = (int)Math.Round((x - left) * 65535.0 / (width - 1)),
+                    Y = (int)Math.Round((y - top) * 65535.0 / (height - 1)),
+                    Flags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
+                },
+            }], Marshal.SizeOf<Input>());
+        }
+
+        private const uint INPUT_MOUSE = 0, MOUSEEVENTF_MOVE = 0x0001, MOUSEEVENTF_LEFTDOWN = 0x0002, MOUSEEVENTF_LEFTUP = 0x0004,
+            MOUSEEVENTF_VIRTUALDESK = 0x4000, MOUSEEVENTF_ABSOLUTE = 0x8000;
+        private const int SM_XVIRTUALSCREEN = 76, SM_YVIRTUALSCREEN = 77, SM_CXVIRTUALSCREEN = 78, SM_CYVIRTUALSCREEN = 79;
+
+        [DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int index);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct MouseInput

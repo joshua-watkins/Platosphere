@@ -1,8 +1,10 @@
 using System;
 using System.ComponentModel;
 using System.Numerics;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using PlateCarree.Rendering;
 using Vortice.Mathematics;
@@ -107,6 +109,44 @@ namespace PlateCarree.View
         {
             if (Renderer.IsReady)
                 Renderer.UpdateFrame(background);
+        }
+
+        /// <summary>The pointer dragging the world, and where it was last, or null when none is.</summary>
+        private uint? dragPointer;
+        private Windows.Foundation.Point dragFrom;
+
+        /// <summary>The left mouse button, a finger or a pen on the view starts turning the world.</summary>
+        private void StartDrag(object sender, PointerRoutedEventArgs e)
+        {
+            PointerPoint point = e.GetCurrentPoint(DragSurface);
+            if (dragPointer != null || isReleased || (e.Pointer.PointerDeviceType == PointerDeviceType.Mouse && !point.Properties.IsLeftButtonPressed))
+                return;
+            if (DragSurface.CapturePointer(e.Pointer))
+            {
+                dragPointer = e.Pointer.PointerId;
+                dragFrom = point.Position;
+                e.Handled = true;
+            }
+        }
+
+        /// <summary>Turns the world by how far the pointer moved; the camera's sliders follow.</summary>
+        private void ContinueDrag(object sender, PointerRoutedEventArgs e)
+        {
+            if (e.Pointer.PointerId != dragPointer)
+                return;
+            Windows.Foundation.Point position = e.GetCurrentPoint(DragSurface).Position;
+            Renderer.Drag(position.X - dragFrom.X, position.Y - dragFrom.Y);
+            dragFrom = position;
+            e.Handled = true;
+        }
+
+        private void EndDrag(object sender, PointerRoutedEventArgs e)
+        {
+            if (e.Pointer.PointerId != dragPointer)
+                return;
+            dragPointer = null;
+            DragSurface.ReleasePointerCapture(e.Pointer);
+            e.Handled = true;
         }
 
         private void ResizeRenderer(object sender, SizeChangedEventArgs e)

@@ -375,13 +375,39 @@ namespace PlateCarree.Rendering
         }
 
         private static Matrix4x4 CreateProjection(int width, int height)
+            => Matrix4x4.Transpose(Matrix4x4.CreatePerspectiveFieldOfView(FieldOfViewY(width, height), (float)width / height, 0.01f, 1000000.0f));
+
+        /// <summary>The vertical field of view, in radians: 45°, widened for a target taller than it's wide.</summary>
+        private static float FieldOfViewY(int width, int height)
         {
             float aspectRatio = (float)width / height;
             float fovAngleY = MathF.PI / 4;
             if (aspectRatio < 1.0f)
                 fovAngleY /= aspectRatio;
-            fovAngleY = MathF.Min(fovAngleY, MathF.PI * 0.95f); // Very narrow targets would otherwise exceed 180°.
-            return Matrix4x4.Transpose(Matrix4x4.CreatePerspectiveFieldOfView(fovAngleY, aspectRatio, 0.01f, 1000000.0f));
+            return MathF.Min(fovAngleY, MathF.PI * 0.95f); // Very narrow targets would otherwise exceed 180°.
+        }
+
+        /// <summary>
+        /// Turns the world as if dragged by the pointer, by <paramref name="right"/> and <paramref name="down"/>
+        /// device-independent pixels in the view (see <see cref="Resize"/>): dragging right brings the world's
+        /// western side into view, dragging down its northern side. A drag the full height of the world's disc turns
+        /// it by about its angular size, so the point under the pointer roughly follows it near the centre.
+        /// Latitude stops at the poles, and longitude wraps to stay from −180° to 180°. Like a desk globe,
+        /// dragging sideways turns the world about its axis whatever the latitude.
+        /// </summary>
+        public void Drag(double right, double down)
+        {
+            if (pixelHeight == 0 || Mesh == null)
+                return;
+            // At the surface facing the camera, one pixel spans this many radians of the world.
+            float worldRadius = Mesh.BoundingRadius, viewHeight = pixelHeight / scaleY;
+            float surfaceDistance = MathF.Max(Camera.Radius - worldRadius, worldRadius * SurfaceClearance);
+            float radiansPerPixel = 2 * surfaceDistance * MathF.Tan(FieldOfViewY(pixelWidth, pixelHeight) / 2) / viewHeight / worldRadius;
+            float degreesPerPixel = radiansPerPixel * 180 / MathF.PI;
+
+            Camera.Latitude += (float)down * degreesPerPixel;
+            float longitude = Camera.Longitude - (float)right * degreesPerPixel;
+            Camera.Longitude = longitude - 360 * MathF.Floor((longitude + 180) / 360);
         }
 
         private void ReleaseViews()

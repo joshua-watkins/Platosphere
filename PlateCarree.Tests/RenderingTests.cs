@@ -97,6 +97,61 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        [DataRow(12.0, 0.0)]
+        [DataRow(0.0, 12.0)]
+        [DataRow(-9.0, -7.0)]
+        public void Drag_MovesTheSurfaceWithThePointer(double right, double down)
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Mesh = RedPatch(0, 0);
+            renderer.Resize(Size, Size, 1, 1);
+
+            renderer.Drag(right, down);
+
+            (float x, float y) = RedCentroid(renderer.RenderToImage(Size, Size, Black)).Value;
+            Assert.AreEqual(Size / 2f + right, x, 1.5, "the patch under the pointer moves across with it");
+            Assert.AreEqual(Size / 2f + down, y, 1.5, "and up or down with it");
+        }
+
+        [TestMethod]
+        public void Drag_StopsAtThePolesAndWrapsLongitude()
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Resize(Size, Size, 1, 1);
+            renderer.Camera.Longitude = 170;
+
+            renderer.Drag(-1000, 1000); // Far east and far north.
+
+            Assert.AreEqual(90f, renderer.Camera.Latitude);
+            Assert.IsTrue(renderer.Camera.Longitude >= -180 && renderer.Camera.Longitude < 180, $"longitude {renderer.Camera.Longitude} wraps");
+        }
+
+        [TestMethod]
+        public void Drag_ScalesWithTheDistanceToTheSurface()
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Resize(Size, Size, 1, 1);
+            renderer.Drag(10, 0);
+            float far = -renderer.Camera.Longitude;
+
+            renderer.Camera.Longitude = 0;
+            renderer.Camera.Radius = renderer.Camera.MinRadius;
+            renderer.Drag(10, 0);
+            float near = -renderer.Camera.Longitude;
+
+            Assert.IsGreaterThan(0f, near);
+            Assert.IsLessThan(far / 100, near, "close to the surface, the same drag turns the world far less");
+        }
+
+        [TestMethod]
+        public void Drag_BeforeTheViewHasASize_DoesNothing()
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Drag(50, 50);
+            Assert.AreEqual((0f, 0f), (renderer.Camera.Latitude, renderer.Camera.Longitude));
+        }
+
+        [TestMethod]
         public void PatchUnderTheCameraIsInTheCentre()
         {
             using MeshRenderer renderer = CreateRenderer();
