@@ -12,7 +12,7 @@ namespace PlateCarree.ViewModel
 {
     public class Main : INotifyPropertyChanged
     {
-        private const string ObjExtension = ".obj", SerializedExtension = ".stw";
+        private const string ObjExtension = ".obj";
 
         public Main()
         {
@@ -41,7 +41,12 @@ namespace PlateCarree.ViewModel
             {
                 WorldTab worldTab = (WorldTab)ActiveTab;
                 FileSavePicker filePicker = NewSavePicker(worldTab.Title);
-                filePicker.FileTypeChoices.Add("Extensible Terminus World", new List<string> { WorldSetup.FileExtension });
+                // The dialog defaults to the first choice, so offer the tab's current format first.
+                (string Name, string Extension) setup = ("Extensible Terminus World", WorldSetup.FileExtension),
+                    package = ("Packaged Terminus World (includes the maps)", WorldPackage.FileExtension);
+                foreach ((string name, string extension) in worldTab.SaveFilePath != null && WorldTab.IsPackage(worldTab.SaveFilePath)
+                    ? new[] { package, setup } : new[] { setup, package })
+                    filePicker.FileTypeChoices.Add(name, new List<string> { extension });
                 StorageFile file = await filePicker.PickSaveFileAsync();
                 if (file != null)
                     await worldTab.SaveAsync(file.Path);
@@ -51,19 +56,9 @@ namespace PlateCarree.ViewModel
                 WorldTab worldTab = (WorldTab)ActiveTab;
                 FileSavePicker filePicker = NewSavePicker(worldTab.Title);
                 filePicker.FileTypeChoices.Add("Wavefront Object", new List<string> { ObjExtension });
-                filePicker.FileTypeChoices.Add("Serialized Terminus World", new List<string> { SerializedExtension });
                 StorageFile file = await filePicker.PickSaveFileAsync();
-                if (file == null)
-                    return;
-
-                if (string.Equals(Path.GetExtension(file.Path), SerializedExtension, StringComparison.OrdinalIgnoreCase))
-                {
-                    // Kept in the list as requested, but not written yet. The picker has already created
-                    // an empty file; remove it so nothing misleading is left behind.
-                    await file.DeleteAsync();
-                    throw new NotSupportedException("Exporting as a Serialized Terminus World (.stw) isn't supported yet. Choose Wavefront Object (.obj).");
-                }
-                await worldTab.ExportObjAsync(file.Path);
+                if (file != null)
+                    await worldTab.ExportObjAsync(file.Path);
             }, () => ActiveTab is WorldTab { GeneratedWorld: not null }, "Couldn't export the world");
         }
 
@@ -76,6 +71,7 @@ namespace PlateCarree.ViewModel
             FileOpenPicker filePicker = new FileOpenPicker();
             WinRT.Interop.InitializeWithWindow.Initialize(filePicker, App.MainWindowHandle);
             filePicker.FileTypeFilter.Add(WorldSetup.FileExtension);
+            filePicker.FileTypeFilter.Add(WorldPackage.FileExtension);
             StorageFile file = await filePicker.PickSingleFileAsync();
             return file?.Path;
         }

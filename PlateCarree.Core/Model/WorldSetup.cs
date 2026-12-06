@@ -27,6 +27,9 @@ namespace PlateCarree.Model
         public string BathymetryPath { get; set; }
         public string VegetationPath { get; set; }
 
+        /// <summary>A copy that can be changed without affecting this one (every property is a value or a string).</summary>
+        public WorldSetup Clone() => (WorldSetup)MemberwiseClone();
+
         /// <summary>
         /// Writes the setup as XML. Map paths are stored relative to <paramref name="baseDirectory"/> (the
         /// folder the file is saved in) when they're on the same drive, so a folder holding a setup and its

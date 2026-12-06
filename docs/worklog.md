@@ -893,6 +893,96 @@ New code that interpolates numbers into a file needs
 `string.Create(CultureInfo.InvariantCulture, $"…")`, and review has to
 catch it.
 
+### 18. Packaged worlds (.ptw)
+
+As agreed: a **Packaged Terminus World** is one file holding the setup and
+its maps, with no generated mesh. Export covers saving a mesh, so
+**`.stw` is gone** from the Export dialog. Export now offers only OBJ.
+
+**Format:** a zip, written by the new `Model.WorldPackage` in Core.
+
+```text
+world.xtw              the setup, unchanged format, map paths like maps/topography.png
+maps/topography.png    each map that's set, byte for byte, original extension kept
+maps/bathymetry.jpg
+maps/vegetation.tif
+```
+
+- The setup entry comes first, and it is the same `.xtw` XML, so the format
+  has a single version number.
+- **Maps are stored without compression.** PNG, JPEG and most TIFFs are
+  already compressed, so deflating them again costs time for no gain.
+- No path from the saving machine ends up in the package. A test checks this.
+
+**Where it lives in the UI:**
+
+- **Save As** offers both `.xtw` and `.ptw`, listing the tab's current
+  format first. A package saves the setup, so it belongs with Save rather
+  than Export.
+- **Save** keeps writing the tab's format.
+- **Open**, the Start page and the command line all accept `.ptw`.
+
+**Opening a package:** the maps load from file paths (the image decoder and
+the preview both need a file). So each package's maps are extracted to its
+own folder under `%TEMP%\PlateCarree\Packages\`, managed by
+`Model.PackageWorkspace`:
+
+- The app deletes its folders when its window closes.
+- **Crash leftovers are removed at start-up**, but never another running
+  copy's folders. Each folder holds an `.in-use` file that its process keeps
+  open, and Windows releases it even when a process crashes. Start-up
+  cleanup skips any folder whose lock can't be deleted.
+- **Saving a package-opened tab as `.xtw`:** an `.xtw` refers to its maps,
+  and the extracted copies disappear when the app closes. So the maps are
+  copied next to the `.xtw` first, as "World topography.png" and so on. They
+  never overwrite an existing file (" (2)" is added instead), and the tab
+  uses the copies from then on.
+
+**Packages are untrusted input.** A map is only extracted if its path is
+under `maps/` with no `..`, `\` or `:`. It's written under a fixed name
+(its kind plus a letters-and-digits extension). A crafted package therefore
+can't write outside its folder (the "zip slip" attack). A missing map entry
+or a damaged zip raises `InvalidDataException`, which Open reports.
+
+**One limitation:** there's no size limit on extraction, so a deliberately
+crafted "zip bomb" could fill the disk. Real maps can be several GB, so any
+limit would have to be generous. I left it out rather than guess a number.
+
+**Tests (23 new):**
+
+- **Round trip:** every setting is kept, and each map comes back with
+  identical bytes.
+- Extracted maps get fixed names.
+- The entry order is as above, maps are stored uncompressed, and no local
+  paths leak into the package.
+- Save leaves the setup unchanged, and maps are optional.
+- Save fails if a map is missing.
+- **Rejected on load:** non-zip data, a zip with no setup, an invalid setup,
+  a missing map, and five zip-slip paths. An odd extension is written under
+  a safe name.
+- **Workspace:** each folder is new; `Contains` excludes a sibling folder
+  with the same prefix; Dispose deletes the folders; start-up cleanup
+  removes an abandoned folder but leaves one in use; `CopyBeside` never
+  overwrites.
+
+**Verified in the app** (with a package written by `WorldPackage.Save`):
+
+- Opening it from the command line shows the package's name and maps, and
+  Generate renders the world.
+- The extracted folder exists while the app runs and is gone after a
+  normal close.
+- After a killed run, the next start-up removed the abandoned folder.
+- **File > Save** wrote back into the `.ptw`: the new tilt was stored, both
+  maps were carried over, and no temporary file was left.
+
+Not verified in the app: the Save As dialog's format choice, and saving a
+package-opened tab as `.xtw`. Automation can't drive the dialog; the copy
+step is covered by the `CopyBeside` tests.
+
+**Left in place:** `World.Serialize`/`Deserialize` (section 6) is now
+unused, since nothing writes `.stw`. I kept it because it's tested and
+small. Say if you'd rather it went.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start
@@ -912,6 +1002,5 @@ These came up during the work but weren't on the list:
   map outline (section 8). Nothing produces such maps yet.
 - **The textured path needs seam vertices** at the date line before it can be
   used (section 14).
-- **`.stw` export** is a two-line change if you want it enabled (section 12).
 - **The file dialogs weren't tested by automation**, so Open, Save As and
   Export through the dialogs deserve a manual click-through.

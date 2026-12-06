@@ -34,6 +34,10 @@ namespace PlateCarree
         /// <summary>The window handle, needed to parent file pickers in a desktop app.</summary>
         public static IntPtr MainWindowHandle => WinRT.Interop.WindowNative.GetWindowHandle(MainWindow);
 
+        /// <summary>Where packaged worlds' maps are extracted while they're open.</summary>
+        public static Model.PackageWorkspace PackageWorkspace { get; } =
+            new Model.PackageWorkspace(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "PlateCarree", "Packages"));
+
         /// <summary>The frame that hosts the application's pages.</summary>
         public static Frame RootFrame => MainWindow.RootFrame;
 
@@ -43,7 +47,9 @@ namespace PlateCarree
         /// <param name="args">Details about the launch request and process.</param>
         protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
+            PackageWorkspace.RemoveUnused(); // Left behind by copies of the app that crashed.
             MainWindow = new MainWindow();
+            MainWindow.Closed += (sender, e) => PackageWorkspace.Dispose();
             RootFrame.NavigationFailed += OnNavigationFailed;
             // A setup file passed on the command line (or by double-clicking an associated file) opens directly.
             // Unpackaged apps don't get it in args.Arguments, so read the process's own command line.

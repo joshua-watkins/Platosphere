@@ -166,6 +166,9 @@ namespace PlateCarree.ViewModel
         /// <summary>The full path of the loaded image, or null.</summary>
         public string FilePath { get; private set; }
 
+        /// <summary>Records that the loaded image's file is now at <paramref name="path"/> (a copy of the same file).</summary>
+        public void Relocate(string path) => FilePath = path;
+
         /// <summary>Loads a map image from a file. Throws if it can't be read or decoded.</summary>
         public async Task LoadFromPathAsync(string path)
         {

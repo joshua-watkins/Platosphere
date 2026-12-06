@@ -186,10 +186,14 @@ namespace PlateCarree.ViewModel
         /// </summary>
         public static async Task<(WorldTab Tab, List<string> Problems)> OpenAsync(string path)
         {
+            // A package's maps are extracted to a folder of their own, so they load like any other map file.
+            string extractTo = IsPackage(path) ? App.PackageWorkspace.CreateFolder() : null;
             WorldSetup setup = await Task.Run(() =>
             {
                 using FileStream stream = File.OpenRead(path);
-                return WorldSetup.Load(stream, Path.GetDirectoryName(path));
+                return extractTo != null
+                    ? WorldPackage.Load(stream, extractTo)
+                    : WorldSetup.Load(stream, Path.GetDirectoryName(path));
             });
 
             WorldTab tab = new WorldTab(setup.Geometry)
@@ -237,13 +241,45 @@ namespace PlateCarree.ViewModel
             VegetationPath = VegetationPicker.FilePath,
         };
 
-        /// <summary>Saves the setup (not the generated mesh) and makes <paramref name="path"/> this tab's file.</summary>
+        /// <summary>True for a packaged world (.ptw); anything else is treated as a setup file (.xtw).</summary>
+        public static bool IsPackage(string path)
+            => string.Equals(Path.GetExtension(path), WorldPackage.FileExtension, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Saves the setup (not the generated mesh) and makes <paramref name="path"/> this tab's file. A .ptw path
+        /// saves a package with copies of the maps; anything else saves an .xtw that refers to them.
+        /// </summary>
         public async Task SaveAsync(string path)
         {
-            WorldSetup setup = ToSetup();
-            await WriteFileAsync(path, stream => setup.Save(stream, Path.GetDirectoryName(path)));
+            if (IsPackage(path))
+            {
+                WorldSetup setup = ToSetup();
+                await WriteFileAsync(path, stream => WorldPackage.Save(stream, setup));
+            }
+            else
+            {
+                await CopyPackagedMapsBesideAsync(path);
+                WorldSetup setup = ToSetup();
+                await WriteFileAsync(path, stream => setup.Save(stream, Path.GetDirectoryName(path)));
+            }
             SaveFilePath = path;
             UpdateTitle();
+        }
+
+        /// <summary>
+        /// Maps opened from a package live in a temporary folder that's deleted when the app closes, so an .xtw can't
+        /// refer to them there. Copies them beside the .xtw first ("World topography.png" and so on, never
+        /// overwriting an existing file), and uses the copies from then on.
+        /// </summary>
+        private async Task CopyPackagedMapsBesideAsync(string setupPath)
+        {
+            string directory = Path.GetDirectoryName(setupPath), name = Path.GetFileNameWithoutExtension(setupPath);
+            foreach ((ProjectionPicker picker, string kind) in new[] { (TopographyPicker, "topography"), (BathymetryPicker, "bathymetry"), (VegetationPicker, "vegetation") })
+            {
+                string source = picker.FilePath;
+                if (App.PackageWorkspace.Contains(source))
+                    picker.Relocate(await Task.Run(() => PackageWorkspace.CopyBeside(source, directory, name + " " + kind)));
+            }
         }
 
         /// <summary>Writes the generated world as a Wavefront OBJ file.</summary>
