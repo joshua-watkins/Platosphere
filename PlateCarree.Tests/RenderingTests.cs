@@ -210,6 +210,152 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        public void DefaultConstructorUsesTheGpuOrFallsBackToSoftware()
+        {
+            using MeshRenderer renderer = new MeshRenderer();
+            Assert.AreNotEqual((byte)0, PixelAt(renderer.RenderToImage(Size, Size, Black), Size / 2, Size / 2).R);
+        }
+
+        [TestMethod]
+        public void NoMeshDrawsOnlyTheBackground()
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Mesh = null;
+
+            byte[] image = renderer.RenderToImage(Size, Size, new Color4(0, 0, 1, 1));
+            Assert.AreEqual(((byte)255, (byte)0, (byte)0), PixelAt(image, Size / 2, Size / 2), "blue, in BGR order");
+        }
+
+        [TestMethod]
+        public void PortraitTargetsKeepTheMeshUndistorted()
+        {
+            // Narrower than tall widens the vertical field of view; a square patch must still come out square.
+            const int width = 64, height = 160;
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Mesh = RedPatch(0, 0);
+
+            byte[] image = renderer.RenderToImage(width, height, Black);
+            int left = width, right = -1, top = height, bottom = -1;
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                    if (image[(y * width + x) * 4 + 2] > 200)
+                        (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x), Math.Min(top, y), Math.Max(bottom, y));
+
+            Assert.IsGreaterThan(0, right - left, "the patch should be visible");
+            Assert.AreEqual(right - left, bottom - top, 1.5f);
+            Assert.AreEqual(width / 2f, (left + right + 1) / 2f, 1.5f);
+            Assert.AreEqual(height / 2f, (top + bottom + 1) / 2f, 1.5f);
+        }
+
+        [TestMethod]
+        public void UpdateFrameDrawsOnceThereIsASwapChain()
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.UpdateFrame(Black); // Nothing to draw into yet: does nothing.
+
+            renderer.Resize(64, 64, 1, 1);
+            renderer.UpdateFrame(Black);
+            renderer.UpdateFrame(Black);
+            Assert.IsTrue(renderer.IsReady);
+        }
+
+        [TestMethod]
+        public void ResizingToTheSameSizeKeepsTheSwapChain()
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            int created = 0;
+            renderer.SwapChainCreated += (sender, e) => created++;
+            renderer.Resize(100, 50, 1, 1);
+            Vortice.DXGI.IDXGISwapChain1 swapChain = renderer.SwapChain;
+
+            renderer.Resize(100, 50, 1, 1);
+
+            Assert.AreEqual(1, created);
+            Assert.AreSame(swapChain, renderer.SwapChain);
+            Assert.AreEqual(100u, renderer.SwapChain.Description1.Width);
+        }
+
+        [TestMethod]
+        public void MeshFactoriesValidateTheirArrays()
+        {
+            float[] vertices = { 0, 0, 0, 1, 0, 0, 0, 1, 0 };
+            int[] indices = { 0, 1, 2 };
+            Assert.ThrowsExactly<ArgumentException>(() => Mesh.FromColors(vertices, new float[6], indices));
+
+            byte[] pixels = new byte[2 * 2 * 4];
+            Assert.ThrowsExactly<ArgumentException>(() => Mesh.FromCoordinates(vertices, new float[4], indices, pixels, 2, 2), "one coordinate pair short");
+            Assert.ThrowsExactly<ArgumentException>(() => Mesh.FromCoordinates(vertices, new float[6], indices, pixels, 2, 3), "texture size doesn't match the pixels");
+            Assert.ThrowsExactly<ArgumentException>(() => Mesh.FromCoordinates(vertices, new float[6], indices, pixels, 0, 4), "empty texture");
+
+            Mesh mesh = Mesh.FromCoordinates(vertices, new float[6], indices, pixels, 2, 2);
+            Assert.AreEqual(MeshType.Textured, mesh.Type);
+            Assert.AreEqual(3, mesh.VertexCount);
+            Assert.AreEqual(3, mesh.IndexCount);
+        }
+
+        [TestMethod]
+        public void CameraRadiusNeverGoesBelowTheMinimum()
+        {
+            OrbitalCamera camera = new OrbitalCamera() { Radius = 10 };
+
+            camera.Radius = 1; // Below the default minimum of 2: ignored.
+            Assert.AreEqual(10f, camera.Radius);
+
+            camera.MinRadius = 12; // Raising the minimum past the radius pulls the camera out.
+            Assert.AreEqual(12f, camera.Radius);
+
+            camera.MinRadius = 5; // Lowering it leaves the camera where it is.
+            Assert.AreEqual(12f, camera.Radius);
+        }
+
+        [TestMethod]
+        public void CameraReportsPropertyChangesOnce()
+        {
+            OrbitalCamera camera = new OrbitalCamera();
+            System.Collections.Generic.List<string> changed = new System.Collections.Generic.List<string>();
+            camera.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
+
+            camera.Latitude = 30;
+            camera.Latitude = 30;
+            camera.Latitude = 120; // Clamped to 90.
+            camera.FocusX = 1;
+            camera.LockToFocus = false;
+
+            CollectionAssert.AreEqual(new[] { "Latitude", "Latitude", "FocusX", "LockToFocus" }, changed);
+            Assert.AreEqual(90f, camera.Latitude);
+        }
+
+        [TestMethod]
+        public void MovingTheFocusMovesTheView()
+        {
+            // Focus 0.3 east of the centre: the patch at 0/0 is now west of the view centre, i.e. left.
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Mesh = RedPatch(0, 0);
+            renderer.Camera.FocusY = 0.3f;
+
+            (float x, float y) = RedCentroid(renderer.RenderToImage(Size, Size, Black)).Value;
+            Assert.IsLessThan(Size / 2f - 5, x);
+            Assert.AreEqual(Size / 2f, y, 1.5f);
+        }
+
+        [TestMethod]
+        public void FreeLookCameraFollowsItsOwnDirection()
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            renderer.Mesh = RedPatch(0, 0);
+            renderer.Camera.LockToFocus = false;
+
+            // Unlocked, the camera at (4, 0, 0) looks outward along +X, away from the world.
+            Assert.IsNull(RedCentroid(renderer.RenderToImage(Size, Size, Black)));
+
+            // Turning half a circle (yaw about Y) points it back at the world.
+            renderer.Camera.Rotate(0, 0, MathF.PI);
+            (float x, float y) = RedCentroid(renderer.RenderToImage(Size, Size, Black)).Value;
+            Assert.AreEqual(Size / 2f, x, 1.5f);
+            Assert.AreEqual(Size / 2f, y, 1.5f);
+        }
+
+        [TestMethod]
         public void RenderToImageRejectsEmptySizes()
         {
             using MeshRenderer renderer = CreateRenderer();

@@ -7,6 +7,10 @@
     <File Path="docs/worklog.md" />
     <File Path="README.md" />
   </Folder>
+  <Project Path="PlateCarree.App.Tests/PlateCarree.App.Tests.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
   <Project Path="PlateCarree.Core/PlateCarree.Core.csproj" />
   <Project Path="PlateCarree.Rendering/PlateCarree.Rendering.csproj" />
   <Project Path="PlateCarree.Tests/PlateCarree.Tests.csproj" />

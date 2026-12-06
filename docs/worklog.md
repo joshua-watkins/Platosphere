@@ -996,6 +996,105 @@ installed here.
 **Verified:** `dotnet build PlateCarree.slnx` succeeds for x64 and ARM64
 with no warnings, and all tests pass through it.
 
+### 20. Test coverage review
+
+I measured coverage with the test SDK's collector
+(`dotnet test --collect "Code Coverage;Format=cobertura"`) and went through
+every uncovered line.
+
+**Before this section:** 183 tests, all in `PlateCarree.Tests`. Line
+coverage was Core 98%, Rendering 87% (61% of branches) and Wavefront 68%.
+**The app's view models had no tests at all**, including the logic from
+this session: resolution warnings, Generate's enablement, titles, and the
+Save/Open format routing.
+
+**Gaps filled in the existing project (17 tests):**
+
+- **Core and Wavefront:** `Vertex.Equals(object)`, the image-y range check
+  in every projection, `Sinusoidal.Contains` above and below the map,
+  rejection of a mismatched colour count and an unknown geometry when
+  deserializing, the remaining `vp`/`vt` overloads, the writer's
+  stream-closing constructor, and the line-element check.
+- **Rendering:**
+  - the default (hardware) constructor;
+  - a null mesh;
+  - **portrait targets**: a square patch stays square and centred, which
+    tests the field-of-view adjustment;
+  - `UpdateFrame` presenting to a real swap chain;
+  - a same-size resize keeping the swap chain;
+  - mesh validation;
+  - the camera's minimum radius, change notifications, focus offset, and
+    free-look `Rotate`.
+
+**New project: `PlateCarree.App.Tests` (44 tests).** It targets Windows and
+references the app, but never creates a window. Anything that needs XAML
+stays out: decoding a map creates a `BitmapImage`, which needs the UI
+thread, so its tests use in-memory maps instead.
+
+- **`WorldTab`:** titles; resolution warnings and their notifications;
+  geometry names; settings in `ToSetup`.
+  - Save and Open for `.xtw` and `.ptw` round trips.
+  - A level of 14 opens unclamped, with a warning.
+  - Missing maps are listed, and invalid files are rejected.
+  - **Package maps are copied out when saving as `.xtw`**, without
+    overwriting an existing file.
+  - A failed save leaves the previous file intact.
+- **Generate end to end** with the software renderer:
+  - the mesh size matches `MeshSize`;
+  - `IsGenerating` turns on and then off;
+  - colours come from the maps;
+  - **changes made in the UI while it runs don't affect it**;
+  - Generate is disabled for sizes that can't be built;
+  - Export writes the generated world, and Main's Export enables once the
+    active tab has generated.
+- **Commands:**
+  - `AsyncRelayCommand` is disabled while running and ignores re-entry;
+  - **a failure doesn't escape**, including through `ICommand.Execute`,
+    which is `async void`;
+  - `RelayCommand` with and without a parameter.
+- **`Main` and `NewTab`:** New Tab, then choose a world; only the active tab
+  is active; Open adds an active tab, or nothing if it fails; Save writes to
+  the tab's file.
+
+**One app change to make Generate testable:** a map picker now counts as
+loaded when it has a decoded map (`Map`), not a preview image (`Single`).
+The map is what Generate actually reads; the preview is only for display.
+The split-map parts (`A1`–`D2`, item 16) no longer count, because they
+were never implemented and Generate couldn't use them. A new public
+`ProjectionPicker.UseMap(map, path)` takes an already-decoded map; the tests
+use it. I re-checked in the app: opening the test setup still enables
+Generate, and it renders.
+
+**Coverage now:**
+
+| Code | Lines |
+| --- | --- |
+| Core | 99% (96% of branches) |
+| Rendering | 97% (80% of branches) |
+| Wavefront | 77%: the rest is the three empty stub classes (OBJ reader, MTL reader and writer) |
+| `WorldTab` | 96% |
+| `AsyncRelayCommand`, `Tab`, `NewTab` | 100% |
+| `RelayCommand` | 91% |
+| `Main` | 61% |
+| `ProjectionPicker` | 29% |
+| `Start` | 0% |
+
+**What's still not covered, and why:**
+
+- **File dialogs** (Open, Save As, Export, image pickers) and **page
+  navigation** (`Start`) need a window. They're thin wrappers around the
+  tested code.
+- **Image decoding** in `ProjectionPicker.LoadFromPathAsync` needs the UI
+  thread for the preview. It was verified in the app (sections 12 and 18).
+- The split-map properties `A1`–`D2` (item 16, skipped).
+- `catch` blocks in best-effort temp cleanup, the unreachable `default` arm
+  in `World.Create`, and the error when no Direct3D device at all exists.
+- The views' code-behind and XAML.
+
+Covering the dialogs and decoding would need UI automation tests (like the
+`Drive-App.ps1` checks used throughout this log) committed to the repo. I'd
+treat that as a separate decision.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start

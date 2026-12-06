@@ -19,9 +19,14 @@ namespace PlateCarree.ViewModel
             PickSingleImage = new AsyncRelayCommand(LoadImage, "Couldn't load the image");
         }
 
-        public bool IsComplete => Single != null || A1 != null && A2 != null && B1 != null && B2 != null && C1 != null && C2 != null && D1 != null && D2 != null;
+        /// <summary>
+        /// True once a map is loaded. Only single maps can be loaded so far; the split-map parts (A1 to D2) aren't
+        /// implemented (item 16), so they don't count.
+        /// </summary>
+        public bool IsComplete => Map != null;
 
         private BitmapImage single = null;
+        /// <summary>The preview of the loaded map, for display only.</summary>
         public BitmapImage Single
         {
             get => single;
@@ -31,12 +36,36 @@ namespace PlateCarree.ViewModel
                 {
                     single = value;
                     OnPropertyChanged(nameof(Single));
+                }
+            }
+        }
+
+        private Model.MapImage map;
+        /// <summary>The loaded map, or null. Immutable, so safe to sample from a background thread.</summary>
+        public Model.MapImage Map
+        {
+            get => map;
+            private set
+            {
+                if (value != map)
+                {
+                    map = value;
+                    OnPropertyChanged(nameof(Map));
                     OnPropertyChanged(nameof(IsComplete));
                 }
             }
         }
-        /// <summary>The loaded map, or null. Immutable, so safe to sample from a background thread.</summary>
-        public Model.MapImage Map { get; private set; }
+
+        /// <summary>
+        /// Uses a map that's already decoded, without a preview image. <paramref name="filePath"/> is the file it came
+        /// from, saved with the setup; it may be null for a map that has no file.
+        /// </summary>
+        public void UseMap(Model.MapImage decodedMap, string filePath)
+        {
+            Map = decodedMap ?? throw new ArgumentNullException(nameof(decodedMap));
+            FilePath = filePath;
+            Single = null;
+        }
 
         private BitmapImage a1 = null;
         public BitmapImage A1

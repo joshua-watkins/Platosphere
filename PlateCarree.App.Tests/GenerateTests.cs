@@ -1,0 +1,147 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PlateCarree.Model;
+using PlateCarree.Model.Projection;
+using PlateCarree.Model.World;
+using PlateCarree.Rendering;
+using PlateCarree.ViewModel;
+
+namespace PlateCarree.ViewModelTests
+{
+    /// <summary>Generate and Export, with maps decoded in memory (decoding files needs the UI thread) and WARP rendering.</summary>
+    [TestClass]
+    public class GenerateTests : FileTests
+    {
+        /// <summary>A 4 × 2 map, every pixel the same BGR colour.</summary>
+        private static MapImage Flat(byte b, byte g, byte r)
+        {
+            byte[] pixels = new byte[4 * 2 * 4];
+            for (int i = 0; i < pixels.Length; i += 4)
+                (pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]) = (b, g, r, 255);
+            return new MapImage(4, 2, pixels, Projections.PlateCarree);
+        }
+
+        private static WorldTab TabWithTopography(Geometry geometry, int resolution)
+        {
+            WorldTab tab = new WorldTab(geometry) { Resolution = resolution };
+            tab.TopographyPicker.UseMap(Flat(128, 128, 128), null);
+            return tab;
+        }
+
+        [TestMethod]
+        public void LoadingTopographyEnablesGenerate()
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube);
+            List<string> changed = new List<string>();
+            tab.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
+            int canExecuteChanges = 0;
+            tab.GenerateWorld.CanExecuteChanged += (sender, e) => canExecuteChanges++;
+
+            tab.TopographyPicker.UseMap(Flat(0, 0, 0), null);
+
+            Assert.IsTrue(tab.IsTopographyLoaded);
+            Assert.IsTrue(tab.GenerateWorld.CanExecute(null));
+            CollectionAssert.Contains(changed, nameof(WorldTab.IsTopographyLoaded));
+            Assert.AreEqual(1, canExecuteChanges);
+        }
+
+        [TestMethod]
+        public void GenerateIsDisabledForSizesThatCantBeBuilt()
+        {
+            WorldTab tab = TabWithTopography(Geometry.Dodecahedron, 12);
+            Assert.IsFalse(tab.GenerateWorld.CanExecute(null));
+
+            int canExecuteChanges = 0;
+            tab.GenerateWorld.CanExecuteChanged += (sender, e) => canExecuteChanges++;
+            tab.Resolution = 11;
+            Assert.IsTrue(tab.GenerateWorld.CanExecute(null));
+            Assert.AreEqual(1, canExecuteChanges);
+        }
+
+        [TestMethod]
+        public async Task Generate_BuildsTheWorldAndGivesTheRendererItsMesh()
+        {
+            WorldTab tab = TabWithTopography(Geometry.Icosahedron, 3);
+            tab.VegetationPicker.UseMap(Flat(0, 255, 0), null);
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            List<bool> generating = new List<bool>();
+            tab.PropertyChanged += (sender, e) => { if (e.PropertyName == nameof(WorldTab.IsGenerating)) generating.Add(tab.IsGenerating); };
+
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+
+            CollectionAssert.AreEqual(new[] { true, false }, generating, "the progress bar shows only while generating");
+            Assert.IsNotNull(tab.GeneratedWorld);
+            Assert.AreEqual(Geometry.Icosahedron, tab.GeneratedWorld.Geometry);
+            (long vertices, long triangles) = World.MeshSize(Geometry.Icosahedron, 3);
+            Assert.AreEqual(vertices, renderer.Mesh.VertexCount);
+            Assert.AreEqual(triangles * 3, renderer.Mesh.IndexCount);
+            Assert.AreEqual(Geoids.WGS84, tab.GeneratedWorld.Geoid);
+            Assert.AreEqual(15000f, renderer.Camera.Radius, "the camera backs off to see a planet-sized world");
+
+            // No bathymetry map: sea level. Vegetation green everywhere.
+            float[] colours = tab.GeneratedWorld.GetColorBuffer();
+            Assert.IsTrue(Enumerable.Range(0, colours.Length / 3).All(i => colours[3 * i] == 0 && colours[3 * i + 1] == 1 && colours[3 * i + 2] == 0));
+        }
+
+        [TestMethod]
+        public async Task Generate_UsesTheSettingsAtTheMomentItStarted()
+        {
+            WorldTab tab = TabWithTopography(Geometry.Tetrahedron, 2);
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+
+            Task generating = tab.GenerateWorld.ExecuteAsync(renderer);
+            tab.Geometry = Geometry.Cube; // Changed in the UI while it runs.
+            tab.Resolution = 4;
+            await generating;
+
+            Assert.AreEqual(Geometry.Tetrahedron, tab.GeneratedWorld.Geometry);
+            Assert.AreEqual(World.MeshSize(Geometry.Tetrahedron, 2).Vertices, renderer.Mesh.VertexCount);
+        }
+
+        [TestMethod]
+        public async Task Export_WritesTheGeneratedWorld()
+        {
+            WorldTab tab = TabWithTopography(Geometry.Octahedron, 2);
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+
+            await tab.ExportObjAsync(PathOf("world.obj"));
+
+            string[] lines = File.ReadAllLines(PathOf("world.obj"));
+            Assert.AreEqual(World.MeshSize(Geometry.Octahedron, 2).Vertices, lines.Count(l => l.StartsWith("v ", System.StringComparison.Ordinal)));
+            Assert.AreEqual(World.MeshSize(Geometry.Octahedron, 2).Triangles, lines.Count(l => l.StartsWith("f ", System.StringComparison.Ordinal)));
+        }
+
+        [TestMethod]
+        public async Task Main_ExportBecomesAvailableOnceTheActiveTabHasGenerated()
+        {
+            Main main = new Main();
+            WorldTab tab = TabWithTopography(Geometry.Cube, 1);
+            main.OpenTabs.Add(tab);
+            main.ActiveTab = tab;
+            Assert.IsFalse(main.ExportTab.CanExecute(null));
+
+            int changes = 0;
+            main.ExportTab.CanExecuteChanged += (sender, e) => changes++;
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+
+            Assert.IsTrue(main.ExportTab.CanExecute(null));
+            Assert.IsGreaterThanOrEqualTo(1, changes);
+        }
+
+        [TestMethod]
+        public void SavedSetupRecordsTheMapsFile()
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube);
+            tab.BathymetryPicker.UseMap(Flat(0, 0, 0), PathOf("deep.png"));
+
+            Assert.AreEqual(PathOf("deep.png"), tab.ToSetup().BathymetryPath);
+            Assert.IsTrue(tab.IsBathymetryLoaded);
+            Assert.IsFalse(tab.IsVegetationLoaded);
+        }
+    }
+}
