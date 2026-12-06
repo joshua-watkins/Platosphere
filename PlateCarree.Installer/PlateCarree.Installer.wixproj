@@ -23,6 +23,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- WiX's standard installer dialogs (WixUI), used in UI.wxs. -->
+    <PackageReference Include="WixToolset.UI.wixext" Version="7.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!--
       Publish the app self-contained for the installer's architecture, so the target machine needs neither the
       .NET runtime nor the Windows App SDK runtime (the app bundles that already). The publish output is available

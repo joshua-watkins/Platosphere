@@ -10,5 +10,6 @@ This file contains the declaration of all the localizable strings.
   <String Id="SetupFileDescription" Value="Extensible Terminus World" />
   <String Id="PackageFileDescription" Value="Packaged Terminus World" />
   <String Id="OpenVerb" Value="Open" />
+  <String Id="LaunchApp" Value="Launch Plate Carr&#233;e" />
 
 </WixLocalization>

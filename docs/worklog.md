@@ -2350,6 +2350,40 @@ its tab's view model, which reads it when saving and sets a saved latitude and l
 - In the app: I set 35°, −60°, 15,000 km and textured, then saved. After reopening and generating, the view
   came back exactly there, textured.
 
+### 48. The installer's pages (item 6)
+
+**Before:** the MSI had no UI of its own, only Windows Installer's progress box.
+
+**Now:** WiX's standard pages (WixUI's InstallDir set, from the `WixToolset.UI.wixext` package):
+1. **Welcome**
+2. **Destination folder:** `Program Files\PlateCarree` by default, with Change… to choose another.
+3. **Ready to install, progress, and the last page.** The last page has **Launch Plate Carrée**, ticked. It
+   starts the installed app as the user, not elevated, and only after a fresh install, not after a repair or
+   removal.
+
+**No licence page:** the repository has no licence yet. WixUI's InstallDir set always includes a licence page,
+so the installer skips it.
+- Welcome's Next goes straight to the folder, and the folder's Back to Welcome.
+- These are extra events ordered after WixUI's own. Windows Installer follows a button's last NewDialog, so
+  they win.
+- Checked in the built MSI's ControlEvent table (order 2 against WixUI's 1), and by clicking through the
+  pages.
+- If you add a licence, removing those two events and setting `WixUILicenseRtf` brings the page back.
+
+**The images**, drawn from the logo by a new script, `tools\Make-InstallerImages.ps1`:
+- **Dialog.bmp (493 × 312):** the background of the first and last pages. The left 164 pixels are a
+  Solarized dark panel with the logo and "Plate Carrée"; the right part stays white for the page's text.
+- **Banner.bmp (493 × 58):** the strip along the other pages' top. It's white under their title, with the
+  logo at the right.
+- **Shared code:** both scripts read `Logo.svg` through a new `tools\Read-Logo.ps1`, moved out of
+  Make-AppIcon. The icon and XAML logo it draws are byte for byte the same as before.
+
+**Checked:**
+- Both MSIs build with no warnings.
+- I opened the x64 MSI and stepped Welcome → Destination folder → back, then closed it before Install.
+  Nothing was installed. The pages show the images as intended.
+- Not seen: the last page and its check box, which only appear after installing.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

@@ -205,9 +205,10 @@ The app runs straight from its build folder, with nothing to install:
 
 The solution build also makes the **installer**,
 `PlateCarree.Installer\bin\x64\Debug\en-US\PlateCarree-x64.msi` (or
-`PlateCarree-arm64.msi`). It installs the app for all users in
+`PlateCarree-arm64.msi`). It installs the app for all users, by default in
 `Program Files\PlateCarree`, adds it to the Start menu, and associates `.xtw`
-and `.ptw` files with it. It's built with **WiX Toolset 7**; building it means
+and `.ptw` files with it. Its pages are WiX's standard ones: a welcome, a
+choice of folder, and a last page that can start the app. It's built with **WiX Toolset 7**; building it means
 accepting WiX's Open Source Maintenance Fee EULA, which the project does with
 `AcceptEula`. See [wixtoolset.org/osmf](https://wixtoolset.org/osmf/).
 
@@ -250,7 +251,8 @@ The app's look is generated from two sources by the scripts in `tools`:
 
 - **The logo:** `PlateCarree\Assets\Logo.svg` is the logo as vectors.
   `tools\Make-AppIcon.ps1` draws the app's icon (`PlateCarree.ico`) and its XAML
-  logo (`View\Logo.xaml`) from it.
+  logo (`View\Logo.xaml`) from it, and `tools\Make-InstallerImages.ps1` the
+  installer's banner and side image (`PlateCarree.Installer\Assets`).
 - **The colours:** the app uses [Solarized](https://ethanschoonover.com/solarized/),
   light or dark to follow Windows. `tools\Make-SolarizedThemes.ps1` gives every
   WinUI control its Solarized colours, in `SolarizedDark.xaml`,

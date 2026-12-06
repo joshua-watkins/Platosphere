@@ -1,0 +1,29 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Fragment>
+    <!--
+      The installer's pages: WiX's InstallDir set, which lets the user choose the install folder. It has no licence
+      yet, so its licence page is skipped: Welcome goes straight to the folder, and the folder's Back to Welcome.
+      Windows Installer follows the last NewDialog event of a button, so these, ordered after WixUI's own, win.
+    -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI Id="PlateCarreeUI">
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
+
+      <!-- The last page offers to start the app, ticked, after installing (not after a repair or removal). -->
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="!(loc.LaunchApp)" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <!--
+      Runs the installed exe from the dialog's own process, as the user and not elevated, and doesn't wait for it.
+    -->
+    <CustomAction Id="LaunchApp" FileRef="PlateCarreeExe" ExeCommand="" Return="asyncNoWait" />
+
+    <!-- Drawn from the logo by tools\Make-InstallerImages.ps1. -->
+    <WixVariable Id="WixUIDialogBmp" Value="Assets\Dialog.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="Assets\Banner.bmp" />
+  </Fragment>
+</Wix>

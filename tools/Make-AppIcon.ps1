@@ -4,9 +4,7 @@
     the vector logo, PlateCarree\Assets\Logo.svg.
 
 .DESCRIPTION
-    Logo.svg is the logo as vector paths: the globe's back lines (id "back"), then its front lines (id "front"),
-    each one <path> with a fill colour, an optional fill-opacity and nonzero path data in absolute M, L, C and Z
-    commands (the form it was converted to; this script reads only that). The icon is drawn from it with
+    Logo.svg is read by Read-Logo.ps1 (see there for the form it takes). The icon is drawn from it with
     System.Drawing, antialiased, at each size, in the SVG's colours: Solarized blue in front and a translucent
     grey behind, which read on light and dark backgrounds alike. Up to 64 pixels each line is outlined, 0.4 of a
     pixel wider, or the thinnest would fade away; more fills the grid in.
@@ -27,31 +25,14 @@ param(
     [int[]] $Sizes = @(16, 20, 24, 32, 40, 48, 64, 256)
 )
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Drawing
+. (Join-Path $PSScriptRoot 'Read-Logo.ps1')
 $culture = [Globalization.CultureInfo]::InvariantCulture
 
-[xml] $svg = Get-Content -Raw (Join-Path $Assets 'Logo.svg')
-$viewBox = $svg.svg.viewBox -split '\s+' | ForEach-Object { [double]::Parse($_, $culture) }
-
+$logo = Read-Logo (Join-Path $Assets 'Logo.svg')
+$svg = $logo.Svg
+$viewBox = $logo.ViewBox
 # Each layer: its colour and its outline as a GraphicsPath, in the SVG's own units.
-$layers = foreach ($element in $svg.svg.path) {
-    $path = New-Object System.Drawing.Drawing2D.GraphicsPath ([System.Drawing.Drawing2D.FillMode]::Winding)
-    $tokens = [regex]::Matches($element.d, '[MLCZ]|-?[\d.]+') | ForEach-Object Value
-    $i = 0; $command = ''; $start = $null; $point = $null
-    function Next-Point { $script:i += 2; New-Object System.Drawing.PointF ([double]::Parse($tokens[$script:i - 2], $culture)), ([double]::Parse($tokens[$script:i - 1], $culture)) }
-    while ($i -lt $tokens.Count) {
-        if ($tokens[$i] -match '^[MLCZ]$') { $command = $tokens[$i]; $i++ }
-        switch ($command) {
-            'M' { $path.StartFigure(); $point = Next-Point; $start = $point }
-            'L' { $to = Next-Point; $path.AddLine($point, $to); $point = $to }
-            'C' { $c1 = Next-Point; $c2 = Next-Point; $to = Next-Point; $path.AddBezier($point, $c1, $c2, $to); $point = $to }
-            'Z' { $path.CloseFigure(); $point = $start }
-        }
-    }
-    $colour = [System.Drawing.ColorTranslator]::FromHtml($element.fill)
-    $opacity = if ($element.'fill-opacity') { [double]::Parse($element.'fill-opacity', $culture) } else { 1.0 }
-    [pscustomobject]@{ Path = $path; Colour = [System.Drawing.Color]::FromArgb([int][Math]::Round(255 * $opacity), $colour) }
-}
+$layers = $logo.Layers
 
 function ConvertTo-PngBytes([int] $size) {
     # Drawn 4 times larger, then scaled down: GDI+ draws any line thinner than a device pixel a whole pixel wide,

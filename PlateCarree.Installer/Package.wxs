@@ -21,6 +21,9 @@
     <Icon Id="PlateCarree.ico" SourceFile="!(bindpath.PlateCarree)Assets\PlateCarree.ico" />
     <Property Id="ARPPRODUCTICON" Value="PlateCarree.ico" />
 
+    <!-- The installer's pages (UI.wxs). -->
+    <UIRef Id="PlateCarreeUI" />
+
     <Feature Id="Main">
       <ComponentGroupRef Id="AppComponents" />
       <ComponentGroupRef Id="ApplicationFiles" />
