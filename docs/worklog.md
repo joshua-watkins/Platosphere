@@ -1943,7 +1943,48 @@ its images, including the title bar logo. The assets are now marked to be copied
 
 **The title bar logo:** there's no vector version of the logo in the project, only the PNGs. The globe I
 drew in section 32 was a new design, not a tracing of the logo, so the title bar still shows the original
-24-pixel PNG.
+24-pixel PNG. (Section 39 replaces it.)
+
+### 39. The vector logo
+
+**Source:** the vector artwork you supplied. I converted its PDF drawing and deleted
+the folder; it was never committed.
+
+- **What the drawing is:** two layers. The globe's front lines are the page itself; its back lines are a form
+  drawn underneath. Each line is a closed outline (a clip path filled with a gradient).
+- **What I kept:** the outlines, as nonzero-filled paths. I dropped the gradients so the app can colour the
+  lines from its theme.
+- **The result:** `PlateCarree\Assets\Logo.svg`, two `<path>`s with ids `back` and `front`.
+  - Front: Solarized blue (#268bd2).
+  - Back: base1 (#93a1a1) at 45% opacity, which reads on both base03 and base3.
+
+**Generated from it:** `tools\Make-AppIcon.ps1` now draws everything from the SVG, so the logo has one
+source.
+
+- **`PlateCarree.ico`:** every size is drawn from the vectors. Before, sizes came from the old PNGs.
+- **`View\Logo.xaml`:** a UserControl written from `tools\Logo.xaml.template` with the same path data.
+  - In the app, the back lines use `SecondaryContentBrush` and the front lines `AccentBlueBrush`, so the logo
+    follows the theme.
+- **Where it shows:** the title bar (20 × 20) and the start panel (56 × 56). Both replace the PNG `Image`s.
+
+**Small sizes:** the lines are a fraction of a pixel wide at 32 pixels, so on their own they fade away.
+
+- **The fix:** up to 64 pixels, each line gets an outline 0.4 of a pixel wide.
+  - Thicker outlines (0.8) filled the grid in to a disc.
+  - With none, the lines nearly vanished.
+- **The XAML control:** sets the same width in its `SizeChanged` handler, in physical pixels, so 150%
+  scaling is accounted for.
+- **The icon:** drawn at 4× and scaled down, because GDI+ draws any line under one device pixel a whole
+  pixel wide.
+
+**Removed:** the template's 50 tile, splash, badge and store PNGs (`Square44x44Logo.*` and the rest).
+
+- **Why they were unused:** they're for a packaged (MSIX) app's manifest. This app is unpackaged and has
+  none, and nothing else referred to them.
+
+**A trap when checking by eye:** `bin\x64\Debug\self-contained` holds an older copy of the app (it isn't
+rebuilt by `dotnet build`). The current build is under `bin\x64\Debug\net10.0-windows…\win-x64`. My first
+screenshots came from the old one.
 
 ### For later: lighting by time of year
 
