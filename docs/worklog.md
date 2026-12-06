@@ -32,6 +32,7 @@ section's **Verified** paragraph).
 | 18. Packaged worlds (.ptw) | review 3 | `ec7c09f` |
 | 19. Solution file is now .slnx | | `026c611` |
 | 20. Test coverage review | | `28a6b86` |
+| 21. Serializer removed; packages limited to 1 GB | | see `git log` |
 
 **Decisions most worth your review:**
 
@@ -329,6 +330,10 @@ vertex count matching the Platonic solids per level, and `World.Create`
 dispatch.
 
 ## 6. Serialization (item 11)
+
+> **Removed later (section 21).** Once `.stw` was dropped, nothing used
+> this format, so you asked for it to go. The record below is kept for
+> history.
 
 **Bugs in the old `PlatonicSolidWorld` serializer:**
 
@@ -950,9 +955,7 @@ under `maps/` with no `..`, `\` or `:`. It's written under a fixed name
 can't write outside its folder (the "zip slip" attack). A missing map entry
 or a damaged zip raises `InvalidDataException`, which Open reports.
 
-**One limitation:** there's no size limit on extraction, so a deliberately
-crafted "zip bomb" could fill the disk. Real maps can be several GB, so any
-limit would have to be generous. I left it out rather than guess a number.
+**Size limit:** at first there was none; it's now 1 GB (section 21).
 
 **Tests (23 new):**
 
@@ -985,9 +988,8 @@ Not verified in the app: the Save As dialog's format choice, and saving a
 package-opened tab as `.xtw`. Automation can't drive the dialog; the copy
 step is covered by the `CopyBeside` tests.
 
-**Left in place:** `World.Serialize`/`Deserialize` (section 6) is now
-unused, since nothing writes `.stw`. I kept it because it's tested and
-small. Say if you'd rather it went.
+**Follow-ups (section 21):** at your request, the unused binary serializer
+is removed, and extraction is now limited to 1 GB.
 
 ### 19. Solution file is now .slnx
 
@@ -1100,6 +1102,57 @@ Generate, and it renders.
 Covering the dialogs and decoding would need UI automation tests (like the
 `Drive-App.ps1` checks used throughout this log) committed to the repo. I'd
 treat that as a separate decision.
+
+### 21. Serializer removed; packages limited to 1 GB
+
+**Serializer removed**, as you asked:
+
+- `World.Serialize`, `Deserialize`, `ToSerializedData` and
+  `FromSerializedData`, along with the internal empty constructors of both
+  world types that only deserialization used.
+- `SerializationTests`, and the two deserialization tests from
+  `CoverageGapTests`.
+
+What those tests also covered (building worlds and applying maps) is still
+tested elsewhere, in `ResolutionTests`, the OBJ export tests and the
+Generate tests.
+
+**Packages are limited to 1 GB once extracted.** That's
+`WorldPackage.MaxExtractedSize` = 2^30 bytes. Messages count a GB as 2^30
+bytes, as Windows Explorer does, so the limit reads "1 GB" rather than
+"1.07 GB".
+
+- **On open:** the setup and every map count together against the limit.
+  - **Bytes are counted as they're actually read**, not taken from the sizes
+    the zip records, which a crafted file can forge.
+  - Opening fails as soon as the total passes the limit. The map being
+    written at that moment is deleted, so no partial file is left.
+  - The setup entry is read within the same limit before it's parsed, so a
+    huge setup is refused too.
+- **On save:** the same total is checked before anything is written, and
+  it counts exactly what opening will count (setup plus maps). **The app
+  can't write a package it would then refuse to open.**
+  - Over the limit, Save says how large the maps are and suggests saving as
+    an `.xtw`, which refers to the maps where they are.
+  - Because Save writes to a temporary file first, an existing package is
+    left as it was.
+
+**Tests (5):**
+
+- Save refuses before writing a byte, and its message suggests `.xtw`.
+- **Save and Load agree exactly at the limit:** both accept a package whose
+  size equals the limit, and both refuse it one byte over.
+- Load stops partway, keeping the map that finished and removing the
+  partial one.
+- The setup counts towards the limit.
+- **The real limit, with a 1.5 GB map:** the test creates the file instantly
+  with `SetLength`, without writing data. Save refuses it with "1.5 GB" and
+  "at most 1 GB".
+
+The other tests pass a small limit through an internal overload, so none of
+them needs gigabytes of data.
+
+**Verified in the app:** the test package still opens and generates.
 
 ## Skipped (as requested)
 

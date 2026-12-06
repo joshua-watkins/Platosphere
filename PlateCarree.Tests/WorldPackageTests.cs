@@ -24,6 +24,8 @@ namespace PlateCarree.Tests
         [TestCleanup]
         public void DeleteFolder() => Directory.Delete(folder, recursive: true);
 
+        private string PathOf(string name) => Path.Combine(folder, name);
+
         private string WriteFile(string name, byte[] content)
         {
             string path = Path.Combine(folder, name);
@@ -211,6 +213,91 @@ namespace PlateCarree.Tests
             WorldSetup setup = Unpack(package);
 
             Assert.AreEqual(Path.Combine(folder, "extracted", "topography"), setup.TopographyPath);
+        }
+
+        /// <summary>Exactly what Load counts against the limit: the setup entry plus every map.</summary>
+        private static long ExtractedSize(byte[] package)
+        {
+            using ZipArchive archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
+            return archive.Entries.Sum(e => e.Length);
+        }
+
+        [TestMethod]
+        public void Save_RefusesPackagesOverTheLimitBeforeWritingAnything()
+        {
+            WorldSetup setup = FullSetup(); // Three 5000-byte maps.
+            using MemoryStream output = new MemoryStream();
+
+            InvalidOperationException e = Assert.ThrowsExactly<InvalidOperationException>(
+                () => WorldPackage.Save(output, setup, maxExtractedSize: 10_000));
+
+            Assert.AreEqual(0, output.Length);
+            StringAssert.Contains(e.Message, ".xtw", "the message suggests the alternative");
+        }
+
+        [TestMethod]
+        public void SaveAndLoadAgreeExactlyOnTheLimit()
+        {
+            // Whatever Save accepts, Load must too, or the app could write a package it then refuses to open.
+            WorldSetup setup = FullSetup();
+            long size = ExtractedSize(Package(setup));
+
+            using MemoryStream atLimit = new MemoryStream();
+            WorldPackage.Save(atLimit, setup, size);
+            atLimit.Position = 0;
+            Assert.IsNotNull(WorldPackage.Load(atLimit, PathOf("at limit"), size));
+
+            using MemoryStream overLimit = new MemoryStream();
+            Assert.ThrowsExactly<InvalidOperationException>(() => WorldPackage.Save(overLimit, setup, size - 1));
+            atLimit.Position = 0;
+            Assert.ThrowsExactly<InvalidDataException>(() => WorldPackage.Load(atLimit, PathOf("over limit"), size - 1));
+        }
+
+        [TestMethod]
+        public void Load_StopsAtTheLimitAndRemovesThePartialMap()
+        {
+            byte[] package = Package(FullSetup());
+            long setupSize = ExtractedSize(package) - 3 * 5000;
+            string into = PathOf("limited");
+
+            // Room for the setup, the topography map and part of the bathymetry map.
+            InvalidDataException e = Assert.ThrowsExactly<InvalidDataException>(
+                () => WorldPackage.Load(new MemoryStream(package), into, setupSize + 5000 + 100));
+
+            StringAssert.Contains(e.Message, "GB");
+            Assert.IsTrue(File.Exists(Path.Combine(into, "topography.png")));
+            Assert.IsFalse(File.Exists(Path.Combine(into, "bathymetry.jpg")), "no partial map is left behind");
+            Assert.IsFalse(File.Exists(Path.Combine(into, "vegetation.tif")));
+        }
+
+        [TestMethod]
+        public void Load_CountsTheSetupTowardsTheLimit()
+        {
+            // A setup entry that expands enormously is refused too, before it's parsed.
+            string padding = new string(' ', 50_000);
+            byte[] package = Zip(("world.xtw", "<World version=\"1\">" + padding + "</World>"));
+
+            Assert.ThrowsExactly<InvalidDataException>(() => WorldPackage.Load(new MemoryStream(package), PathOf("x"), 10_000));
+            Assert.IsNotNull(WorldPackage.Load(new MemoryStream(package), PathOf("y"), 100_000));
+        }
+
+        [TestMethod]
+        public void Save_RefusesMapsOverOneGB()
+        {
+            // The real limit, with a 1.5 GB map. SetLength makes the file without writing its contents, and Save
+            // refuses on the size alone, before reading any of it.
+            string huge = PathOf("huge.png");
+            using (FileStream file = File.Create(huge))
+                file.SetLength(3L << 29);
+            WorldSetup setup = new WorldSetup() { TopographyPath = huge };
+            using MemoryStream output = new MemoryStream();
+
+            InvalidOperationException e = Assert.ThrowsExactly<InvalidOperationException>(() => WorldPackage.Save(output, setup));
+
+            // A GB here is 2^30 bytes, as Windows Explorer counts it, so the limit reads "1 GB", not "1.07 GB".
+            StringAssert.Contains(e.Message, "total 1.5 GB");
+            StringAssert.Contains(e.Message, "at most 1 GB");
+            Assert.AreEqual(0, output.Length);
         }
 
         [TestMethod]
