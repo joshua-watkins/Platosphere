@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace PlateCarree.Model
 {
@@ -21,7 +22,7 @@ namespace PlateCarree.Model
             ArgumentNullException.ThrowIfNull(pixels);
             ArgumentNullException.ThrowIfNull(projection);
             if (pixels.Length != (long)width * height * BytesPerPixel)
-                throw new ArgumentException($"Expected {width} × {height} BGRA pixels.", nameof(pixels));
+                throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"Expected {width} × {height} BGRA pixels."), nameof(pixels));
 
             Width = width;
             Height = height;

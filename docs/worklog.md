@@ -861,6 +861,38 @@ the valid range to end at 13, it's a one-constant change.
 - Level 8 shows no warning.
 - Back at level 6, Generate is enabled again.
 
+### 17. Culture is always explicit
+
+A new root `.editorconfig` makes the .NET culture analyzers **build errors
+in every project**. Every culture-sensitive call must then name its
+culture: `InvariantCulture` for anything in a file, `CurrentCulture` for
+text shown to the user.
+
+- CA1304 and CA1311: `ToLower`, `ToUpper` and similar.
+- CA1305: `Parse`, `ToString`, `string.Format` and similar.
+- CA1310: `StartsWith`, `Compare` and similar.
+
+**What it found:** nothing in Core or Wavefront, since their file I/O was
+already explicit. It found 7 `StartsWith`/`EndsWith` calls in the tests
+(now `Ordinal`) and one `string.Format` in the image picker (now an
+interpolation of a string).
+
+**What it can't find:** interpolated strings (`$"…{n}…"`) format numbers
+with the current culture, and no built-in analyzer flags them. I went
+through all of them by hand:
+
+- **One went into a file:** the comment at the top of every exported OBJ
+  (`World.ExportObj`) has the vertex and face counts. It's now formatted
+  with the invariant culture.
+- Core's exception messages that contain numbers are now invariant too, so
+  error text is the same everywhere.
+- The two resolution warnings in the UI name `CurrentCulture`, so the user
+  sees their own number formatting ("1.342.177.280" in German).
+
+New code that interpolates numbers into a file needs
+`string.Create(CultureInfo.InvariantCulture, $"…")`, and review has to
+catch it.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start

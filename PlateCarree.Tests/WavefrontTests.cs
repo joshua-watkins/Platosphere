@@ -91,9 +91,9 @@ namespace PlateCarree.Tests
             World world = World.Create(Geometry.Icosahedron, 1);
             string[] lines = Export(world);
 
-            Assert.AreEqual(world.GetVertexBuffer().Count() / 3, lines.Count(l => l.StartsWith("v ")));
-            Assert.AreEqual(world.GetIndexBuffer().Count() / 3, lines.Count(l => l.StartsWith("f ")));
-            Assert.IsTrue(lines.Where(l => l.StartsWith("v ")).All(l => l.Split(' ').Length == 4), "no colours before mapping");
+            Assert.AreEqual(world.GetVertexBuffer().Count() / 3, lines.Count(l => l.StartsWith("v ", StringComparison.Ordinal)));
+            Assert.AreEqual(world.GetIndexBuffer().Count() / 3, lines.Count(l => l.StartsWith("f ", StringComparison.Ordinal)));
+            Assert.IsTrue(lines.Where(l => l.StartsWith("v ", StringComparison.Ordinal)).All(l => l.Split(' ').Length == 4), "no colours before mapping");
         }
 
         [TestMethod]
@@ -102,9 +102,9 @@ namespace PlateCarree.Tests
             World world = World.Create(Geometry.Tetrahedron, 1);
             world.ApplyMaps(Geoids.UnitSphere, (lon, lat) => 0, (lon, lat) => 0, (lon, lat, channel) => 0.5f);
 
-            string[] vertexLines = Export(world).Where(l => l.StartsWith("v ")).ToArray();
+            string[] vertexLines = Export(world).Where(l => l.StartsWith("v ", StringComparison.Ordinal)).ToArray();
 
-            Assert.IsTrue(vertexLines.All(l => l.EndsWith(" 0.5 0.5 0.5")));
+            Assert.IsTrue(vertexLines.All(l => l.EndsWith(" 0.5 0.5 0.5", StringComparison.Ordinal)));
         }
 
         /// <summary>OBJ faces are 1-based and counter-clockwise seen from outside, so their normals point outward.</summary>
@@ -112,13 +112,13 @@ namespace PlateCarree.Tests
         public void ExportObj_FacesAreOneBasedAndFaceOutward()
         {
             string[] lines = Export(World.Create(Geometry.Cube, 1));
-            Vector3[] v = lines.Where(l => l.StartsWith("v ")).Select(l =>
+            Vector3[] v = lines.Where(l => l.StartsWith("v ", StringComparison.Ordinal)).Select(l =>
             {
                 float[] p = l.Split(' ').Skip(1).Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray();
                 return new Vector3(p[0], p[1], p[2]);
             }).ToArray();
 
-            foreach (string line in lines.Where(l => l.StartsWith("f ")))
+            foreach (string line in lines.Where(l => l.StartsWith("f ", StringComparison.Ordinal)))
             {
                 int[] f = line.Split(' ').Skip(1).Select(int.Parse).ToArray();
                 Assert.IsTrue(f.All(i => i >= 1 && i <= v.Length), line);

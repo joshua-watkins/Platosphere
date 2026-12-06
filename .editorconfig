@@ -1,0 +1,12 @@
+root = true
+
+[*.cs]
+# Culture must always be explicit. Anything written to or read from a file uses CultureInfo.InvariantCulture,
+# so files are the same on every system; text shown to the user may name CultureInfo.CurrentCulture instead.
+# CA1304/CA1311: ToLower, ToUpper and other culture-sensitive calls without a CultureInfo.
+dotnet_diagnostic.CA1304.severity = error
+dotnet_diagnostic.CA1311.severity = error
+# CA1305: Parse, ToString, string.Format and similar without an IFormatProvider.
+dotnet_diagnostic.CA1305.severity = error
+# CA1310: string comparisons (StartsWith, Compare, ...) that silently use the current culture.
+dotnet_diagnostic.CA1310.severity = error

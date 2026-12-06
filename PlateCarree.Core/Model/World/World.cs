@@ -227,7 +227,7 @@ namespace PlateCarree.Model.World
                     throw new InvalidDataException("Not a serialized world.");
                 int version = reader.ReadInt32();
                 if (version != SerializationVersion)
-                    throw new InvalidDataException($"Unsupported world format version {version}.");
+                    throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"Unsupported world format version {version}."));
 
                 Geometry geometry = (Geometry)reader.ReadInt32();
                 World world = geometry switch
@@ -235,7 +235,7 @@ namespace PlateCarree.Model.World
                     Geometry.Projection => new ProjectionWorld(),
                     Geometry.Tetrahedron or Geometry.Cube or Geometry.Octahedron or Geometry.Dodecahedron or Geometry.Icosahedron
                         => new PlatonicSolidWorld(),
-                    _ => throw new InvalidDataException($"Unrecognized geometry {(int)geometry}.")
+                    _ => throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"Unrecognized geometry {(int)geometry}."))
                 };
                 world.Geometry = geometry;
                 world.Geoid = Geoid.FromAxes(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
@@ -261,7 +261,7 @@ namespace PlateCarree.Model.World
                 {
                     Face f = new Face() { A = reader.ReadInt32(), B = reader.ReadInt32(), C = reader.ReadInt32() };
                     if ((uint)f.A >= (uint)vertexCount || (uint)f.B >= (uint)vertexCount || (uint)f.C >= (uint)vertexCount)
-                        throw new InvalidDataException($"Face {i} refers to a vertex that doesn't exist.");
+                        throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"Face {i} refers to a vertex that doesn't exist."));
                     world.Faces.Add(f);
                 }
                 return world;
@@ -302,7 +302,7 @@ namespace PlateCarree.Model.World
         public void ExportObj(Stream stream)
         {
             using Wavefront.WavefrontObjectWriter writer = new Wavefront.WavefrontObjectWriter(stream, leaveOpen: true);
-            writer.WriteComment($"PlateCarree world: {Geometry}, {VertexList.Count} vertices, {Faces.Count} faces. +Z is north.");
+            writer.WriteComment(string.Create(CultureInfo.InvariantCulture, $"PlateCarree world: {Geometry}, {VertexList.Count} vertices, {Faces.Count} faces. +Z is north."));
 
             bool hasColors = Colors.Count == VertexList.Count;
             for (int i = 0; i < VertexList.Count; i++)

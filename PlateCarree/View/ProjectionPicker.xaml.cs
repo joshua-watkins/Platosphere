@@ -42,7 +42,7 @@ namespace PlateCarree.View
                 }
             }
         }
-        private string PickerMessage => string.Format("Select {0} image...", MapType);
+        private string PickerMessage => $"Select {MapType} image...";
 
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged(string propName)

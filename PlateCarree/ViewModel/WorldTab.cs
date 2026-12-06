@@ -104,9 +104,9 @@ namespace PlateCarree.ViewModel
                 long triangles = World.MeshSize(Geometry, Resolution).Triangles;
                 string size = string.Format(CultureInfo.CurrentCulture, "{0:N0} triangles", triangles);
                 if (Resolution < World.MinExpectedResolution)
-                    return $"Below the usual {World.MinExpectedResolution}–{World.MaxExpectedResolution}: the world will look coarse ({size}).";
+                    return string.Create(CultureInfo.CurrentCulture, $"Below the usual {World.MinExpectedResolution}–{World.MaxExpectedResolution}: the world will look coarse ({size}).");
                 if (Resolution > World.MaxExpectedResolution)
-                    return $"Above the usual {World.MinExpectedResolution}–{World.MaxExpectedResolution}: {size}, which may be slow to generate and need a lot of memory.";
+                    return string.Create(CultureInfo.CurrentCulture, $"Above the usual {World.MinExpectedResolution}–{World.MaxExpectedResolution}: {size}, which may be slow to generate and need a lot of memory.");
                 return null;
             }
         }

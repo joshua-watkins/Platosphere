@@ -65,7 +65,7 @@ namespace PlateCarree.Model
                 throw new InvalidDataException("The file isn't a world setup.");
             int version = ParseInt(root.Attribute("version")?.Value ?? "", "version");
             if (version > FormatVersion)
-                throw new InvalidDataException($"The file was saved by a newer version of the app (format {version}).");
+                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"The file was saved by a newer version of the app (format {version})."));
 
             try
             {
