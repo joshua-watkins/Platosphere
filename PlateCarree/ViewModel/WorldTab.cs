@@ -222,8 +222,8 @@ namespace PlateCarree.ViewModel
             }
         }
 
-        /// <summary>The redraw the last change of <see cref="IsTextured"/> started (for tests); it never throws.</summary>
-        internal Task Redrawing { get; private set; } = Task.CompletedTask;
+        /// <summary>The redraw the last change of <see cref="IsTextured"/> started, to wait for; it never throws.</summary>
+        public Task Redrawing { get; private set; } = Task.CompletedTask;
 
         private async Task RedrawReportingErrorsAsync()
         {
