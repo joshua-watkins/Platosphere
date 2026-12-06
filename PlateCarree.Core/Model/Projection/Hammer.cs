@@ -8,6 +8,9 @@ namespace PlateCarree.Model.Projection
     /// </summary>
     internal class Hammer : Projection
     {
+        public override string Name => "Hammer";
+        public override string DisplayName => "Hammer";
+
         // Standard form: X = 2√2·cos φ·sin(λ/2) / d, Y = √2·sin φ / d, d = √(1 + cos φ·cos(λ/2)),
         // with X in [-2√2, 2√2] and Y in [-√2, √2]. Normalized: x = X / 2√2, y = Y / √2.
 

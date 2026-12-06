@@ -39,7 +39,7 @@ namespace PlateCarree.ViewModel
                 {
                     if (e.PropertyName == nameof(ProjectionPicker.Map))
                         UpdateAutoResolution();
-                    else if (e.PropertyName == nameof(ProjectionPicker.FilePath))
+                    else if (e.PropertyName is nameof(ProjectionPicker.FilePath) or nameof(ProjectionPicker.Projection))
                         UpdateIsDirty();
                 };
             PropertyChanged += (sender, e) =>
@@ -52,10 +52,12 @@ namespace PlateCarree.ViewModel
         /// <summary>Everything a saved world records, to tell whether the tab has changed since it was saved.</summary>
         private sealed record SavedState(string Name, Geometry Geometry, int Resolution, bool IsAutoResolution, float Tilt,
             bool IsTopographyBrightHigh, bool IsBathymetryBrightDeep, string Ellipsoid, Geoid Axes, float Highest, float Deepest,
-            string TopographyPath, string BathymetryPath, string VegetationPath);
+            string TopographyPath, string BathymetryPath, string VegetationPath,
+            Model.Projection.Projection TopographyProjection, Model.Projection.Projection BathymetryProjection, Model.Projection.Projection VegetationProjection);
 
         private SavedState CurrentState() => new SavedState(string.IsNullOrEmpty(Name) ? null : Name, Geometry, Resolution,
-            IsAutoResolution, Tilt, IsTopographyBrightHigh, IsBathymetryBrightDeep, EllipsoidName, Axes, Highest, Deepest, TopographyPicker.FilePath, BathymetryPicker.FilePath, VegetationPicker.FilePath);
+            IsAutoResolution, Tilt, IsTopographyBrightHigh, IsBathymetryBrightDeep, EllipsoidName, Axes, Highest, Deepest, TopographyPicker.FilePath, BathymetryPicker.FilePath, VegetationPicker.FilePath,
+            TopographyPicker.Projection, BathymetryPicker.Projection, VegetationPicker.Projection);
 
         /// <summary>The state when the tab was last saved, opened or created.</summary>
         private SavedState savedState;
@@ -489,6 +491,10 @@ namespace PlateCarree.ViewModel
                 IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep,
             };
             tab.UpdateTitle();
+            // Before the maps load, so they're read in their own projections.
+            tab.TopographyPicker.Projection = Model.Projection.Projections.Find(setup.TopographyProjection);
+            tab.BathymetryPicker.Projection = Model.Projection.Projections.Find(setup.BathymetryProjection);
+            tab.VegetationPicker.Projection = Model.Projection.Projections.Find(setup.VegetationProjection);
 
             List<string> problems = new List<string>();
             async Task LoadMap(ProjectionPicker picker, string mapPath, string kind)
@@ -547,6 +553,9 @@ namespace PlateCarree.ViewModel
             TopographyPath = TopographyPicker.FilePath,
             BathymetryPath = BathymetryPicker.FilePath,
             VegetationPath = VegetationPicker.FilePath,
+            TopographyProjection = TopographyPicker.Projection.Name,
+            BathymetryProjection = BathymetryPicker.Projection.Name,
+            VegetationProjection = VegetationPicker.Projection.Name,
         };
 
         /// <summary>True for a packaged world (.ptw); anything else is treated as a setup file (.xtw).</summary>

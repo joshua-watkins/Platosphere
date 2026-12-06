@@ -8,6 +8,9 @@ namespace PlateCarree.Model.Projection
     /// </summary>
     internal class Mollweide : Projection
     {
+        public override string Name => "Mollweide";
+        public override string DisplayName => "Mollweide";
+
         // Standard form: X = (2√2/π)·λ·cos θ, Y = √2·sin θ, where 2θ + sin 2θ = π·sin φ.
         // Normalized: x = X / 2√2 = λ·cos θ / π, y = Y / √2 = sin θ.
 

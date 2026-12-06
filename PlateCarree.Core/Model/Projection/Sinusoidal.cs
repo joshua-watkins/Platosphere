@@ -8,6 +8,9 @@ namespace PlateCarree.Model.Projection
     /// </summary>
     internal class Sinusoidal : Projection
     {
+        public override string Name => "Sinusoidal";
+        public override string DisplayName => "Sinusoidal";
+
         public override void CoordToImage(float longitude, float latitude, out float x, out float y)
         {
             ValidateCoord(longitude, latitude);

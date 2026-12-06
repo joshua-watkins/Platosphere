@@ -27,6 +27,26 @@ namespace PlateCarree.Tests
 
         [TestMethod]
         [DynamicData(nameof(AllProjections))]
+        public void EachIsFoundByTheNameFilesSaveItBy(string name)
+        {
+            Projection projection = Get(name);
+
+            Assert.AreEqual(name, projection.Name, "saved files depend on these names");
+            Assert.AreSame(projection, Projections.Find(name));
+            CollectionAssert.Contains((System.Collections.ICollection)Projections.All, projection);
+        }
+
+        [TestMethod]
+        public void Find_UnknownOrMiscasedNames_AreNull()
+        {
+            Assert.IsNull(Projections.Find("Robinson"));
+            Assert.IsNull(Projections.Find("mollweide"));
+            Assert.IsNull(Projections.Find(null));
+            Assert.AreEqual("Plate carrée", Projections.PlateCarree.DisplayName);
+        }
+
+        [TestMethod]
+        [DynamicData(nameof(AllProjections))]
         public void CoordToImage_OriginMapsToCentre(string name)
         {
             Get(name).CoordToImage(0, 0, out float x, out float y);

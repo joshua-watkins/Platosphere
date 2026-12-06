@@ -71,8 +71,47 @@ namespace PlateCarree.ViewModel
         public void UseMap(Model.MapImage decodedMap, string filePath)
         {
             Map = decodedMap ?? throw new ArgumentNullException(nameof(decodedMap));
+            Projection = decodedMap.Projection;
             FilePath = filePath;
             Single = null;
+        }
+
+        private Model.Projection.Projection projection = Model.Projection.Projections.PlateCarree;
+        /// <summary>
+        /// The projection the map is drawn in. Changing it rereads a loaded map in the new one, without decoding it
+        /// again; a map loaded later is read in it too.
+        /// </summary>
+        public Model.Projection.Projection Projection
+        {
+            get => projection;
+            set
+            {
+                ArgumentNullException.ThrowIfNull(value);
+                if (value != projection)
+                {
+                    projection = value;
+                    Map = Map?.WithProjection(value);
+                    OnPropertyChanged(nameof(Projection));
+                    OnPropertyChanged(nameof(ProjectionName));
+                }
+            }
+        }
+
+        /// <summary>The choices of <see cref="ProjectionName"/>, as shown.</summary>
+        public List<string> ProjectionNames { get; } = Model.Projection.Projections.All.Select(p => p.DisplayName).ToList();
+
+        /// <summary>
+        /// <see cref="Projection"/> by its shown name, for the picker's list (WinUI 3 can't show arbitrary objects
+        /// in a ComboBox reliably). An unknown name is ignored.
+        /// </summary>
+        public string ProjectionName
+        {
+            get => Projection.DisplayName;
+            set
+            {
+                if (Model.Projection.Projections.All.FirstOrDefault(p => p.DisplayName == value) is Model.Projection.Projection chosen)
+                    Projection = chosen;
+            }
         }
 
         private BitmapImage a1 = null;
@@ -240,14 +279,14 @@ namespace PlateCarree.ViewModel
                 PixelDataProvider pixels = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore,
                     new BitmapTransform(), ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
                 Model.MapImage map = new Model.MapImage((int)decoder.PixelWidth, (int)decoder.PixelHeight, pixels.DetachPixelData(),
-                    Model.Projection.Projections.PlateCarree);
+                    Projection);
 
                 // The decoder has consumed the stream; rewind it for the preview image.
                 file.Seek(0);
                 BitmapImage image = new BitmapImage();
                 await image.SetSourceAsync(file);
                 // Commit only once everything has decoded, so a failure leaves the previous map in place.
-                Map = map;
+                Map = map.WithProjection(Projection); // In case it was changed while the map decoded.
                 FilePath = path;
                 Single = image;
             }

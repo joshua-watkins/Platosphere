@@ -112,6 +112,16 @@
                 </Grid>
                 <TextBlock TextAlignment="Center" Text="Topography" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
                 <v:ProjectionPicker Height="128" MapType="topography" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.TopographyPicker}"/>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="Projection"/>
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="TopographyProjection" AutomationProperties.Name="Topography projection"
+                              ToolTipService.ToolTip="The projection the topography map is drawn in"
+                              ItemsSource="{x:Bind Path=VM.TopographyPicker.ProjectionNames}" SelectedItem="{x:Bind Path=VM.TopographyPicker.ProjectionName, Mode=TwoWay}"/>
+                </Grid>
                 <Grid Height="20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="12"/>
@@ -126,6 +136,16 @@
                 </Grid>
                 <TextBlock TextAlignment="Center" Text="Bathymetry" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
                 <v:ProjectionPicker Height="128" MapType="bathymetry" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.BathymetryPicker}"/>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="Projection"/>
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="BathymetryProjection" AutomationProperties.Name="Bathymetry projection"
+                              ToolTipService.ToolTip="The projection the bathymetry map is drawn in"
+                              ItemsSource="{x:Bind Path=VM.BathymetryPicker.ProjectionNames}" SelectedItem="{x:Bind Path=VM.BathymetryPicker.ProjectionName, Mode=TwoWay}"/>
+                </Grid>
                 <Grid Height="20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="12"/>
@@ -140,6 +160,16 @@
                 </Grid>
                 <TextBlock TextAlignment="Center" Text="Vegetation" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
                 <v:ProjectionPicker Height="128" MapType="vegetation" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.VegetationPicker}"/>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="Projection"/>
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="VegetationProjection" AutomationProperties.Name="Vegetation projection"
+                              ToolTipService.ToolTip="The projection the vegetation map is drawn in"
+                              ItemsSource="{x:Bind Path=VM.VegetationPicker.ProjectionNames}" SelectedItem="{x:Bind Path=VM.VegetationPicker.ProjectionName, Mode=TwoWay}"/>
+                </Grid>
                 <Grid Height="20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="12"/>

@@ -5,6 +5,9 @@
     /// </summary>
     internal class PlateCarree : Projection
     {
+        public override string Name => "PlateCarree";
+        public override string DisplayName => "Plate carrée";
+
         public override void CoordToImage(float longitude, float latitude, out float x, out float y)
         {
             ValidateCoord(longitude, latitude);

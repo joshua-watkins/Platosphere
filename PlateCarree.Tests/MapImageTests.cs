@@ -199,6 +199,22 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        public void WithProjection_ReadsTheSamePixelsAsDrawnInAnother()
+        {
+            byte[] levels = { 0, 51, 102, 153, 255, 204, 153, 102 };
+            MapImage mollweide = Grey(4, 2, levels, Projections.Mollweide);
+
+            MapImage reread = Grey(4, 2, levels).WithProjection(Projections.Mollweide);
+
+            Assert.AreSame(Projections.Mollweide, reread.Projection);
+            Assert.AreEqual(4, reread.Width);
+            foreach ((float lon, float lat) in new[] { (135f, 45f), (-100f, -30f), (0f, 80f), (179f, 0f) })
+                Assert.AreEqual(mollweide.GetBrightness(lon, lat), reread.GetBrightness(lon, lat), $"at {lon}, {lat}");
+            Assert.AreNotEqual(FourByTwo.GetBrightness(135, 45), reread.GetBrightness(135, 45), "a different projection reads other pixels");
+            Assert.AreSame(FourByTwo, FourByTwo.WithProjection(Projections.PlateCarree), "no copy for the same projection");
+        }
+
+        [TestMethod]
         public void Constructor_ValidatesArguments()
         {
             Assert.ThrowsExactly<ArgumentException>(() => new MapImage(2, 2, new byte[12], Projections.PlateCarree));

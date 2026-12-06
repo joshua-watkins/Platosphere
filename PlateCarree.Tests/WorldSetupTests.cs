@@ -40,6 +40,9 @@ namespace PlateCarree.Tests
                 TopographyPath = Path.Combine(Base, "topo.png"),
                 BathymetryPath = Path.Combine(Base, "maps", "bath.png"),
                 VegetationPath = null,
+                TopographyProjection = "Mollweide",
+                BathymetryProjection = "Hammer",
+                VegetationProjection = "Sinusoidal",
             };
 
             WorldSetup copy = RoundTrip(setup, Base, Base);
@@ -58,6 +61,9 @@ namespace PlateCarree.Tests
             Assert.AreEqual(setup.TopographyPath, copy.TopographyPath);
             Assert.AreEqual(setup.BathymetryPath, copy.BathymetryPath);
             Assert.IsNull(copy.VegetationPath);
+            Assert.AreEqual("Mollweide", copy.TopographyProjection);
+            Assert.AreEqual("Hammer", copy.BathymetryProjection);
+            Assert.AreEqual("Sinusoidal", copy.VegetationProjection, "kept even with no map");
         }
 
         [TestMethod]
@@ -105,6 +111,8 @@ namespace PlateCarree.Tests
             Assert.AreEqual(8.848f, setup.Highest);
             Assert.AreEqual(8f, setup.Deepest);
             Assert.IsNull(setup.TopographyPath);
+            Assert.AreEqual("PlateCarree", setup.TopographyProjection, "files from before projections were saved had only plate carrée maps");
+            Assert.AreEqual("PlateCarree", setup.VegetationProjection);
         }
 
         [TestMethod]
@@ -163,6 +171,8 @@ namespace PlateCarree.Tests
         [DataRow("<World version=\"1\"><Resolution>six</Resolution></World>")]
         [DataRow("<World version=\"1\"><Resolution auto=\"maybe\">6</Resolution></World>")]
         [DataRow("<World version=\"1\"><Tilt>NaN</Tilt></World>")]
+        [DataRow("<World version=\"1\"><Maps><Vegetation projection=\"Robinson\"/></Maps></World>")]
+        [DataRow("<World version=\"1\"><Maps><Topography projection=\"plate carrée\"/></Maps></World>")]
         public void Load_RejectsInvalidFiles(string xml)
         {
             Assert.ThrowsExactly<InvalidDataException>(() => Load(xml));

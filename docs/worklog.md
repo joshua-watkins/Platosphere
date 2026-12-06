@@ -2271,6 +2271,31 @@ Together they make one 86400 × 43200 plate carrée map.
   a help page shipped with the app would be better.
 - **New menus:** do you want View and World as their own menus, or folded into Edit?
 
+### 45. Maps in other projections (item 3 of your list)
+
+**What changed:** each map now has a **Projection** list under its box: Plate carrée (the default),
+Sinusoidal, Hammer or Mollweide.
+- The model already read these maps, including leaving out the background around a curved outline
+  (section 26). What was missing was a way to choose.
+- Changing the list rereads a loaded map in the new projection straight away. The pixels are shared, not
+  decoded again.
+- A map picked later is read in the chosen projection.
+
+**Saving:** each map element in a `.xtw` gets a `projection` attribute.
+- It's saved by a fixed name (`PlateCarree`, `Sinusoidal`, `Hammer`, `Mollweide`), not the shown name.
+  That way, renaming the shown one never breaks files.
+- A map's projection is kept even when the map isn't set.
+- Files without the attribute are plate carrée, as every map was until now, so the format version stays 1.
+- An unknown name is refused when opening, as an unknown geometry is. Guessing would put the land in the
+  wrong place.
+- Changing a projection counts as an unsaved change.
+
+**Checked:**
+- Tests: the names round-trip, unknown and miscased names are refused, a reread map samples exactly like one
+  built in that projection, and opening applies the saved projections before the maps load.
+- In the app: switching the test world's vegetation map to Mollweide moved its colours against the
+  topography, as expected, since the same image now stands for other places.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. It isn't
@@ -2313,8 +2338,6 @@ and 44.
 These came up during the work but weren't on the list:
 
 
-- **Maps are always read as plate carrée.** The model supports Sinusoidal,
-  Hammer and Mollweide, but the app has no way to choose one.
 - **The file dialogs aren't tested by automation**, not even by the UI tests
   (section 22), so Open, Save As and Export through the dialogs deserve a
   manual click-through.

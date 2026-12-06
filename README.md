@@ -82,10 +82,13 @@ In a world tab:
 
 - **Maps:** click each box to choose an image. Topography is required;
   bathymetry and vegetation are optional. Any format Windows can decode
-  works: PNG, JPEG, TIFF, BMP, GIF, DDS and any other codecs installed. Maps
-  are read as plate carrée, so the image should be twice as wide as it is
-  tall. Once a map is loaded it shows in its box, which you can click again to
-  choose another.
+  works: PNG, JPEG, TIFF, BMP, GIF, DDS and any other codecs installed. Once a
+  map is loaded it shows in its box, which you can click again to choose
+  another.
+- **Projection:** the projection each map is drawn in: plate carrée (the
+  default), sinusoidal, Hammer or Mollweide. Each fills an image twice as wide
+  as it is tall; around the curved ones' outline, the background isn't read as
+  map. Changing it rereads a loaded map straight away.
 - **Bright is high** and **Bright is deep:** checked, white is the highest
   ground or the deepest water and black is sea level; unchecked, the reverse.
   Bright is high starts checked and Bright is deep unchecked: white is high
@@ -259,7 +262,5 @@ Some things are not done yet:
 - **Split maps.** The *split* check box is meant for maps too large for one
   image, such as NASA's Blue Marble tiles (eight 90° squares, A1 to D2). It
   doesn't do anything yet.
-- **Other map projections.** Sinusoidal, Hammer and Mollweide maps are
-  supported by the model, but the app reads every map as plate carrée, as
-  there's no way to choose yet.
-- **Edit and Help menus** are placeholders.
+- **Edit and Help menus** are placeholders. There's a plan for them in the
+  work log (section 44), and for split maps (section 43).

@@ -64,6 +64,41 @@ namespace PlateCarree.ViewModelTests
             IsAChange(tab => tab.TopographyPicker.UseMap(Blank(), PathOf("topo.png")), "topography map");
             IsAChange(tab => tab.BathymetryPicker.UseMap(Blank(), PathOf("deep.png")), "bathymetry map");
             IsAChange(tab => tab.VegetationPicker.UseMap(Blank(), PathOf("veg.png")), "vegetation map");
+            IsAChange(tab => tab.TopographyPicker.Projection = Projections.Mollweide, "topography projection");
+            IsAChange(tab => tab.BathymetryPicker.ProjectionName = "Hammer", "bathymetry projection");
+            IsAChange(tab => tab.VegetationPicker.Projection = Projections.Sinusoidal, "vegetation projection");
+        }
+
+        [TestMethod]
+        public async Task MapProjections_AreSavedAndReopened()
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube);
+            tab.TopographyPicker.Projection = Projections.Mollweide;
+            tab.VegetationPicker.Projection = Projections.Sinusoidal;
+            await tab.SaveAsync(PathOf("projected.xtw"));
+
+            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("projected.xtw"));
+
+            Assert.AreSame(Projections.Mollweide, opened.TopographyPicker.Projection);
+            Assert.AreSame(Projections.PlateCarree, opened.BathymetryPicker.Projection);
+            Assert.AreSame(Projections.Sinusoidal, opened.VegetationPicker.Projection);
+            Assert.AreEqual("Sinusoidal", opened.VegetationPicker.ProjectionName);
+            Assert.IsFalse(opened.IsDirty);
+        }
+
+        [TestMethod]
+        public void ChangingAProjection_RereadsTheLoadedMap_WithoutDecodingItAgain()
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube);
+            MapImage map = Blank();
+            tab.TopographyPicker.UseMap(map, PathOf("topo.png"));
+
+            tab.TopographyPicker.ProjectionName = "Mollweide";
+
+            Assert.AreSame(Projections.Mollweide, tab.TopographyPicker.Map.Projection);
+            Assert.AreEqual(map.Width, tab.TopographyPicker.Map.Width);
+            tab.TopographyPicker.ProjectionName = "Robinson"; // Not offered: ignored.
+            Assert.AreSame(Projections.Mollweide, tab.TopographyPicker.Projection);
         }
 
         [TestMethod]

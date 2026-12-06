@@ -10,6 +10,14 @@ namespace PlateCarree.Model.Projection
     /// </summary>
     public abstract class Projection
     {
+        /// <summary>The name a saved world records the projection by. It mustn't change, or older files won't open.</summary>
+        public abstract string Name { get; }
+
+        /// <summary>The name shown to the user.</summary>
+        public abstract string DisplayName { get; }
+
+        public override string ToString() => DisplayName;
+
         public abstract void CoordToImage(float longitude, float latitude, out float x, out float y);
 
         /// <summary>

@@ -42,6 +42,11 @@ namespace PlateCarree.Model
         public string BathymetryPath { get; set; }
         public string VegetationPath { get; set; }
 
+        /// <summary>The projections the maps are drawn in, by <see cref="Projection.Projection.Name"/>.</summary>
+        public string TopographyProjection { get; set; } = Projection.Projections.PlateCarree.Name;
+        public string BathymetryProjection { get; set; } = Projection.Projections.PlateCarree.Name;
+        public string VegetationProjection { get; set; } = Projection.Projections.PlateCarree.Name;
+
         /// <summary>A copy that can be changed without affecting this one (every property is a value or a string).</summary>
         public WorldSetup Clone() => (WorldSetup)MemberwiseClone();
 
@@ -62,9 +67,9 @@ namespace PlateCarree.Model
                     new XAttribute("a", Axes.A), new XAttribute("b", Axes.B), new XAttribute("c", Axes.C)),
                 new XElement("Heights", new XAttribute("highest", Highest), new XAttribute("deepest", Deepest)),
                 new XElement("Maps",
-                    MapElement("Topography", TopographyPath, baseDirectory, new XAttribute("brightIsHigh", IsTopographyBrightHigh)),
-                    MapElement("Bathymetry", BathymetryPath, baseDirectory, new XAttribute("brightIsDeep", IsBathymetryBrightDeep)),
-                    MapElement("Vegetation", VegetationPath, baseDirectory)));
+                    MapElement("Topography", TopographyPath, TopographyProjection, baseDirectory, new XAttribute("brightIsHigh", IsTopographyBrightHigh)),
+                    MapElement("Bathymetry", BathymetryPath, BathymetryProjection, baseDirectory, new XAttribute("brightIsDeep", IsBathymetryBrightDeep)),
+                    MapElement("Vegetation", VegetationPath, VegetationProjection, baseDirectory)));
 
             new XDocument(root).Save(stream);
         }
@@ -156,15 +161,30 @@ namespace PlateCarree.Model
             setup.VegetationPath = MapPath(maps?.Element("Vegetation"), baseDirectory);
             setup.IsTopographyBrightHigh = (bool?)maps?.Element("Topography")?.Attribute("brightIsHigh") ?? true;
             setup.IsBathymetryBrightDeep = (bool?)maps?.Element("Bathymetry")?.Attribute("brightIsDeep") ?? false;
+            setup.TopographyProjection = MapProjection(maps?.Element("Topography"));
+            setup.BathymetryProjection = MapProjection(maps?.Element("Bathymetry"));
+            setup.VegetationProjection = MapProjection(maps?.Element("Vegetation"));
             return setup;
         }
 
-        private static XElement MapElement(string name, string path, string baseDirectory, params object[] extra)
+        private static XElement MapElement(string name, string path, string projection, string baseDirectory, params object[] extra)
         {
             XElement element = new XElement(name, extra);
             if (!string.IsNullOrEmpty(path))
                 element.Add(new XAttribute("path", RelativeIfPossible(path, baseDirectory)));
+            element.Add(new XAttribute("projection", projection ?? Projection.Projections.PlateCarree.Name));
             return element;
+        }
+
+        /// <summary>A map's projection. Files from before it was saved had only plate carrée maps.</summary>
+        private static string MapProjection(XElement element)
+        {
+            string name = (string)element?.Attribute("projection");
+            if (name == null)
+                return Projection.Projections.PlateCarree.Name;
+            if (Projection.Projections.Find(name) == null)
+                throw new InvalidDataException($"Unknown map projection \"{name}\".");
+            return name;
         }
 
         private static string MapPath(XElement element, string baseDirectory)

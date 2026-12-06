@@ -34,6 +34,10 @@ namespace PlateCarree.Model
         public int Height { get; }
         public Projection.Projection Projection { get; }
 
+        /// <summary>The same pixels read as drawn in <paramref name="projection"/>. They're shared, not copied.</summary>
+        public MapImage WithProjection(Projection.Projection projection)
+            => projection == Projection ? this : new MapImage(Width, Height, pixels, projection);
+
         /// <summary>One colour channel (<see cref="Blue"/>, <see cref="Green"/> or <see cref="Red"/>) from 0 to 1.</summary>
         public float GetChannel(float longitude, float latitude, int channel)
         {
