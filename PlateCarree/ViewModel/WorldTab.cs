@@ -72,8 +72,7 @@ namespace PlateCarree.ViewModel
 
             // Back on the UI thread.
             GeneratedWorld = world;
-            renderer.Mesh = mesh;
-            renderer.Camera.MinRadius = 6400;
+            renderer.Mesh = mesh; // Also keeps the camera above the world's highest point.
             renderer.Camera.Radius = 15000;
         }
 

@@ -17,7 +17,6 @@ namespace PlateCarree.Rendering
     /// Renders a <see cref="Mesh"/> with Direct3D 11. It draws either to a composition swap chain, which the host
     /// attaches to its own surface (see <see cref="SwapChainCreated"/>), or off-screen with <see cref="RenderToImage"/>.
     /// </summary>
-    // TODO: mesh must have some sort of containing box (sphere or ellipsoid)? Prevent altitude from violating it.
     public sealed class MeshRenderer : INotifyPropertyChanged, IDisposable
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -127,7 +126,17 @@ namespace PlateCarree.Rendering
             set => SetField(ref camera, value);
         }
 
+        /// <summary>
+        /// How far above a mesh's highest point the camera must stay, as a fraction of the mesh's bounding radius:
+        /// 0.2%, about 13 km for an Earth-sized world. Closer, the near clipping plane starts cutting the surface.
+        /// </summary>
+        public const float SurfaceClearance = 0.002f;
+
         private Mesh mesh;
+        /// <summary>
+        /// The mesh to draw. Setting it keeps the camera outside it: <see cref="OrbitalCamera.MinRadius"/> becomes
+        /// the mesh's bounding radius plus <see cref="SurfaceClearance"/>, and a camera that was closer is moved out.
+        /// </summary>
         public Mesh Mesh
         {
             get => mesh;
@@ -137,6 +146,8 @@ namespace PlateCarree.Rendering
                 {
                     mesh = value;
                     UpdateMesh();
+                    if (mesh != null)
+                        Camera.MinRadius = mesh.BoundingRadius * (1 + SurfaceClearance);
                     OnPropertyChanged();
                 }
             }

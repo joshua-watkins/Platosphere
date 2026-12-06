@@ -34,6 +34,7 @@ namespace PlateCarree.Rendering
             }
 
             mesh.IndexData = (int[])indices.Clone();
+            mesh.BoundingRadius = MaxLength(vertices);
 
             return mesh;
         }
@@ -67,6 +68,7 @@ namespace PlateCarree.Rendering
             }
 
             mesh.IndexData = (int[])indices.Clone();
+            mesh.BoundingRadius = MaxLength(vertices);
 
             mesh.TexturePixels = (byte[])texturePixels.Clone();
             mesh.TextureWidth = textureWidth;
@@ -78,6 +80,21 @@ namespace PlateCarree.Rendering
         private Mesh()
         {
         }
+
+        /// <summary>The distance from the origin to the furthest vertex, for (x, y, z) triples.</summary>
+        private static float MaxLength(float[] vertices)
+        {
+            float max = 0;
+            for (int i = 0; i + 2 < vertices.Length; i += 3)
+                max = MathF.Max(max, vertices[i] * vertices[i] + vertices[i + 1] * vertices[i + 1] + vertices[i + 2] * vertices[i + 2]);
+            return MathF.Sqrt(max);
+        }
+
+        /// <summary>
+        /// The radius of the smallest sphere around the origin that holds every vertex: for a world, the centre to
+        /// its highest point. The renderer keeps the camera outside it.
+        /// </summary>
+        public float BoundingRadius { get; private set; }
 
         public MeshType Type { get; private set; } = MeshType.Unknown;
         public int VertexCount { get; private set; }

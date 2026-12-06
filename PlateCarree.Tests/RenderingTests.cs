@@ -309,6 +309,38 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        public void MeshBoundingRadius_IsTheFurthestVertex()
+        {
+            int[] indices = { 0, 1, 2 };
+            Assert.AreEqual(5f, Mesh.FromColors(new float[] { 3, 4, 0, -1, 0, 0, 0, 0, 2 }, new float[9], indices).BoundingRadius, 1e-6f);
+            Assert.AreEqual(13f, Mesh.FromCoordinates(new float[] { 0, 5, -12, 1, 0, 0, 0, 1, 0 }, new float[6], indices, new byte[4], 1, 1).BoundingRadius, 1e-6f);
+        }
+
+        [TestMethod]
+        public void SettingAMesh_KeepsTheCameraOutsideIt()
+        {
+            using MeshRenderer renderer = CreateRenderer();
+            int[] indices = { 0, 1, 2 };
+            Mesh planet = Mesh.FromColors(new float[] { 6400, 0, 0, 0, 6390, 0, 0, 0, 6380 }, new float[9], indices);
+
+            renderer.Camera.Radius = 4;
+            renderer.Mesh = planet;
+
+            float expected = 6400 * (1 + MeshRenderer.SurfaceClearance);
+            Assert.AreEqual(expected, renderer.Camera.MinRadius, 1e-2f);
+            Assert.AreEqual(expected, renderer.Camera.Radius, 1e-2f, "a camera inside the new mesh is moved out");
+
+            renderer.Camera.Radius = 6000;
+            Assert.AreEqual(expected, renderer.Camera.Radius, 1e-2f, "and can't be moved back in");
+
+            // A smaller mesh lowers the minimum but leaves the camera where it is.
+            renderer.Camera.Radius = 20000;
+            renderer.Mesh = Mesh.FromColors(new float[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 }, new float[9], indices);
+            Assert.AreEqual(1 + MeshRenderer.SurfaceClearance, renderer.Camera.MinRadius, 1e-6f);
+            Assert.AreEqual(20000f, renderer.Camera.Radius);
+        }
+
+        [TestMethod]
         public void CameraReportsPropertyChangesOnce()
         {
             OrbitalCamera camera = new OrbitalCamera();
