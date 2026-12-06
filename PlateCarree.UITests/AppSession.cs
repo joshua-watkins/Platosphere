@@ -101,6 +101,10 @@ namespace PlateCarree.UITests
 
         public bool IsEnabled(string name) => WaitForName(name).Current.IsEnabled;
 
+        /// <summary>Clicks a check box by its automation ID.</summary>
+        public void Toggle(string automationId)
+            => ((TogglePattern)WaitForId(automationId).GetCurrentPattern(TogglePattern.Pattern)).Toggle();
+
         /// <summary>Sets a slider by its automation ID.</summary>
         public void SetValue(string automationId, double value)
             => ((RangeValuePattern)WaitForId(automationId).GetCurrentPattern(RangeValuePattern.Pattern)).SetValue(value);

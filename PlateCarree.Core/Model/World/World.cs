@@ -73,6 +73,42 @@ namespace PlateCarree.Model.World
         }
 
         /// <summary>
+        /// How many distinct points a map <paramref name="mapWidth"/> pixels wide can describe on the globe. Its width
+        /// spans 360° at the equator, so a pixel there is 2π / width radians across; the sphere's 4π steradians hold
+        /// width² / π pixels of that size. (Plate carrée maps have more pixels than that, but the extra ones are
+        /// near the poles, where they're stretched across the same ground.)
+        /// </summary>
+        public static long MapDetail(int mapWidth)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(mapWidth);
+            return (long)Math.Round((double)mapWidth * mapWidth / Math.PI);
+        }
+
+        /// <summary>
+        /// The resolution that shows all the detail a map <paramref name="mapWidth"/> pixels wide holds, without
+        /// steps that only add memory. Each step multiplies the vertices by about four; it's taken when at least half
+        /// of the vertices it adds bring new detail (see <see cref="MapDetail"/>), and not when most of them would
+        /// only sample between the map's pixels. Kept within <see cref="MinResolution"/> to
+        /// <see cref="MaxExpectedResolution"/>, so it never picks a size the app warns about as slow.
+        /// </summary>
+        public static int AutoResolution(Geometry geometry, int mapWidth)
+        {
+            if (geometry is Geometry.Unknown || !Enum.IsDefined(geometry))
+                throw new ArgumentOutOfRangeException(nameof(geometry), geometry, "Unrecognized geometry.");
+            long detail = MapDetail(mapWidth);
+
+            int level = MinResolution;
+            while (level < MaxExpectedResolution)
+            {
+                long vertices = MeshSize(geometry, level).Vertices, added = MeshSize(geometry, level + 1).Vertices - vertices;
+                if (detail - vertices < added / 2)
+                    break;
+                level++;
+            }
+            return level;
+        }
+
+        /// <summary>
         /// An unmapped world on the unit sphere. <paramref name="resolutionLevel"/> sets the mesh density; see
         /// <see cref="MeshSize"/> for what each level gives.
         /// </summary>

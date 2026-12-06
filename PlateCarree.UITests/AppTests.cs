@@ -183,6 +183,21 @@ namespace PlateCarree.UITests
         }
 
         [TestMethod]
+        public void AutoResolution_FollowsTheMaps()
+        {
+            app = AppSession.Launch(WriteSetup());
+            app.WaitForName("Generate World");
+            AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
+            Assert.AreEqual(6, app.GetValue("Resolution"));
+
+            app.Toggle("AutoResolution");
+
+            // The test maps are 1024 pixels wide: level 7 on an icosahedron (see WorldTests).
+            AppSession.Poll(() => app.GetValue("Resolution"), value => value == 7, "the resolution to follow the maps");
+            Assert.IsFalse(app.WaitForId("Resolution").Current.IsEnabled, "set automatically, so not by hand");
+        }
+
+        [TestMethod]
         public void AMissingMap_IsReported_AndTheRestOfTheSetupStillOpens()
         {
             app = AppSession.Launch(WriteSetup(bathymetry: "missing.png"));

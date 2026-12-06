@@ -67,7 +67,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="1" Text="Resolution"/>
                 <TextBlock Grid.Column="2" TextAlignment="Right" Text="auto"/>
-                <CheckBox Grid.Column="4" IsChecked="{x:Bind Path=VM.IsAutoResolution, Mode=TwoWay}" Command="{x:Bind Path=VM.CalculateResolution}"/>
+                <CheckBox Grid.Column="4" AutomationProperties.AutomationId="AutoResolution" ToolTipService.ToolTip="Choose the resolution from the maps' detail" IsChecked="{x:Bind Path=VM.IsAutoResolution, Mode=TwoWay}"/>
             </Grid>
             <Slider AutomationProperties.AutomationId="Resolution" ToolTipService.ToolTip="Mesh detail: each step has four times as many triangles" Minimum="{x:Bind Path=VM.MinResolution}" Maximum="{x:Bind Path=VM.MaxResolution}" IsEnabled="{x:Bind Path=VM.IsManualResolution, Mode=OneWay}" Value="{x:Bind Path=VM.Resolution, Mode=TwoWay}"/>
             <TextBlock Margin="12,0" AutomationProperties.AutomationId="ResolutionWarning" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{x:Bind Path=VM.ResolutionWarning, Mode=OneWay}" Visibility="{x:Bind Path=VM.HasResolutionWarning, Mode=OneWay}"/>

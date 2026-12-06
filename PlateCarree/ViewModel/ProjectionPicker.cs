@@ -242,10 +242,6 @@ namespace PlateCarree.ViewModel
         public float GetElevation(float longitude, float latitude, float limit) // 8.848 for Earth Mt Everest. -8 for NASA bathymetry data
             => Map.GetBrightness(longitude, latitude) * limit;
 
-        private readonly float ReciprocalLog2 = 1f / MathF.Log(2f);
-        private readonly float BaseResolution = MathF.Log(MathF.Cos(MathF.Asin(-1f / 3f)) / 3f) / MathF.Log(2f);
-        public int LoadedResolution => !IsComplete ? 0 : true /* IsSingle */ ? (int)MathF.Floor(MathF.Log(Map.Width) * ReciprocalLog2 + BaseResolution) : -1 ;
-        
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged(string propName)
         {

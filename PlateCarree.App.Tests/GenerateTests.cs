@@ -133,6 +133,56 @@ namespace PlateCarree.ViewModelTests
             Assert.IsGreaterThanOrEqualTo(1, changes);
         }
 
+        /// <summary>A blank map of the given width (and half the height), to give automatic resolution its detail.</summary>
+        private static MapImage Blank(int width)
+            => new MapImage(width, width / 2, new byte[width * (width / 2) * 4], Projections.PlateCarree);
+
+        [TestMethod]
+        public void AutoResolution_FollowsTheMostDetailedMap()
+        {
+            WorldTab tab = new WorldTab(Geometry.Icosahedron) { Resolution = 4 };
+            tab.IsAutoResolution = true;
+            Assert.AreEqual(4, tab.Resolution, "no maps yet: left as it was");
+            Assert.IsFalse(tab.IsManualResolution);
+
+            tab.TopographyPicker.UseMap(Blank(1024), null);
+            Assert.AreEqual(World.AutoResolution(Geometry.Icosahedron, 1024), tab.Resolution);
+            Assert.AreEqual(7, tab.Resolution);
+
+            tab.VegetationPicker.UseMap(Blank(4096), null); // More colour detail: a finer mesh shows it.
+            Assert.AreEqual(World.AutoResolution(Geometry.Icosahedron, 4096), tab.Resolution);
+
+            tab.BathymetryPicker.UseMap(Blank(256), null); // Less detailed than the others: no change.
+            Assert.AreEqual(World.AutoResolution(Geometry.Icosahedron, 4096), tab.Resolution);
+
+            tab.Geometry = Geometry.Tetrahedron; // A level is fewer triangles on a tetrahedron, so it may need another.
+            Assert.AreEqual(World.AutoResolution(Geometry.Tetrahedron, 4096), tab.Resolution);
+        }
+
+        [TestMethod]
+        public void AutoResolution_AppliesWhenTurnedOn_AndTurningItOffKeepsTheLevel()
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube) { Resolution = 3 };
+            tab.TopographyPicker.UseMap(Blank(1024), null);
+            Assert.AreEqual(3, tab.Resolution, "manual: maps don't change it");
+
+            List<string> changed = new List<string>();
+            tab.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
+            tab.IsAutoResolution = true;
+            int auto = World.AutoResolution(Geometry.Cube, 1024);
+            Assert.AreEqual(auto, tab.Resolution);
+            CollectionAssert.IsSubsetOf(new[] { nameof(WorldTab.IsAutoResolution), nameof(WorldTab.IsManualResolution), nameof(WorldTab.Resolution) }, changed);
+
+            tab.IsAutoResolution = false;
+            Assert.AreEqual(auto, tab.Resolution);
+            tab.VegetationPicker.UseMap(Blank(4096), null);
+            Assert.AreEqual(auto, tab.Resolution, "manual again");
+
+            changed.Clear();
+            tab.IsAutoResolution = false;
+            Assert.IsEmpty(changed, "setting the same value reports nothing");
+        }
+
         [TestMethod]
         public void SavedSetupRecordsTheMapsFile()
         {

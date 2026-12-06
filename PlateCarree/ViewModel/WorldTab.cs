@@ -17,23 +17,38 @@ namespace PlateCarree.ViewModel
 
         private WorldTab()
         {
-            CalculateResolution = new RelayCommand(() =>
-            {
-                //if(IsAutoResolution)
-                //    Resolution = (int)MathF.Floor((MathF.Log(topographyData.GetLength(0)) + MathF.Log(MathF.Cos(MathF.Asin(-1f / 3)) / 3)) / MathF.Log(2));
-            }, () => IsTopographyLoaded); // TODO: should be the minimum of topo, bath and veg.
             GenerateWorld = new AsyncRelayCommand<Rendering.MeshRenderer>(Generate, _ => CanGenerate, "Couldn't generate the world");
 
-            // Generate (and the auto-resolution check) become available once a topography map is loaded.
+            // Generate becomes available once a topography map is loaded.
             TopographyPicker.PropertyChanged += (sender, e) =>
             {
                 if (e.PropertyName == nameof(ProjectionPicker.IsComplete))
                 {
                     OnPropertyChanged(nameof(IsTopographyLoaded));
                     GenerateWorld.OnCanExecuteChanged();
-                    CalculateResolution.OnCanExecuteChanged();
                 }
             };
+            // Any map can add detail, so automatic resolution follows all three.
+            foreach (ProjectionPicker picker in new[] { TopographyPicker, BathymetryPicker, VegetationPicker })
+                picker.PropertyChanged += (sender, e) =>
+                {
+                    if (e.PropertyName == nameof(ProjectionPicker.Map))
+                        UpdateAutoResolution();
+                };
+        }
+
+        /// <summary>
+        /// With automatic resolution on, sets the resolution that shows the detail of the most detailed map loaded,
+        /// without steps that only add memory (see <see cref="World.AutoResolution"/>). With no map loaded, the
+        /// resolution is left as it is.
+        /// </summary>
+        private void UpdateAutoResolution()
+        {
+            if (!IsAutoResolution || Geometry == Geometry.Unknown)
+                return;
+            int widest = new[] { TopographyPicker.Map, BathymetryPicker.Map, VegetationPicker.Map }.Max(map => map?.Width ?? 0);
+            if (widest > 0)
+                Resolution = World.AutoResolution(Geometry, widest);
         }
 
         /// <summary>
@@ -162,6 +177,7 @@ namespace PlateCarree.ViewModel
                     OnPropertyChanged(nameof(GeometryName));
                     OnPropertyChanged(nameof(IsPlatonicGeometry));
                     OnResolutionWarningChanged();
+                    UpdateAutoResolution(); // The same level is a different size on another solid.
                 }
             }
         }
@@ -369,18 +385,25 @@ namespace PlateCarree.ViewModel
             }
         }
         private bool isAutoResolution = false;
+        /// <summary>
+        /// When true, the resolution follows the loaded maps (see <see cref="UpdateAutoResolution"/>) and can't be
+        /// set by hand. Turning it off keeps the level it chose.
+        /// </summary>
         public bool IsAutoResolution
         {
             get => isAutoResolution;
             set
             {
-                isAutoResolution = value;
-                OnPropertyChanged(nameof(IsAutoResolution));
-                OnPropertyChanged(nameof(IsManualResolution));
+                if (value != isAutoResolution)
+                {
+                    isAutoResolution = value;
+                    OnPropertyChanged(nameof(IsAutoResolution));
+                    OnPropertyChanged(nameof(IsManualResolution));
+                    UpdateAutoResolution();
+                }
             }
         }
         public bool IsManualResolution => !IsAutoResolution;
-        public RelayCommand CalculateResolution { get; private set; }
 
         private bool isSplitMap = false;
         public bool IsSplitMap
