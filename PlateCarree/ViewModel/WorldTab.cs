@@ -51,10 +51,11 @@ namespace PlateCarree.ViewModel
 
         /// <summary>Everything a saved world records, to tell whether the tab has changed since it was saved.</summary>
         private sealed record SavedState(string Name, Geometry Geometry, int Resolution, bool IsAutoResolution, float Tilt,
-            bool IsTopographyBrightHigh, bool IsBathymetryBrightDeep, string TopographyPath, string BathymetryPath, string VegetationPath);
+            bool IsTopographyBrightHigh, bool IsBathymetryBrightDeep, string Ellipsoid, Geoid Axes, float Highest, float Deepest,
+            string TopographyPath, string BathymetryPath, string VegetationPath);
 
         private SavedState CurrentState() => new SavedState(string.IsNullOrEmpty(Name) ? null : Name, Geometry, Resolution,
-            IsAutoResolution, Tilt, IsTopographyBrightHigh, IsBathymetryBrightDeep, TopographyPicker.FilePath, BathymetryPicker.FilePath, VegetationPicker.FilePath);
+            IsAutoResolution, Tilt, IsTopographyBrightHigh, IsBathymetryBrightDeep, EllipsoidName, Axes, Highest, Deepest, TopographyPicker.FilePath, BathymetryPicker.FilePath, VegetationPicker.FilePath);
 
         /// <summary>The state when the tab was last saved, opened or created.</summary>
         private SavedState savedState;
@@ -111,12 +112,14 @@ namespace PlateCarree.ViewModel
             int resolution = Resolution;
             MapImage topography = TopographyPicker.Map, bathymetry = BathymetryPicker.Map, vegetation = VegetationPicker.Map;
             bool brightIsHigh = IsTopographyBrightHigh, brightIsDeep = IsBathymetryBrightDeep, textured = IsTextured, shaded = IsReliefShaded;
+            Geoid geoid = Axes;
+            float highest = Highest, deepest = Deepest;
             if (topography == null)
                 return;
-            Func<float, float, float> topographyHeight = (lon, lat) => MaxElevation * Level(topography, brightIsHigh, lon, lat);
-            Func<float, float, float> bathymetryHeight = (lon, lat) => bathymetry == null ? 0f : -MaxOceanDepth * Level(bathymetry, brightIsDeep, lon, lat);
+            Func<float, float, float> topographyHeight = (lon, lat) => highest * Level(topography, brightIsHigh, lon, lat);
+            Func<float, float, float> bathymetryHeight = (lon, lat) => bathymetry == null ? 0f : -deepest * Level(bathymetry, brightIsDeep, lon, lat);
             GeneratedHeights heights = new GeneratedHeights((lon, lat) => topographyHeight(lon, lat) + bathymetryHeight(lon, lat),
-                Math.Max(topography.Width, bathymetry?.Width ?? 0));
+                Math.Max(topography.Width, bathymetry?.Width ?? 0), geoid, highest, deepest);
 
             World world;
             Rendering.Mesh mesh;
@@ -128,7 +131,7 @@ namespace PlateCarree.ViewModel
                 (world, relief, mesh) = await Task.Run(() =>
                 {
                     World world = World.Create(geometry, resolution);
-                    world.ApplyMaps(Geoids.WGS84, topographyHeight, bathymetryHeight,
+                    world.ApplyMaps(geoid, topographyHeight, bathymetryHeight,
                         (lon, lat, channel) => vegetation == null ? 1f : vegetation.GetChannel(lon, lat, channel));
                     Rendering.Relief relief = shaded ? heights.ToRelief() : null;
                     return (world, relief, BuildMesh(world, textured ? vegetation : null, relief));
@@ -155,7 +158,7 @@ namespace PlateCarree.ViewModel
         }
 
         /// <summary>The heights a world was generated from, to shade its relief: they're only sampled when shown.</summary>
-        private sealed class GeneratedHeights(Func<float, float, float> elevation, int widestMap)
+        private sealed class GeneratedHeights(Func<float, float, float> elevation, int widestMap, Geoid geoid, float highest, float deepest)
         {
             /// <summary>
             /// The heights on a grid as detailed as the most detailed height map (within the texture limit), from the
@@ -164,9 +167,8 @@ namespace PlateCarree.ViewModel
             public Rendering.Relief ToRelief()
             {
                 (int width, int height) = HeightGrid.SizeFor(widestMap, Rendering.Mesh.MaxTextureSize);
-                ushort[] grid = HeightGrid.Sample(elevation, width, height, -MaxOceanDepth, MaxElevation);
-                Geoid geoid = Geoids.WGS84;
-                return new Rendering.Relief(grid, width, height, -MaxOceanDepth, MaxElevation, new System.Numerics.Vector3(geoid.A, geoid.B, geoid.C));
+                ushort[] grid = HeightGrid.Sample(elevation, width, height, -deepest, highest);
+                return new Rendering.Relief(grid, width, height, -deepest, highest, new System.Numerics.Vector3(geoid.A, geoid.B, geoid.C));
             }
         }
 
@@ -479,6 +481,10 @@ namespace PlateCarree.ViewModel
                 Resolution = setup.Resolution, // Already within World's valid range; unusual levels show a warning.
                 IsAutoResolution = setup.IsAutoResolution,
                 Tilt = setup.Tilt,
+                EllipsoidName = setup.Ellipsoid, // A preset sets its axes and heights; the file's own follow.
+                Axes = setup.Axes,
+                Highest = setup.Highest,
+                Deepest = setup.Deepest,
                 IsTopographyBrightHigh = setup.IsTopographyBrightHigh,
                 IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep,
             };
@@ -532,6 +538,10 @@ namespace PlateCarree.ViewModel
             Resolution = Resolution,
             IsAutoResolution = IsAutoResolution,
             Tilt = Tilt,
+            Ellipsoid = EllipsoidName,
+            Axes = Axes,
+            Highest = Highest,
+            Deepest = Deepest,
             IsTopographyBrightHigh = IsTopographyBrightHigh,
             IsBathymetryBrightDeep = IsBathymetryBrightDeep,
             TopographyPath = TopographyPicker.FilePath,
@@ -625,8 +635,97 @@ namespace PlateCarree.ViewModel
         public ProjectionPicker BathymetryPicker { get; } = new ProjectionPicker();
         public ProjectionPicker VegetationPicker { get; } = new ProjectionPicker();
 
-        private const float MaxElevation = 8.848f; // km, the height of the brightest topography pixel (Mount Everest).
-        private const float MaxOceanDepth = 8f; // km, deepest value a bathymetry map can express.
+        /// <summary>The choices of <see cref="EllipsoidName"/>: the presets, then Custom.</summary>
+        public List<string> EllipsoidNames { get; } = ReferenceEllipsoids.All.Select(e => e.Name).Append(ReferenceEllipsoids.Custom).ToList();
+
+        private string ellipsoidName = ReferenceEllipsoids.WGS84.Name;
+        /// <summary>
+        /// The world's shape at sea level: a preset, which sets <see cref="Axes"/>, <see cref="Highest"/> and
+        /// <see cref="Deepest"/> to its own, or Custom, which keeps them for setting by hand. A name that isn't
+        /// one of <see cref="EllipsoidNames"/> is ignored.
+        /// </summary>
+        public string EllipsoidName
+        {
+            get => ellipsoidName;
+            set
+            {
+                ReferenceEllipsoid preset = ReferenceEllipsoids.Find(value);
+                if (value == ellipsoidName || (preset == null && value != ReferenceEllipsoids.Custom))
+                    return;
+                ellipsoidName = value;
+                OnPropertyChanged(nameof(EllipsoidName));
+                OnPropertyChanged(nameof(IsCustomEllipsoid));
+                if (preset != null)
+                {
+                    Axes = preset.Axes;
+                    Highest = preset.Highest;
+                    Deepest = preset.Deepest;
+                }
+            }
+        }
+        /// <summary>True when the axes are set by hand.</summary>
+        public bool IsCustomEllipsoid => EllipsoidName == ReferenceEllipsoids.Custom;
+
+        private Geoid axes = ReferenceEllipsoids.WGS84.Axes;
+        /// <summary>
+        /// The ellipsoid's semi-axes in kilometres. Settable while <see cref="IsCustomEllipsoid"/>; otherwise they're
+        /// the preset's, and a change is ignored. Invalid axes (see <see cref="ReferenceEllipsoids.IsValidAxis"/>) are
+        /// ignored too.
+        /// </summary>
+        public Geoid Axes
+        {
+            get => axes;
+            set
+            {
+                if (value.Equals(axes) || !ReferenceEllipsoids.AreValidAxes(value)
+                    || (!IsCustomEllipsoid && !value.Equals(ReferenceEllipsoids.Find(EllipsoidName)?.Axes)))
+                    return;
+                axes = value;
+                OnPropertyChanged(nameof(Axes));
+                OnPropertyChanged(nameof(AxisA));
+                OnPropertyChanged(nameof(AxisB));
+                OnPropertyChanged(nameof(AxisC));
+            }
+        }
+        /// <summary>The axes one at a time, for the boxes: along longitude 0°, along 90°, and to the pole.</summary>
+        public float AxisA { get => Axes.A; set => Axes = Geoid.FromAxes(value, Axes.B, Axes.C); }
+        public float AxisB { get => Axes.B; set => Axes = Geoid.FromAxes(Axes.A, value, Axes.C); }
+        public float AxisC { get => Axes.C; set => Axes = Geoid.FromAxes(Axes.A, Axes.B, value); }
+        public float MaximumAxis => ReferenceEllipsoids.MaxAxis;
+
+        private float highest = ReferenceEllipsoids.WGS84.Highest;
+        /// <summary>
+        /// Kilometres above sea level that the topography map's top value (white, or black reversed) stands for.
+        /// Above 0, so the map has a range; values outside the range are ignored.
+        /// </summary>
+        public float Highest
+        {
+            get => highest;
+            set
+            {
+                if (value != highest && ReferenceEllipsoids.IsValidHighest(value))
+                {
+                    highest = value;
+                    OnPropertyChanged(nameof(Highest));
+                }
+            }
+        }
+
+        private float deepest = ReferenceEllipsoids.WGS84.Deepest;
+        /// <summary>Kilometres below sea level that the bathymetry map's bottom value stands for. Values outside the range are ignored.</summary>
+        public float Deepest
+        {
+            get => deepest;
+            set
+            {
+                if (value != deepest && ReferenceEllipsoids.IsValidDeepest(value))
+                {
+                    deepest = value;
+                    OnPropertyChanged(nameof(Deepest));
+                }
+            }
+        }
+        public float MaximumHeight => ReferenceEllipsoids.MaxHeight;
 
         private bool isTopographyBrightHigh = true;
         /// <summary>
@@ -646,7 +745,7 @@ namespace PlateCarree.ViewModel
             }
         }
 
-        private bool isBathymetryBrightDeep = true;
+        private bool isBathymetryBrightDeep;
         /// <summary>
         /// True when bright bathymetry pixels are deep water and black is sea level; false when black is deep and
         /// white is sea level.

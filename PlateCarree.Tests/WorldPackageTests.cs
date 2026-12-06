@@ -50,7 +50,7 @@ namespace PlateCarree.Tests
             IsAutoResolution = true,
             Tilt = -12.5f,
             IsTopographyBrightHigh = false,
-            IsBathymetryBrightDeep = false,
+            IsBathymetryBrightDeep = true,
             TopographyPath = WriteFile(Path.Combine("source", "Elevation.PNG"), Bytes(1)),
             BathymetryPath = WriteFile(Path.Combine("source", "deep", "sea.jpg"), Bytes(2)),
             VegetationPath = WriteFile(Path.Combine("other", "plants.tif"), Bytes(3)),

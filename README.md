@@ -47,15 +47,16 @@ for comparison and for maps that suit it.
    latitude and longitude. The maps are sampled there, with bilinear
    interpolation between pixel centres, wrapping across the date line. Then the
    vertex is:
-   - placed on the **WGS84 ellipsoid**, the shape of the Earth used by GPS, in
-     kilometres;
+   - placed on the world's **ellipsoid**, in kilometres. By default that's
+     **WGS84**, the shape of the Earth used by GPS; other Earth ellipsoids, the
+     Moon, Mars or axes of your own can be chosen;
    - raised along the surface normal by the **topography** map: black is sea
-     level and white is 8.848 km, the height of Mount Everest;
-   - lowered by the **bathymetry** map, if there is one, by up to 8 km: black
-     is sea level and white is the deepest;
+     level and white the highest ground (8.848 km on Earth, the height of
+     Mount Everest);
+   - lowered by the **bathymetry** map, if there is one: white is sea level
+     and black the deepest point (8 km on Earth).
 
-   Either map can be read the other way round, white as sea level, since data
-   sets differ.
+   Either map can be read the other way round, since data sets differ.
    - coloured by the **vegetation** map, if there is one, or else white.
 4. **View and export.** The mesh is drawn with Direct3D 11. Export writes it
    as a Wavefront OBJ file.
@@ -87,7 +88,17 @@ In a world tab:
   choose another.
 - **Bright is high** and **Bright is deep:** checked, white is the highest
   ground or the deepest water and black is sea level; unchecked, the reverse.
+  Bright is high starts checked and Bright is deep unchecked: white is high
+  ground and black deep water, as in most elevation maps.
 - **Platonic Base:** which solid to subdivide.
+- **Ellipsoid:** the world's shape at sea level. The presets are WGS84,
+  GRS80, International 1924, Clarke 1866, a sphere of the Earth's mean radius,
+  the Moon and Mars. Choosing one sets its three semi-axes (**a** and **b** in
+  the equator, **c** to the pole) and its **Highest** and **Deepest** heights,
+  which are what the ends of the topography and bathymetry maps stand for.
+  The axes can be typed with **Custom**; the heights can always be changed.
+  The Moon's and Mars's heights are approximate, as they're measured from a
+  mean surface rather than the ellipsoid.
 - **Resolution:** how fine the mesh is. Check **auto** to have it follow your
   maps instead.
 - **Shade relief:** shades the ground by its slope, as on a shaded relief map,
@@ -149,7 +160,7 @@ within the usual range.
 
 | Extension | What it is |
 | --- | --- |
-| `.xtw` | **Extensible Terminus World.** The world's settings as XML: name, geometry, resolution, tilt, the bright-is-high and bright-is-deep settings and the paths of its maps. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
+| `.xtw` | **Extensible Terminus World.** The world's settings as XML: name, geometry, resolution, tilt, the ellipsoid and heights, the bright-is-high and bright-is-deep settings and the paths of its maps. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
 | `.ptw` | **Packaged Terminus World.** One file holding the settings and copies of the maps: a zip with `world.xtw` and a `maps` folder. Use it to share or archive a world. A package may hold at most 1 GB once extracted; for larger maps, save an `.xtw`. |
 | `.obj` | **Export.** The generated mesh as Wavefront OBJ: vertices in kilometres with +Z pointing to the north pole, each vertex's colour as three extra values after its position, and triangles wound counter-clockwise seen from outside. |
 

@@ -23,7 +23,19 @@ namespace PlateCarree.Model
         /// <summary>True when bright topography pixels are high ground and black is sea level; false for the reverse.</summary>
         public bool IsTopographyBrightHigh { get; set; } = true;
         /// <summary>True when bright bathymetry pixels are deep water and black is sea level; false for the reverse.</summary>
-        public bool IsBathymetryBrightDeep { get; set; } = true;
+        public bool IsBathymetryBrightDeep { get; set; }
+
+        /// <summary>
+        /// The name of the world's ellipsoid: one of <see cref="ReferenceEllipsoids.All"/>, or
+        /// <see cref="ReferenceEllipsoids.Custom"/> for <see cref="Axes"/> set by hand.
+        /// </summary>
+        public string Ellipsoid { get; set; } = ReferenceEllipsoids.WGS84.Name;
+        /// <summary>The ellipsoid's semi-axes in kilometres; a preset's own when <see cref="Ellipsoid"/> names one.</summary>
+        public Geoid Axes { get; set; } = ReferenceEllipsoids.WGS84.Axes;
+        /// <summary>Kilometres above sea level that the topography map's top value stands for.</summary>
+        public float Highest { get; set; } = ReferenceEllipsoids.WGS84.Highest;
+        /// <summary>Kilometres below sea level that the bathymetry map's bottom value stands for.</summary>
+        public float Deepest { get; set; } = ReferenceEllipsoids.WGS84.Deepest;
 
         /// <summary>Full paths of the map images, or null for maps that aren't set.</summary>
         public string TopographyPath { get; set; }
@@ -46,6 +58,9 @@ namespace PlateCarree.Model
                 new XElement("Geometry", Geometry),
                 new XElement("Resolution", new XAttribute("auto", IsAutoResolution), Resolution),
                 new XElement("Tilt", Tilt.ToString(CultureInfo.InvariantCulture)),
+                new XElement("Ellipsoid", new XAttribute("name", Ellipsoid ?? ReferenceEllipsoids.Custom),
+                    new XAttribute("a", Axes.A), new XAttribute("b", Axes.B), new XAttribute("c", Axes.C)),
+                new XElement("Heights", new XAttribute("highest", Highest), new XAttribute("deepest", Deepest)),
                 new XElement("Maps",
                     MapElement("Topography", TopographyPath, baseDirectory, new XAttribute("brightIsHigh", IsTopographyBrightHigh)),
                     MapElement("Bathymetry", BathymetryPath, baseDirectory, new XAttribute("brightIsDeep", IsBathymetryBrightDeep)),
@@ -110,12 +125,37 @@ namespace PlateCarree.Model
                 setup.Tilt = value;
             }
 
+            // Files from before these were saved are of Earth, as every world was then.
+            if (root.Element("Ellipsoid") is XElement ellipsoid)
+            {
+                string name = (string)ellipsoid.Attribute("name");
+                if (ReferenceEllipsoids.Find(name) is ReferenceEllipsoid preset)
+                    (setup.Ellipsoid, setup.Axes) = (preset.Name, preset.Axes);
+                else
+                {
+                    // Custom, or a preset this version doesn't know: the axes are saved either way.
+                    Geoid axes = Geoid.FromAxes(ParseFloat(ellipsoid, "a"), ParseFloat(ellipsoid, "b"), ParseFloat(ellipsoid, "c"));
+                    if (!ReferenceEllipsoids.AreValidAxes(axes))
+                        throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture,
+                            $"The ellipsoid's axes must be above 0 and at most {ReferenceEllipsoids.MaxAxis:N0} km."));
+                    (setup.Ellipsoid, setup.Axes) = (ReferenceEllipsoids.Custom, axes);
+                }
+            }
+            if (root.Element("Heights") is XElement heights)
+            {
+                setup.Highest = ParseFloat(heights, "highest");
+                setup.Deepest = ParseFloat(heights, "deepest");
+                if (!ReferenceEllipsoids.IsValidHighest(setup.Highest) || !ReferenceEllipsoids.IsValidDeepest(setup.Deepest))
+                    throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture,
+                        $"The highest ground must be above 0 and the deepest point at least 0, both at most {ReferenceEllipsoids.MaxHeight:N0} km."));
+            }
+
             XElement maps = root.Element("Maps");
             setup.TopographyPath = MapPath(maps?.Element("Topography"), baseDirectory);
             setup.BathymetryPath = MapPath(maps?.Element("Bathymetry"), baseDirectory);
             setup.VegetationPath = MapPath(maps?.Element("Vegetation"), baseDirectory);
             setup.IsTopographyBrightHigh = (bool?)maps?.Element("Topography")?.Attribute("brightIsHigh") ?? true;
-            setup.IsBathymetryBrightDeep = (bool?)maps?.Element("Bathymetry")?.Attribute("brightIsDeep") ?? true;
+            setup.IsBathymetryBrightDeep = (bool?)maps?.Element("Bathymetry")?.Attribute("brightIsDeep") ?? false;
             return setup;
         }
 
@@ -141,6 +181,14 @@ namespace PlateCarree.Model
                 return path;
             // Path.GetRelativePath returns the path unchanged when the drives differ.
             return Path.GetRelativePath(baseDirectory, path);
+        }
+
+        private static float ParseFloat(XElement element, string attribute)
+        {
+            string text = (string)element.Attribute(attribute) ?? "";
+            if (!float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) || !float.IsFinite(value))
+                throw new InvalidDataException($"Invalid {element.Name.LocalName.ToLowerInvariant()} {attribute} \"{text}\".");
+            return value;
         }
 
         private static int ParseInt(string text, string what)

@@ -2066,6 +2066,42 @@ ground and black is sea level, as before. Unchecked, black is the highest. It's 
 
 **Bright is deep** was already checked by default (white deepest, black sea level). Only its tooltip and
 automation name are new.
+## 42. Choosing the ellipsoid, and bright-is-deep off by default
+
+**Bright is deep now starts unchecked,** as you asked: in a bathymetry map, black is the deepest and white is
+sea level. Files that don't say read as unchecked too. Every saved file has always said, so no saved world
+changes.
+
+**The ellipsoid:** every world was built on WGS84, and the code already took three semi-axes. A dropdown
+now picks the shape:
+- **Earth:** WGS84, GRS80, International 1924, Clarke 1866, and a sphere of the Earth's mean radius
+  (6,371.0088 km).
+- **Elsewhere:** the Moon (1,737.4 km sphere) and Mars (3,396.19 × 3,376.20 km), from the IAU.
+- **Custom:** the three axes can be typed. a and b are in the equator, along longitude 0° and 90°, and c is
+  to the pole, so three-axis bodies work too.
+- **The heights:** each preset also sets the Highest and Deepest heights that the maps' ends stand for. These
+  were Earth's 8.848 and 8 km, fixed. On the Moon (10.786 and 9.178 km) or Mars (21.9 and 8.2 km), Earth's
+  would be wrong.
+  - The Moon's and Mars's heights are measured from a mean surface, not the ellipsoid, so they're
+    approximate.
+  - The heights stay editable for any preset. Choosing a preset resets them to its own.
+- **How it's saved:** in the .xtw, an `Ellipsoid` element (name and axes) and a `Heights` element.
+  - A preset's name wins over the saved axes.
+  - A name this version doesn't know is read as Custom, with its saved axes.
+  - Files without these elements are Earth's, as every world was until now, so the format version stays 1.
+- **Limits:** axes from just above 0 to 1,000,000 km. Highest above 0, so a height map has a range, and
+  deepest from 0, both at most 1,000 km. Invalid values are refused when typed and rejected when loading.
+- **Where it's used:** generating builds on the chosen axes and heights, and the relief shading uses them
+  too. The camera's limits already followed the mesh: a Moon world zooms out to about 8,200 km.
+
+**The settings panel scrolls** now, as the five new boxes make it taller than a small window.
+
+**Checked:** UI Automation confirmed the following.
+- Choosing the Moon set its axes and heights.
+- The axis boxes are enabled only for Custom.
+- Generating gives the Moon's size.
+
+The screen locked before the screenshots, so I haven't seen the new boxes' layout.
 ### For later: lighting by time of year
 
 You'd like lighting to follow the time of year eventually. Today's light is a relief-map convention, the same

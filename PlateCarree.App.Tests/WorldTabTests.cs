@@ -143,8 +143,8 @@ namespace PlateCarree.ViewModelTests
 
             tab.Tilt = 23;
             tab.Tilt = 23;
-            tab.IsBathymetryBrightDeep = false;
-            tab.IsBathymetryBrightDeep = false;
+            tab.IsBathymetryBrightDeep = true;
+            tab.IsBathymetryBrightDeep = true;
 
             CollectionAssert.AreEqual(new[] { "IsDirty", "Tilt", "IsBathymetryBrightDeep" }, changed);
         }
@@ -167,7 +167,9 @@ namespace PlateCarree.ViewModelTests
                 IsAutoResolution = true,
                 Tilt = -7.5f,
                 IsTopographyBrightHigh = false,
-                IsBathymetryBrightDeep = false,
+                IsBathymetryBrightDeep = true,
+                EllipsoidName = "Moon",
+                Highest = 12,
             };
 
             WorldSetup setup = tab.ToSetup();
@@ -178,7 +180,11 @@ namespace PlateCarree.ViewModelTests
             Assert.IsTrue(setup.IsAutoResolution);
             Assert.AreEqual(-7.5f, setup.Tilt);
             Assert.IsFalse(setup.IsTopographyBrightHigh);
-            Assert.IsFalse(setup.IsBathymetryBrightDeep);
+            Assert.IsTrue(setup.IsBathymetryBrightDeep);
+            Assert.AreEqual("Moon", setup.Ellipsoid);
+            Assert.AreEqual(1737.4f, setup.Axes.A);
+            Assert.AreEqual(12f, setup.Highest);
+            Assert.AreEqual(9.178f, setup.Deepest, "the Moon's own");
             Assert.IsNull(setup.TopographyPath, "no maps loaded");
         }
 

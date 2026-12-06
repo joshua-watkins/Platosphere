@@ -56,7 +56,11 @@ namespace PlateCarree.ViewModelTests
             IsAChange(tab => tab.IsAutoResolution = true, "auto resolution");
             IsAChange(tab => tab.Tilt = -10, "tilt");
             IsAChange(tab => tab.IsTopographyBrightHigh = false, "bright is high");
-            IsAChange(tab => tab.IsBathymetryBrightDeep = false, "bright is deep");
+            IsAChange(tab => tab.IsBathymetryBrightDeep = true, "bright is deep");
+            IsAChange(tab => tab.EllipsoidName = "Mars", "ellipsoid");
+            IsAChange(tab => { tab.EllipsoidName = "Custom"; tab.AxisB = 6000; }, "custom axes");
+            IsAChange(tab => tab.Highest = 20, "highest");
+            IsAChange(tab => tab.Deepest = 11, "deepest");
             IsAChange(tab => tab.TopographyPicker.UseMap(Blank(), PathOf("topo.png")), "topography map");
             IsAChange(tab => tab.BathymetryPicker.UseMap(Blank(), PathOf("deep.png")), "bathymetry map");
             IsAChange(tab => tab.VegetationPicker.UseMap(Blank(), PathOf("veg.png")), "vegetation map");

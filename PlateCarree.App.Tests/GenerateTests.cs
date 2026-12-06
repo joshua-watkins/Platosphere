@@ -105,6 +105,47 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
+        public void Ellipsoid_APresetSetsTheAxesAndHeights_AndOnlyCustomAxesCanBeTyped()
+        {
+            WorldTab tab = new WorldTab(Geometry.Octahedron);
+            Assert.AreEqual("WGS84", tab.EllipsoidName);
+            Assert.IsFalse(tab.IsCustomEllipsoid);
+
+            tab.EllipsoidName = "Mars";
+            Assert.AreEqual(3376.2f, tab.AxisC);
+            Assert.AreEqual(21.9f, tab.Highest);
+            tab.AxisA = 1; // Not Custom: the preset's axes stay.
+            Assert.AreEqual(3396.19f, tab.AxisA);
+
+            tab.EllipsoidName = "Custom";
+            Assert.IsTrue(tab.IsCustomEllipsoid);
+            Assert.AreEqual(3396.19f, tab.AxisA, "Custom starts from the shape it was");
+            tab.AxisA = 4000;
+            tab.AxisB = 0; // Invalid: ignored.
+            Assert.AreEqual(Geoid.FromAxes(4000, 3396.19f, 3376.2f), tab.Axes);
+            tab.Highest = 0; // Invalid: the map would have no range.
+            Assert.AreEqual(21.9f, tab.Highest);
+
+            tab.EllipsoidName = "Pluto"; // Not a choice: ignored.
+            Assert.AreEqual("Custom", tab.EllipsoidName);
+        }
+
+        [TestMethod]
+        public async Task Generate_BuildsOnTheChosenEllipsoid_WithItsHeights()
+        {
+            WorldTab tab = new WorldTab(Geometry.Octahedron) { Resolution = 2, EllipsoidName = "Moon", Highest = 2 };
+            tab.TopographyPicker.UseMap(Flat(255, 255, 255), null); // White: the highest ground everywhere.
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+
+            Assert.AreEqual(Geoid.FromAxes(1737.4f, 1737.4f, 1737.4f), tab.GeneratedWorld.Geoid);
+            float[] vertices = tab.GeneratedWorld.GetVertexBuffer();
+            for (int i = 0; i < vertices.Length; i += 3)
+                Assert.AreEqual(1737.4f + 2, System.MathF.Sqrt(vertices[i] * vertices[i] + vertices[i + 1] * vertices[i + 1] + vertices[i + 2] * vertices[i + 2]), 0.01f);
+        }
+
+        [TestMethod]
         public async Task Generate_UsesTheSettingsAtTheMomentItStarted()
         {
             WorldTab tab = TabWithTopography(Geometry.Tetrahedron, 2);
@@ -165,6 +206,7 @@ namespace PlateCarree.ViewModelTests
         public async Task Relief_IsOnByDefault_FromTheTopographyAndBathymetry()
         {
             WorldTab tab = TabWithTopography(Geometry.Icosahedron, 2);
+            tab.IsBathymetryBrightDeep = true;
             byte[] pixels = new byte[16 * 8 * 4];
             tab.BathymetryPicker.UseMap(new MapImage(16, 8, pixels, Projections.PlateCarree), null);
             Assert.IsTrue(tab.IsReliefShaded);

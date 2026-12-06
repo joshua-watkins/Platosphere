@@ -32,7 +32,11 @@ namespace PlateCarree.Tests
                 IsAutoResolution = true,
                 Tilt = 23.44f,
                 IsTopographyBrightHigh = false,
-                IsBathymetryBrightDeep = false,
+                IsBathymetryBrightDeep = true,
+                Ellipsoid = "Custom",
+                Axes = Geoid.FromAxes(100.5f, 90.25f, 80f),
+                Highest = 1.5f,
+                Deepest = 0f,
                 TopographyPath = Path.Combine(Base, "topo.png"),
                 BathymetryPath = Path.Combine(Base, "maps", "bath.png"),
                 VegetationPath = null,
@@ -47,6 +51,10 @@ namespace PlateCarree.Tests
             Assert.AreEqual(setup.Tilt, copy.Tilt);
             Assert.AreEqual(setup.IsTopographyBrightHigh, copy.IsTopographyBrightHigh);
             Assert.AreEqual(setup.IsBathymetryBrightDeep, copy.IsBathymetryBrightDeep);
+            Assert.AreEqual(setup.Ellipsoid, copy.Ellipsoid);
+            Assert.AreEqual(setup.Axes, copy.Axes);
+            Assert.AreEqual(setup.Highest, copy.Highest);
+            Assert.AreEqual(setup.Deepest, copy.Deepest);
             Assert.AreEqual(setup.TopographyPath, copy.TopographyPath);
             Assert.AreEqual(setup.BathymetryPath, copy.BathymetryPath);
             Assert.IsNull(copy.VegetationPath);
@@ -91,8 +99,42 @@ namespace PlateCarree.Tests
             Assert.AreEqual(Geometry.Tetrahedron, setup.Geometry);
             Assert.AreEqual(6, setup.Resolution);
             Assert.IsTrue(setup.IsTopographyBrightHigh);
-            Assert.IsTrue(setup.IsBathymetryBrightDeep);
+            Assert.IsFalse(setup.IsBathymetryBrightDeep);
+            Assert.AreEqual("WGS84", setup.Ellipsoid, "files from before the ellipsoid was saved are of Earth");
+            Assert.AreEqual(Geoids.WGS84, setup.Axes);
+            Assert.AreEqual(8.848f, setup.Highest);
+            Assert.AreEqual(8f, setup.Deepest);
             Assert.IsNull(setup.TopographyPath);
+        }
+
+        [TestMethod]
+        public void Load_APresetTakesItsOwnAxes()
+        {
+            WorldSetup setup = Load("<World version=\"1\"><Ellipsoid name=\"Mars\" a=\"1\" b=\"1\" c=\"1\"/></World>");
+
+            Assert.AreEqual("Mars", setup.Ellipsoid);
+            Assert.AreEqual(Geoid.FromAxes(3396.19f, 3396.19f, 3376.2f), setup.Axes);
+        }
+
+        [TestMethod]
+        public void Load_AnUnknownPresetIsCustom_WithItsSavedAxes()
+        {
+            WorldSetup setup = Load("<World version=\"1\"><Ellipsoid name=\"Venus\" a=\"6051.8\" b=\"6051.8\" c=\"6051.8\"/></World>");
+
+            Assert.AreEqual(ReferenceEllipsoids.Custom, setup.Ellipsoid);
+            Assert.AreEqual(6051.8f, setup.Axes.C);
+        }
+
+        [TestMethod]
+        [DataRow("<Ellipsoid name=\"Custom\" a=\"0\" b=\"1\" c=\"1\"/>")]
+        [DataRow("<Ellipsoid name=\"Custom\" a=\"x\" b=\"1\" c=\"1\"/>")]
+        [DataRow("<Ellipsoid name=\"Custom\" b=\"1\" c=\"1\"/>")]
+        [DataRow("<Heights highest=\"0\" deepest=\"8\"/>")]
+        [DataRow("<Heights highest=\"8\" deepest=\"-1\"/>")]
+        [DataRow("<Heights highest=\"NaN\" deepest=\"8\"/>")]
+        public void Load_RejectsInvalidShapes(string element)
+        {
+            Assert.ThrowsExactly<InvalidDataException>(() => Load("<World version=\"1\">" + element + "</World>"));
         }
 
         [TestMethod]

@@ -53,128 +53,165 @@
                    ToolTipService.ToolTip="Distance of the camera from the centre of the world, in kilometres"
                    Minimum="{x:Bind Path=Renderer.Camera.MinRadius, Mode=OneWay}" Maximum="{x:Bind Path=Renderer.Camera.MaxRadius, Mode=OneWay}" Value="{x:Bind Path=Renderer.Camera.Radius, Mode=TwoWay}"/>
         <Slider Grid.Column="2" Grid.Row="2" Orientation="Vertical" Margin="0,4" HorizontalAlignment="Center" AutomationProperties.AutomationId="ViewDistance" ToolTipService.ToolTip="Distance of the camera from the centre of the world" Minimum="{x:Bind Path=Renderer.Camera.MinRadius, Mode=OneWay}" Maximum="{x:Bind Path=Renderer.Camera.MaxRadius, Mode=OneWay}" Value="{x:Bind Path=Renderer.Camera.Radius, Mode=TwoWay}"/>
-        <StackPanel Grid.Column="4" Grid.Row="0" Grid.RowSpan="3" Margin="0,0,12,0" Spacing="4">
-            <TextBlock Margin="12,0" Text="Name"/>
-            <TextBox Text="{x:Bind Path=VM.Name, Mode=TwoWay}"/>
-            <TextBlock Margin="12,0" Text="Platonic Base" Visibility="{x:Bind Path=VM.IsPlatonicGeometry}"/>
-            <ComboBox HorizontalAlignment="Stretch" AutomationProperties.AutomationId="PlatonicBase" ItemsSource="{x:Bind Path=VM.PlatonicGeometries}" SelectedItem="{x:Bind Path=VM.GeometryName, Mode=TwoWay}" Visibility="{x:Bind Path=VM.IsPlatonicGeometry}"/>
-            <Grid Height="20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="4"/>
-                    <ColumnDefinition Width="20"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Text="Maps"/>
-                <TextBlock Grid.Column="2" TextAlignment="Right" Text="split"/>
-                <CheckBox Grid.Column="4" IsChecked="{x:Bind Path=VM.IsSplitMap, Mode=TwoWay}"/>
-            </Grid>
-            <TextBlock TextAlignment="Center" Text="Topography" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
-            <v:ProjectionPicker Height="128" MapType="topography" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.TopographyPicker}"/>
-            <Grid Height="20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="4"/>
-                    <ColumnDefinition Width="20"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Text="Bright is high"/>
-                <CheckBox Grid.Column="3" AutomationProperties.AutomationId="TopographyBrightHigh" AutomationProperties.Name="Bright is high"
-                          ToolTipService.ToolTip="Checked: white is the highest ground and black is sea level. Unchecked: the reverse."
-                          IsChecked="{x:Bind Path=VM.IsTopographyBrightHigh, Mode=TwoWay}"/>
-            </Grid>
-            <TextBlock TextAlignment="Center" Text="Bathymetry" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
-            <v:ProjectionPicker Height="128" MapType="bathymetry" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.BathymetryPicker}"/>
-            <Grid Height="20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="4"/>
-                    <ColumnDefinition Width="20"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Text="Bright is deep"/>
-                <CheckBox Grid.Column="3" AutomationProperties.AutomationId="BathymetryBrightDeep" AutomationProperties.Name="Bright is deep"
-                          ToolTipService.ToolTip="Checked: white is the deepest water and black is sea level. Unchecked: the reverse."
-                          IsChecked="{x:Bind Path=VM.IsBathymetryBrightDeep, Mode=TwoWay}"/>
-            </Grid>
-            <TextBlock TextAlignment="Center" Text="Vegetation" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
-            <v:ProjectionPicker Height="128" MapType="vegetation" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.VegetationPicker}"/>
-            <Grid Height="20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="4"/>
-                    <ColumnDefinition Width="20"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Text="Shade relief"/>
-                <CheckBox Grid.Column="3" AutomationProperties.AutomationId="Relief" AutomationProperties.Name="Shade relief"
-                          ToolTipService.ToolTip="Shade the ground by its slope, from the topography and bathymetry maps at their full detail, as on a shaded relief map"
-                          IsChecked="{x:Bind Path=VM.IsReliefShaded, Mode=TwoWay}"/>
-            </Grid>
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <NumberBox x:Name="ReliefBox" Width="{StaticResource ValueBoxWidth}" VerticalAlignment="Center"
-                           AutomationProperties.AutomationId="ReliefExaggerationValue" AutomationProperties.Name="Relief exaggeration"
-                           Minimum="{x:Bind Path=VM.MinimumReliefExaggeration}" Maximum="{x:Bind Path=VM.MaximumReliefExaggeration}"
-                           IsEnabled="{x:Bind Path=VM.IsReliefShaded, Mode=OneWay}" Value="{x:Bind Path=VM.ReliefExaggeration, Mode=TwoWay}"/>
-                <Slider Grid.Column="1" AutomationProperties.AutomationId="ReliefExaggeration" AutomationProperties.Name="Relief exaggeration"
-                        ToolTipService.ToolTip="How many times steeper than real the slopes are shaded; the world's shape stays true"
-                        Minimum="{x:Bind Path=VM.MinimumReliefExaggeration}" Maximum="{x:Bind Path=VM.MaximumReliefExaggeration}"
-                        IsEnabled="{x:Bind Path=VM.IsReliefShaded, Mode=OneWay}" Value="{x:Bind Path=VM.ReliefExaggeration, Mode=TwoWay}"/>
-            </Grid>
-            <Grid Height="20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="4"/>
-                    <ColumnDefinition Width="20"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Text="Show as texture"/>
-                <CheckBox Grid.Column="3" AutomationProperties.AutomationId="Textured" AutomationProperties.Name="Show as texture"
-                          ToolTipService.ToolTip="Draw the vegetation map over the world at its full detail, instead of one colour per vertex"
-                          IsEnabled="{x:Bind Path=VM.IsVegetationLoaded, Mode=OneWay}" IsChecked="{x:Bind Path=VM.IsTextured, Mode=TwoWay}"/>
-            </Grid>
-            <Grid Height="20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="4"/>
-                    <ColumnDefinition Width="20"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Text="Resolution"/>
-                <TextBlock Grid.Column="2" TextAlignment="Right" Text="auto"/>
-                <CheckBox Grid.Column="4" AutomationProperties.AutomationId="AutoResolution" ToolTipService.ToolTip="Choose the resolution from the maps' detail" IsChecked="{x:Bind Path=VM.IsAutoResolution, Mode=TwoWay}"/>
-            </Grid>
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <NumberBox x:Name="ResolutionBox" Width="{StaticResource ValueBoxWidth}" VerticalAlignment="Center"
-                           AutomationProperties.AutomationId="ResolutionValue" AutomationProperties.Name="Resolution"
-                           Minimum="{x:Bind Path=VM.MinResolution}" Maximum="{x:Bind Path=VM.MaxResolution}"
-                           IsEnabled="{x:Bind Path=VM.IsManualResolution, Mode=OneWay}" Value="{x:Bind Path=VM.Resolution, Mode=TwoWay}"/>
-                <Slider Grid.Column="1" AutomationProperties.AutomationId="Resolution" ToolTipService.ToolTip="Mesh detail: each step has four times as many triangles" Minimum="{x:Bind Path=VM.MinResolution}" Maximum="{x:Bind Path=VM.MaxResolution}" IsEnabled="{x:Bind Path=VM.IsManualResolution, Mode=OneWay}" Value="{x:Bind Path=VM.Resolution, Mode=TwoWay}"/>
-            </Grid>
-            <TextBlock Margin="12,0" AutomationProperties.AutomationId="ResolutionWarning" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{x:Bind Path=VM.ResolutionWarning, Mode=OneWay}" Visibility="{x:Bind Path=VM.HasResolutionWarning, Mode=OneWay}"/>
-            <TextBlock Margin="12,0" Text="Tilt"/>
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <NumberBox x:Name="TiltBox" Width="{StaticResource ValueBoxWidth}" VerticalAlignment="Center"
-                           AutomationProperties.AutomationId="TiltValue" AutomationProperties.Name="Tilt"
-                           Minimum="-90" Maximum="90" Value="{x:Bind Path=VM.Tilt, Mode=TwoWay}"/>
-                <Slider Grid.Column="1" AutomationProperties.AutomationId="Tilt" ToolTipService.ToolTip="Axial tilt of the world" Minimum="-90" Maximum="90" Value="{x:Bind Path=VM.Tilt, Mode=TwoWay}"/>
-            </Grid>
-            <Button HorizontalAlignment="Stretch" Content="Generate World" Command="{x:Bind Path=VM.GenerateWorld}" CommandParameter="{x:Bind Path=Renderer}"/>
-            <ProgressBar IsIndeterminate="True" Visibility="{x:Bind Path=VM.IsGenerating, Mode=OneWay}"/>
-        </StackPanel>
+        <!-- The settings scroll when the window is too short for them. -->
+        <ScrollViewer Grid.Column="4" Grid.Row="0" Grid.RowSpan="3" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,12,0" Spacing="4">
+                <TextBlock Margin="12,0" Text="Name"/>
+                <TextBox Text="{x:Bind Path=VM.Name, Mode=TwoWay}"/>
+                <TextBlock Margin="12,0" Text="Platonic Base" Visibility="{x:Bind Path=VM.IsPlatonicGeometry}"/>
+                <ComboBox HorizontalAlignment="Stretch" AutomationProperties.AutomationId="PlatonicBase" ItemsSource="{x:Bind Path=VM.PlatonicGeometries}" SelectedItem="{x:Bind Path=VM.GeometryName, Mode=TwoWay}" Visibility="{x:Bind Path=VM.IsPlatonicGeometry}"/>
+                <!-- The shape at sea level, and the heights the maps' ends stand for. A preset sets all five; Custom lets
+                     the axes be typed. -->
+                <TextBlock Margin="12,0" Text="Ellipsoid"/>
+                <ComboBox HorizontalAlignment="Stretch" AutomationProperties.AutomationId="Ellipsoid" AutomationProperties.Name="Ellipsoid"
+                          ToolTipService.ToolTip="The world's shape at sea level: a reference ellipsoid, or Custom to set its axes"
+                          ItemsSource="{x:Bind Path=VM.EllipsoidNames}" SelectedItem="{x:Bind Path=VM.EllipsoidName, Mode=TwoWay}"/>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <NumberBox x:Name="AxisABox" Grid.Column="0" Header="a (km)" AutomationProperties.AutomationId="AxisA" AutomationProperties.Name="Semi-axis a"
+                               ToolTipService.ToolTip="Equatorial semi-axis towards longitude 0°"
+                               Minimum="0.001" Maximum="{x:Bind Path=VM.MaximumAxis}" IsEnabled="{x:Bind Path=VM.IsCustomEllipsoid, Mode=OneWay}" Value="{x:Bind Path=VM.AxisA, Mode=TwoWay}"/>
+                    <NumberBox x:Name="AxisBBox" Grid.Column="1" Header="b (km)" AutomationProperties.AutomationId="AxisB" AutomationProperties.Name="Semi-axis b"
+                               ToolTipService.ToolTip="Equatorial semi-axis towards longitude 90°"
+                               Minimum="0.001" Maximum="{x:Bind Path=VM.MaximumAxis}" IsEnabled="{x:Bind Path=VM.IsCustomEllipsoid, Mode=OneWay}" Value="{x:Bind Path=VM.AxisB, Mode=TwoWay}"/>
+                    <NumberBox x:Name="AxisCBox" Grid.Column="2" Header="c (km)" AutomationProperties.AutomationId="AxisC" AutomationProperties.Name="Semi-axis c"
+                               ToolTipService.ToolTip="Polar semi-axis"
+                               Minimum="0.001" Maximum="{x:Bind Path=VM.MaximumAxis}" IsEnabled="{x:Bind Path=VM.IsCustomEllipsoid, Mode=OneWay}" Value="{x:Bind Path=VM.AxisC, Mode=TwoWay}"/>
+                </Grid>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <NumberBox x:Name="HighestBox" Grid.Column="0" Header="Highest (km)" AutomationProperties.AutomationId="Highest" AutomationProperties.Name="Highest"
+                               ToolTipService.ToolTip="Height above sea level of the topography map's highest value"
+                               Minimum="0.001" Maximum="{x:Bind Path=VM.MaximumHeight}" Value="{x:Bind Path=VM.Highest, Mode=TwoWay}"/>
+                    <NumberBox x:Name="DeepestBox" Grid.Column="1" Header="Deepest (km)" AutomationProperties.AutomationId="Deepest" AutomationProperties.Name="Deepest"
+                               ToolTipService.ToolTip="Depth below sea level of the bathymetry map's deepest value"
+                               Minimum="0" Maximum="{x:Bind Path=VM.MaximumHeight}" Value="{x:Bind Path=VM.Deepest, Mode=TwoWay}"/>
+                </Grid>
+                <Grid Height="20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="4"/>
+                        <ColumnDefinition Width="20"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="1" Text="Maps"/>
+                    <TextBlock Grid.Column="2" TextAlignment="Right" Text="split"/>
+                    <CheckBox Grid.Column="4" IsChecked="{x:Bind Path=VM.IsSplitMap, Mode=TwoWay}"/>
+                </Grid>
+                <TextBlock TextAlignment="Center" Text="Topography" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
+                <v:ProjectionPicker Height="128" MapType="topography" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.TopographyPicker}"/>
+                <Grid Height="20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="4"/>
+                        <ColumnDefinition Width="20"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="1" Text="Bright is high"/>
+                    <CheckBox Grid.Column="3" AutomationProperties.AutomationId="TopographyBrightHigh" AutomationProperties.Name="Bright is high"
+                              ToolTipService.ToolTip="Checked: white is the highest ground and black is sea level. Unchecked: black is the highest and white is sea level."
+                              IsChecked="{x:Bind Path=VM.IsTopographyBrightHigh, Mode=TwoWay}"/>
+                </Grid>
+                <TextBlock TextAlignment="Center" Text="Bathymetry" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
+                <v:ProjectionPicker Height="128" MapType="bathymetry" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.BathymetryPicker}"/>
+                <Grid Height="20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="4"/>
+                        <ColumnDefinition Width="20"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="1" Text="Bright is deep"/>
+                    <CheckBox Grid.Column="3" AutomationProperties.AutomationId="BathymetryBrightDeep" AutomationProperties.Name="Bright is deep"
+                              ToolTipService.ToolTip="Checked: white is the deepest water and black is sea level. Unchecked: black is the deepest and white is sea level."
+                              IsChecked="{x:Bind Path=VM.IsBathymetryBrightDeep, Mode=TwoWay}"/>
+                </Grid>
+                <TextBlock TextAlignment="Center" Text="Vegetation" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
+                <v:ProjectionPicker Height="128" MapType="vegetation" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.VegetationPicker}"/>
+                <Grid Height="20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="4"/>
+                        <ColumnDefinition Width="20"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="1" Text="Shade relief"/>
+                    <CheckBox Grid.Column="3" AutomationProperties.AutomationId="Relief" AutomationProperties.Name="Shade relief"
+                              ToolTipService.ToolTip="Shade the ground by its slope, from the topography and bathymetry maps at their full detail, as on a shaded relief map"
+                              IsChecked="{x:Bind Path=VM.IsReliefShaded, Mode=TwoWay}"/>
+                </Grid>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <NumberBox x:Name="ReliefBox" Width="{StaticResource ValueBoxWidth}" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="ReliefExaggerationValue" AutomationProperties.Name="Relief exaggeration"
+                               Minimum="{x:Bind Path=VM.MinimumReliefExaggeration}" Maximum="{x:Bind Path=VM.MaximumReliefExaggeration}"
+                               IsEnabled="{x:Bind Path=VM.IsReliefShaded, Mode=OneWay}" Value="{x:Bind Path=VM.ReliefExaggeration, Mode=TwoWay}"/>
+                    <Slider Grid.Column="1" AutomationProperties.AutomationId="ReliefExaggeration" AutomationProperties.Name="Relief exaggeration"
+                            ToolTipService.ToolTip="How many times steeper than real the slopes are shaded; the world's shape stays true"
+                            Minimum="{x:Bind Path=VM.MinimumReliefExaggeration}" Maximum="{x:Bind Path=VM.MaximumReliefExaggeration}"
+                            IsEnabled="{x:Bind Path=VM.IsReliefShaded, Mode=OneWay}" Value="{x:Bind Path=VM.ReliefExaggeration, Mode=TwoWay}"/>
+                </Grid>
+                <Grid Height="20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="4"/>
+                        <ColumnDefinition Width="20"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="1" Text="Show as texture"/>
+                    <CheckBox Grid.Column="3" AutomationProperties.AutomationId="Textured" AutomationProperties.Name="Show as texture"
+                              ToolTipService.ToolTip="Draw the vegetation map over the world at its full detail, instead of one colour per vertex"
+                              IsEnabled="{x:Bind Path=VM.IsVegetationLoaded, Mode=OneWay}" IsChecked="{x:Bind Path=VM.IsTextured, Mode=TwoWay}"/>
+                </Grid>
+                <Grid Height="20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="4"/>
+                        <ColumnDefinition Width="20"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="1" Text="Resolution"/>
+                    <TextBlock Grid.Column="2" TextAlignment="Right" Text="auto"/>
+                    <CheckBox Grid.Column="4" AutomationProperties.AutomationId="AutoResolution" ToolTipService.ToolTip="Choose the resolution from the maps' detail" IsChecked="{x:Bind Path=VM.IsAutoResolution, Mode=TwoWay}"/>
+                </Grid>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <NumberBox x:Name="ResolutionBox" Width="{StaticResource ValueBoxWidth}" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="ResolutionValue" AutomationProperties.Name="Resolution"
+                               Minimum="{x:Bind Path=VM.MinResolution}" Maximum="{x:Bind Path=VM.MaxResolution}"
+                               IsEnabled="{x:Bind Path=VM.IsManualResolution, Mode=OneWay}" Value="{x:Bind Path=VM.Resolution, Mode=TwoWay}"/>
+                    <Slider Grid.Column="1" AutomationProperties.AutomationId="Resolution" ToolTipService.ToolTip="Mesh detail: each step has four times as many triangles" Minimum="{x:Bind Path=VM.MinResolution}" Maximum="{x:Bind Path=VM.MaxResolution}" IsEnabled="{x:Bind Path=VM.IsManualResolution, Mode=OneWay}" Value="{x:Bind Path=VM.Resolution, Mode=TwoWay}"/>
+                </Grid>
+                <TextBlock Margin="12,0" AutomationProperties.AutomationId="ResolutionWarning" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{x:Bind Path=VM.ResolutionWarning, Mode=OneWay}" Visibility="{x:Bind Path=VM.HasResolutionWarning, Mode=OneWay}"/>
+                <TextBlock Margin="12,0" Text="Tilt"/>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <NumberBox x:Name="TiltBox" Width="{StaticResource ValueBoxWidth}" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="TiltValue" AutomationProperties.Name="Tilt"
+                               Minimum="-90" Maximum="90" Value="{x:Bind Path=VM.Tilt, Mode=TwoWay}"/>
+                    <Slider Grid.Column="1" AutomationProperties.AutomationId="Tilt" ToolTipService.ToolTip="Axial tilt of the world" Minimum="-90" Maximum="90" Value="{x:Bind Path=VM.Tilt, Mode=TwoWay}"/>
+                </Grid>
+                <Button HorizontalAlignment="Stretch" Content="Generate World" Command="{x:Bind Path=VM.GenerateWorld}" CommandParameter="{x:Bind Path=Renderer}"/>
+                <ProgressBar IsIndeterminate="True" Visibility="{x:Bind Path=VM.IsGenerating, Mode=OneWay}"/>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </UserControl>

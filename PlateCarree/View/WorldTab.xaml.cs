@@ -24,6 +24,9 @@ namespace PlateCarree.View
             ResolutionBox.NumberFormatter = Format(new IncrementNumberRounder() { Increment = 1 });
             // Kilometres for a world, but a few units for the preview, which is on the unit sphere.
             DistanceBox.NumberFormatter = Format(new SignificantDigitsNumberRounder() { SignificantDigits = 4 });
+            // To the metre. Ungrouped, as three axes share the panel's width.
+            foreach (NumberBox box in new[] { AxisABox, AxisBBox, AxisCBox, HighestBox, DeepestBox })
+                box.NumberFormatter = Format(new IncrementNumberRounder() { Increment = 0.001 }, grouped: false);
             Renderer.SwapChainCreated += AttachSwapChain;
             Windows.UI.Color color = ((SolidColorBrush)Application.Current.Resources["PrimaryBackgroundBrush"]).Color;
             background = new Color4(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
@@ -35,11 +38,11 @@ namespace PlateCarree.View
         private readonly Color4 background;
 
         /// <summary>A slider's value as its box shows it: rounded, with no trailing zeros, in the user's format.</summary>
-        private static DecimalFormatter Format(INumberRounder rounder) => new DecimalFormatter()
+        private static DecimalFormatter Format(INumberRounder rounder, bool grouped = true) => new DecimalFormatter()
         {
             IntegerDigits = 1,
             FractionDigits = 0,
-            IsGrouped = true,
+            IsGrouped = grouped,
             NumberRounder = rounder,
         };
 
