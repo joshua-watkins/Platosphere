@@ -53,11 +53,13 @@ namespace PlateCarree.ViewModel
         private sealed record SavedState(string Name, Geometry Geometry, int Resolution, bool IsAutoResolution, float Tilt,
             bool IsTopographyBrightHigh, bool IsBathymetryBrightDeep, string Ellipsoid, Geoid Axes, float Highest, float Deepest,
             string TopographyPath, string BathymetryPath, string VegetationPath,
-            Model.Projection.Projection TopographyProjection, Model.Projection.Projection BathymetryProjection, Model.Projection.Projection VegetationProjection);
+            Model.Projection.Projection TopographyProjection, Model.Projection.Projection BathymetryProjection, Model.Projection.Projection VegetationProjection,
+            bool IsSplitMap, bool IsTextured, bool IsReliefShaded, float ReliefExaggeration);
 
         private SavedState CurrentState() => new SavedState(string.IsNullOrEmpty(Name) ? null : Name, Geometry, Resolution,
             IsAutoResolution, Tilt, IsTopographyBrightHigh, IsBathymetryBrightDeep, EllipsoidName, Axes, Highest, Deepest, TopographyPicker.FilePath, BathymetryPicker.FilePath, VegetationPicker.FilePath,
-            TopographyPicker.Projection, BathymetryPicker.Projection, VegetationPicker.Projection);
+            TopographyPicker.Projection, BathymetryPicker.Projection, VegetationPicker.Projection,
+            IsSplitMap, IsTextured, IsReliefShaded, ReliefExaggeration);
 
         /// <summary>The state when the tab was last saved, opened or created.</summary>
         private SavedState savedState;
@@ -65,8 +67,8 @@ namespace PlateCarree.ViewModel
 
         /// <summary>
         /// True when the settings or maps differ from the file (or, for a world never saved, from how it started).
-        /// Changing something back clears it again. The generated mesh and view settings such as
-        /// <see cref="IsTextured"/> aren't saved, so they don't count.
+        /// Changing something back clears it again. The generated mesh isn't saved, so it doesn't count. The camera
+        /// is saved, but turning the world to look at it isn't a change worth asking about on its own.
         /// </summary>
         public override bool IsDirty => isDirty;
 
@@ -154,7 +156,9 @@ namespace PlateCarree.ViewModel
             meshRenderer = renderer;
             ++meshBuild; // Any redraw still running is of the old world.
             renderer.Mesh = mesh; // Also keeps the camera above the world's highest point.
-            renderer.Camera.Radius = renderer.Camera.MaxRadius; // Fully zoomed out, to see the whole world.
+            // Fully zoomed out, to see the whole world, unless the file opened had a distance of its own.
+            renderer.Camera.Radius = pendingViewDistance ?? renderer.Camera.MaxRadius;
+            pendingViewDistance = null;
             if (textured != IsTextured || shaded != IsReliefShaded) // Changed while generating.
                 await RedrawAsync();
         }
@@ -274,7 +278,7 @@ namespace PlateCarree.ViewModel
         private bool isTextured;
         /// <summary>
         /// True to draw the vegetation map over the world as a texture, at the map's own detail, instead of one colour
-        /// per vertex. Changing it redraws a generated world straight away. A view setting: it isn't saved.
+        /// per vertex. Changing it redraws a generated world straight away.
         /// </summary>
         public bool IsTextured
         {
@@ -294,7 +298,7 @@ namespace PlateCarree.ViewModel
         /// <summary>
         /// True to shade the generated world by the slope of its ground, from the topography and bathymetry maps at
         /// their own detail, so the relief shows between the vertices. Changing it redraws a generated world straight
-        /// away. A view setting: it isn't saved.
+        /// away.
         /// </summary>
         public bool IsReliefShaded
         {
@@ -311,13 +315,13 @@ namespace PlateCarree.ViewModel
         }
 
         /// <summary>The range of <see cref="ReliefExaggeration"/>.</summary>
-        public const float MinReliefExaggeration = 1, MaxReliefExaggeration = 50;
+        public const float MinReliefExaggeration = WorldSetup.MinReliefExaggeration, MaxReliefExaggeration = WorldSetup.MaxReliefExaggeration;
 
         private float reliefExaggeration = 10;
         /// <summary>
         /// How many times steeper than real the relief is shaded: at true scale, slopes over the tens of kilometres
         /// a map pixel spans are too gentle to see on a whole world. Only the shading; the mesh keeps its true
-        /// heights. A view setting: it isn't saved.
+        /// heights.
         /// </summary>
         public float ReliefExaggeration
         {
@@ -497,6 +501,12 @@ namespace PlateCarree.ViewModel
                 Deepest = setup.Deepest,
                 IsTopographyBrightHigh = setup.IsTopographyBrightHigh,
                 IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep,
+                IsSplitMap = setup.IsSplitMap,
+                IsTextured = setup.IsTextured,
+                IsReliefShaded = setup.IsReliefShaded,
+                ReliefExaggeration = setup.ReliefExaggeration,
+                pendingView = (setup.ViewLatitude, setup.ViewLongitude),
+                pendingViewDistance = setup.ViewDistance,
             };
             tab.UpdateTitle();
             // Before the maps load, so they're read in their own projections.
@@ -564,7 +574,42 @@ namespace PlateCarree.ViewModel
             TopographyProjection = TopographyPicker.Projection.Name,
             BathymetryProjection = BathymetryPicker.Projection.Name,
             VegetationProjection = VegetationPicker.Projection.Name,
+            IsSplitMap = IsSplitMap,
+            IsTextured = IsTextured,
+            IsReliefShaded = IsReliefShaded,
+            ReliefExaggeration = ReliefExaggeration,
+            ViewLatitude = Camera?.Latitude ?? pendingView?.Latitude ?? 0,
+            ViewLongitude = Camera?.Longitude ?? pendingView?.Longitude ?? 0,
+            // A distance from before the world was generated is the preview's, not this world's.
+            ViewDistance = GeneratedWorld != null ? Camera?.Radius : pendingViewDistance,
         };
+
+        private Rendering.OrbitalCamera camera;
+        /// <summary>
+        /// The view's camera, set by the view that shows this tab, so the camera can be saved with the world and a
+        /// saved one restored. Null until then.
+        /// </summary>
+        public Rendering.OrbitalCamera Camera
+        {
+            get => camera;
+            set
+            {
+                camera = value;
+                if (camera != null && pendingView is (float latitude, float longitude))
+                {
+                    camera.Latitude = latitude;
+                    camera.Longitude = longitude;
+                    pendingView = null;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Where the opened file's camera looked, until there's a camera to give it to; and its distance, until the
+        /// world is generated (a distance only means something for a generated world).
+        /// </summary>
+        private (float Latitude, float Longitude)? pendingView;
+        private float? pendingViewDistance;
 
         /// <summary>True for a packaged world (.ptw); anything else is treated as a setup file (.xtw).</summary>
         public static bool IsPackage(string path)
@@ -835,9 +880,12 @@ namespace PlateCarree.ViewModel
             get => isSplitMap;
             set
             {
-                isSplitMap = value;
-                OnPropertyChanged(nameof(IsSplitMap));
-                OnPropertyChanged(nameof(IsSingleMap));
+                if (value != isSplitMap)
+                {
+                    isSplitMap = value;
+                    OnPropertyChanged(nameof(IsSplitMap));
+                    OnPropertyChanged(nameof(IsSingleMap));
+                }
             }
         }
         public bool IsSingleMap => !IsSplitMap;

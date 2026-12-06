@@ -171,7 +171,11 @@ within the usual range.
 | `.obj` | **Export.** The generated mesh as Wavefront OBJ: vertices in kilometres with +Z pointing to the north pole, each vertex's colour as three extra values after its position, and triangles wound counter-clockwise seen from outside. |
 
 The generated mesh isn't saved with the world: it's rebuilt from the maps, and
-Export is how to keep it.
+Export is how to keep it. Every setting in the panel is saved, and so is the
+view: the latitude and longitude it looks at, and how far away it is. The
+distance takes effect when the world is next generated, since until then
+there's only the preview. Turning the view doesn't count as an unsaved change
+on its own.
 
 A world file can be opened from the command line,
 `PlateCarree.exe path\to\world.xtw`, which is also what double-clicking one

@@ -67,6 +67,10 @@ namespace PlateCarree.ViewModelTests
             IsAChange(tab => tab.TopographyPicker.Projection = Projections.Mollweide, "topography projection");
             IsAChange(tab => tab.BathymetryPicker.ProjectionName = "Hammer", "bathymetry projection");
             IsAChange(tab => tab.VegetationPicker.Projection = Projections.Sinusoidal, "vegetation projection");
+            IsAChange(tab => tab.IsTextured = true, "show as texture");
+            IsAChange(tab => tab.IsReliefShaded = false, "shade relief");
+            IsAChange(tab => tab.ReliefExaggeration = 20, "relief exaggeration");
+            IsAChange(tab => tab.IsSplitMap = true, "split maps");
         }
 
         [TestMethod]
@@ -102,13 +106,50 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
-        public void ViewSettings_AreNotChanges()
+        public void TurningTheCamera_IsNotAChange()
         {
-            WorldTab tab = new WorldTab(Geometry.Icosahedron);
-            tab.IsTextured = true;
-            tab.IsSplitMap = true;
+            WorldTab tab = new WorldTab(Geometry.Icosahedron) { Camera = new Rendering.OrbitalCamera() };
+            tab.Camera.Latitude = 40;
+            tab.Camera.Longitude = -70;
 
-            Assert.IsFalse(tab.IsDirty, "neither is saved in the file");
+            Assert.IsFalse(tab.IsDirty, "it's saved, but looking around isn't worth a prompt on its own");
+        }
+
+        [TestMethod]
+        public async Task ViewSettingsAndTheCamera_AreSavedAndReopened()
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube)
+            {
+                IsTextured = true, IsReliefShaded = false, ReliefExaggeration = 25, IsSplitMap = true,
+                Camera = new Rendering.OrbitalCamera(),
+            };
+            tab.Camera.Latitude = 40;
+            tab.Camera.Longitude = -70;
+            await tab.SaveAsync(PathOf("view.xtw"));
+
+            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("view.xtw"));
+            Rendering.OrbitalCamera camera = new Rendering.OrbitalCamera();
+            opened.Camera = camera; // As the view does when it shows the tab.
+
+            Assert.IsTrue(opened.IsTextured);
+            Assert.IsFalse(opened.IsReliefShaded);
+            Assert.AreEqual(25f, opened.ReliefExaggeration);
+            Assert.IsTrue(opened.IsSplitMap);
+            Assert.AreEqual((40f, -70f), (camera.Latitude, camera.Longitude));
+            Assert.IsNull(opened.ToSetup().ViewDistance, "no world was generated, so there's no distance to keep");
+            Assert.IsFalse(opened.IsDirty);
+        }
+
+        [TestMethod]
+        public async Task ASavedDistance_WaitsForTheWorldToBeGenerated()
+        {
+            WorldTab tab = new WorldTab(Geometry.Cube);
+            await tab.SaveAsync(PathOf("far.xtw"));
+            File.WriteAllText(PathOf("far.xtw"), File.ReadAllText(PathOf("far.xtw")).Replace("<View ", "<View distance=\"12345\" "));
+
+            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("far.xtw"));
+
+            Assert.AreEqual(12345f, opened.ToSetup().ViewDistance, "kept until it's used");
         }
 
         [TestMethod]

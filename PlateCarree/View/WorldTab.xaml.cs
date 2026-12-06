@@ -87,6 +87,7 @@ namespace PlateCarree.View
                 {
                     vm.PropertyChanged += ApplyViewSettings;
                     vm.Closed += ReleaseRenderer;
+                    vm.Camera = Renderer.Camera; // So it's saved with the world, and a saved one restored.
                     ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.Tilt)));
                     ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.PreviewMesh)));
                     ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.ReliefExaggeration)));

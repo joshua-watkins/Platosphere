@@ -47,6 +47,28 @@ namespace PlateCarree.Model
         public string BathymetryProjection { get; set; } = Projection.Projections.PlateCarree.Name;
         public string VegetationProjection { get; set; } = Projection.Projections.PlateCarree.Name;
 
+        /// <summary>True when the maps come as tiles rather than one image each.</summary>
+        public bool IsSplitMap { get; set; }
+
+        /// <summary>True to draw the vegetation map over the world as a texture, rather than a colour per vertex.</summary>
+        public bool IsTextured { get; set; }
+        /// <summary>True to shade the relief between the vertices.</summary>
+        public bool IsReliefShaded { get; set; } = true;
+
+        /// <summary>The range of <see cref="ReliefExaggeration"/>.</summary>
+        public const float MinReliefExaggeration = 1, MaxReliefExaggeration = 50;
+        /// <summary>How many times steeper than real the relief is shaded.</summary>
+        public float ReliefExaggeration { get; set; } = 10;
+
+        /// <summary>The latitude and longitude at the centre of the view, in degrees.</summary>
+        public float ViewLatitude { get; set; }
+        public float ViewLongitude { get; set; }
+        /// <summary>
+        /// The camera's distance from the world's centre, in the world's units, or null for fully zoomed out. It
+        /// only means something for a generated world, so it's applied when the world is next generated.
+        /// </summary>
+        public float? ViewDistance { get; set; }
+
         /// <summary>A copy that can be changed without affecting this one (every property is a value or a string).</summary>
         public WorldSetup Clone() => (WorldSetup)MemberwiseClone();
 
@@ -66,12 +88,49 @@ namespace PlateCarree.Model
                 new XElement("Ellipsoid", new XAttribute("name", Ellipsoid ?? ReferenceEllipsoids.Custom),
                     new XAttribute("a", Axes.A), new XAttribute("b", Axes.B), new XAttribute("c", Axes.C)),
                 new XElement("Heights", new XAttribute("highest", Highest), new XAttribute("deepest", Deepest)),
-                new XElement("Maps",
+                ViewElement(),
+                new XElement("Maps", new XAttribute("split", IsSplitMap),
                     MapElement("Topography", TopographyPath, TopographyProjection, baseDirectory, new XAttribute("brightIsHigh", IsTopographyBrightHigh)),
                     MapElement("Bathymetry", BathymetryPath, BathymetryProjection, baseDirectory, new XAttribute("brightIsDeep", IsBathymetryBrightDeep)),
                     MapElement("Vegetation", VegetationPath, VegetationProjection, baseDirectory)));
 
             new XDocument(root).Save(stream);
+        }
+
+        private XElement ViewElement()
+        {
+            XElement view = new XElement("View",
+                new XAttribute("latitude", ViewLatitude), new XAttribute("longitude", ViewLongitude),
+                new XAttribute("textured", IsTextured), new XAttribute("relief", IsReliefShaded),
+                new XAttribute("exaggeration", ReliefExaggeration));
+            if (ViewDistance is float distance)
+                view.Add(new XAttribute("distance", distance));
+            return view;
+        }
+
+        /// <summary>The view settings. Files from before they were saved take the app's defaults.</summary>
+        private static void ParseView(XElement view, WorldSetup setup)
+        {
+            if (view == null)
+                return;
+            setup.IsTextured = (bool?)view.Attribute("textured") ?? false;
+            setup.IsReliefShaded = (bool?)view.Attribute("relief") ?? true;
+            if (view.Attribute("exaggeration") != null)
+                setup.ReliefExaggeration = ParseFloat(view, "exaggeration");
+            if (view.Attribute("latitude") != null)
+                setup.ViewLatitude = ParseFloat(view, "latitude");
+            if (view.Attribute("longitude") != null)
+                setup.ViewLongitude = ParseFloat(view, "longitude");
+            if (view.Attribute("distance") != null)
+                setup.ViewDistance = ParseFloat(view, "distance");
+
+            if (setup.ReliefExaggeration < MinReliefExaggeration || setup.ReliefExaggeration > MaxReliefExaggeration)
+                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture,
+                    $"The relief exaggeration must be from {MinReliefExaggeration} to {MaxReliefExaggeration}."));
+            if (Math.Abs(setup.ViewLatitude) > 90 || Math.Abs(setup.ViewLongitude) > 180)
+                throw new InvalidDataException("The view's latitude must be within ±90° and its longitude within ±180°.");
+            if (setup.ViewDistance <= 0)
+                throw new InvalidDataException("The view's distance must be above 0.");
         }
 
         /// <summary>Reads a setup written by <see cref="Save"/>. Relative map paths are resolved against <paramref name="baseDirectory"/>.</summary>
@@ -155,7 +214,10 @@ namespace PlateCarree.Model
                         $"The highest ground must be above 0 and the deepest point at least 0, both at most {ReferenceEllipsoids.MaxHeight:N0} km."));
             }
 
+            ParseView(root.Element("View"), setup);
+
             XElement maps = root.Element("Maps");
+            setup.IsSplitMap = (bool?)maps?.Attribute("split") ?? false;
             setup.TopographyPath = MapPath(maps?.Element("Topography"), baseDirectory);
             setup.BathymetryPath = MapPath(maps?.Element("Bathymetry"), baseDirectory);
             setup.VegetationPath = MapPath(maps?.Element("Vegetation"), baseDirectory);

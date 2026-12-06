@@ -2319,11 +2319,41 @@ points instead of four.
   winding, Euler counts, mesh sizes, previews and the largest level.
 - In the app: the preview shows the poles and an equator vertex facing the camera, and generating works.
 
+### 47. Every setting saved with the world (item 5)
+
+**Newly saved:**
+- **The panel's view settings:** Show as texture, Shade relief, the relief exaggeration, and split. These
+  are now in a `View` element, and split is an attribute of `Maps`.
+- **The camera:** the latitude and longitude at the centre of the view, and the distance.
+
+**What counts as an unsaved change** (this changes section 30):
+- **The panel's settings now count**, like every other saved setting. Before, they weren't saved, so they
+  didn't count.
+- **Turning the camera doesn't count.** It is saved whenever the world is, but looking around shouldn't make
+  closing the tab ask to save.
+
+**The distance waits for Generate.** A distance only means something for a generated world.
+- The mesh isn't saved, so an opened world shows the preview until it's generated.
+- The saved distance is applied at the first Generate, instead of fully zoomed out, and kept in the file
+  until then.
+- A world never generated saves no distance. Saving the preview's distance would be in the wrong units.
+
+**How the view model sees the camera:** the camera belongs to the view's renderer. The view now hands it to
+its tab's view model, which reads it when saving and sets a saved latitude and longitude on it.
+
+**Files without these** open with the app's defaults: textured off, relief on, exaggeration 10, looking at
+0° 0°, fully zoomed out. Values out of range are refused when opening, as other settings are.
+
+**Checked:**
+- Tests: the round trip, the defaults, invalid values, each new setting counting as a change, the camera not
+  counting, and a saved distance kept until Generate.
+- In the app: I set 35°, −60°, 15,000 km and textured, then saved. After reopening and generating, the view
+  came back exactly there, textured.
+
 ## Considerations for your review (third round)
 
-1. **Show as texture uses the vegetation map**, the only colour map. It isn't
-   saved with the world, as it's a view setting like the camera. Saving it
-   would need the file format to grow a field.
+1. **Show as texture uses the vegetation map**, the only colour map. Since
+   section 47 it's saved with the world, as the camera is.
 2. **Textures keep the map's shape**, and a smaller map isn't scaled up.
 3. **The tetrahedron's south pole** still twists a little when textured
    (section 29).

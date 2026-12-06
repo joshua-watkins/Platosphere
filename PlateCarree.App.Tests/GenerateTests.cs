@@ -253,15 +253,6 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
-        public void Relief_IsAViewSetting_NotAChange()
-        {
-            WorldTab tab = new WorldTab(Geometry.Cube);
-            tab.IsReliefShaded = false;
-            tab.ReliefExaggeration = 3;
-            Assert.IsFalse(tab.IsDirty);
-        }
-
-        [TestMethod]
         public void ReliefExaggeration_StartsAt10_WithinItsRange()
         {
             WorldTab tab = new WorldTab(Geometry.Cube);

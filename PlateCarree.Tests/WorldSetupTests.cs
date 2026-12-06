@@ -43,6 +43,13 @@ namespace PlateCarree.Tests
                 TopographyProjection = "Mollweide",
                 BathymetryProjection = "Hammer",
                 VegetationProjection = "Sinusoidal",
+                IsSplitMap = true,
+                IsTextured = true,
+                IsReliefShaded = false,
+                ReliefExaggeration = 33.5f,
+                ViewLatitude = -12.5f,
+                ViewLongitude = 170f,
+                ViewDistance = 15000f,
             };
 
             WorldSetup copy = RoundTrip(setup, Base, Base);
@@ -64,6 +71,13 @@ namespace PlateCarree.Tests
             Assert.AreEqual("Mollweide", copy.TopographyProjection);
             Assert.AreEqual("Hammer", copy.BathymetryProjection);
             Assert.AreEqual("Sinusoidal", copy.VegetationProjection, "kept even with no map");
+            Assert.IsTrue(copy.IsSplitMap);
+            Assert.IsTrue(copy.IsTextured);
+            Assert.IsFalse(copy.IsReliefShaded);
+            Assert.AreEqual(33.5f, copy.ReliefExaggeration);
+            Assert.AreEqual((-12.5f, 170f), (copy.ViewLatitude, copy.ViewLongitude));
+            Assert.AreEqual(15000f, copy.ViewDistance);
+            Assert.IsNull(RoundTrip(new WorldSetup(), Base, Base).ViewDistance, "none until a world is generated");
         }
 
         [TestMethod]
@@ -113,6 +127,12 @@ namespace PlateCarree.Tests
             Assert.IsNull(setup.TopographyPath);
             Assert.AreEqual("PlateCarree", setup.TopographyProjection, "files from before projections were saved had only plate carrée maps");
             Assert.AreEqual("PlateCarree", setup.VegetationProjection);
+            Assert.IsFalse(setup.IsSplitMap);
+            Assert.IsFalse(setup.IsTextured);
+            Assert.IsTrue(setup.IsReliefShaded, "the app's defaults for files from before views were saved");
+            Assert.AreEqual(10f, setup.ReliefExaggeration);
+            Assert.AreEqual((0f, 0f), (setup.ViewLatitude, setup.ViewLongitude));
+            Assert.IsNull(setup.ViewDistance);
         }
 
         [TestMethod]
@@ -140,6 +160,13 @@ namespace PlateCarree.Tests
         [DataRow("<Heights highest=\"0\" deepest=\"8\"/>")]
         [DataRow("<Heights highest=\"8\" deepest=\"-1\"/>")]
         [DataRow("<Heights highest=\"NaN\" deepest=\"8\"/>")]
+        [DataRow("<View exaggeration=\"0.5\"/>")]
+        [DataRow("<View exaggeration=\"51\"/>")]
+        [DataRow("<View latitude=\"91\"/>")]
+        [DataRow("<View longitude=\"-181\"/>")]
+        [DataRow("<View distance=\"0\"/>")]
+        [DataRow("<View distance=\"Infinity\"/>")]
+        [DataRow("<View textured=\"maybe\"/>")]
         public void Load_RejectsInvalidShapes(string element)
         {
             Assert.ThrowsExactly<InvalidDataException>(() => Load("<World version=\"1\">" + element + "</World>"));
