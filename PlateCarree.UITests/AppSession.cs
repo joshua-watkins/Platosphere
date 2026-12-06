@@ -1,0 +1,199 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows.Automation;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace PlateCarree.UITests
+{
+    /// <summary>
+    /// A running copy of the app, driven through UI Automation. Disposing it closes the app, killing it if it
+    /// doesn't close by itself.
+    /// </summary>
+    internal sealed class AppSession : IDisposable
+    {
+        /// <summary>How long to wait for the app to show something before failing.</summary>
+        public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
+        private readonly Process process;
+
+        public AutomationElement Window { get; }
+
+        private AppSession(Process process, AutomationElement window)
+        {
+            this.process = process;
+            Window = window;
+        }
+
+        /// <summary>The app's .exe, as the build recorded it.</summary>
+        public static string ExePath => typeof(AppSession).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Single(a => a.Key == "AppUnderTest").Value;
+
+        /// <summary>Starts the app, optionally with a file to open, and waits for its window.</summary>
+        public static AppSession Launch(string file = null)
+        {
+            ProcessStartInfo start = new ProcessStartInfo(ExePath) { UseShellExecute = false };
+            if (file != null)
+                start.ArgumentList.Add(file);
+            Process process = Process.Start(start);
+            try
+            {
+                IntPtr handle = Poll(() =>
+                {
+                    process.Refresh();
+                    if (process.HasExited)
+                        Assert.Fail($"The app exited at start-up with code {process.ExitCode}.");
+                    return process.MainWindowHandle;
+                }, h => h != IntPtr.Zero, "the app's window");
+                return new AppSession(process, AutomationElement.FromHandle(handle));
+            }
+            catch
+            {
+                Kill(process);
+                throw;
+            }
+        }
+
+        public bool HasExited
+        {
+            get { process.Refresh(); return process.HasExited; }
+        }
+
+        /// <summary>Waits for <paramref name="read"/> to return a value that passes <paramref name="isDone"/>.</summary>
+        public static T Poll<T>(Func<T> read, Func<T, bool> isDone, string what)
+        {
+            Stopwatch elapsed = Stopwatch.StartNew();
+            while (true)
+            {
+                T value = read();
+                if (isDone(value))
+                    return value;
+                if (elapsed.Elapsed > Timeout)
+                    Assert.Fail($"Timed out waiting for {what}.");
+                Thread.Sleep(100);
+            }
+        }
+
+        public AutomationElement FindByName(string name) => Find(AutomationElement.NameProperty, name);
+
+        public AutomationElement FindById(string automationId) => Find(AutomationElement.AutomationIdProperty, automationId);
+
+        private AutomationElement Find(AutomationProperty property, string value)
+            => Window.FindFirst(TreeScope.Descendants, new PropertyCondition(property, value));
+
+        /// <summary>Waits for the element with this name to appear.</summary>
+        public AutomationElement WaitForName(string name) => Poll(() => FindByName(name), e => e != null, $"\"{name}\"");
+
+        /// <summary>Waits for the element with this automation ID to appear.</summary>
+        public AutomationElement WaitForId(string automationId) => Poll(() => FindById(automationId), e => e != null, $"#{automationId}");
+
+        /// <summary>Waits for the element with this name to go.</summary>
+        public void WaitForNoName(string name) => Poll(() => FindByName(name), e => e == null, $"\"{name}\" to close");
+
+        /// <summary>Presses a button (or other invokable element) by its name.</summary>
+        public void Invoke(string name)
+            => ((InvokePattern)WaitForName(name).GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+
+        public bool IsEnabled(string name) => WaitForName(name).Current.IsEnabled;
+
+        /// <summary>Sets a slider by its automation ID.</summary>
+        public void SetValue(string automationId, double value)
+            => ((RangeValuePattern)WaitForId(automationId).GetCurrentPattern(RangeValuePattern.Pattern)).SetValue(value);
+
+        /// <summary>Reads a slider by its automation ID.</summary>
+        public double GetValue(string automationId)
+            => ((RangeValuePattern)WaitForId(automationId).GetCurrentPattern(RangeValuePattern.Pattern)).Current.Value;
+
+        /// <summary>The names of the open tabs, in order.</summary>
+        public string[] TabNames()
+            => Window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem))
+                .Cast<AutomationElement>().Select(e => e.Current.Name).ToArray();
+
+        /// <summary>The selected item's name in a combo box or list, by its automation ID.</summary>
+        public string SelectedName(string automationId)
+        {
+            AutomationElement[] selected = ((SelectionPattern)WaitForId(automationId).GetCurrentPattern(SelectionPattern.Pattern)).Current.GetSelection();
+            return selected.Length == 0 ? null : selected[0].Current.Name;
+        }
+
+        /// <summary>
+        /// The window as it's drawn, the 3D view included. PrintWindow with PW_RENDERFULLCONTENT captures composed
+        /// content such as the swap chain, and works whether or not the window is in front.
+        /// </summary>
+        public Bitmap Capture()
+        {
+            IntPtr handle = new IntPtr(Window.Current.NativeWindowHandle);
+
+            // The app is DPI aware, so measure it in physical pixels too, or the capture is cropped.
+            IntPtr previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            try
+            {
+                GetWindowRect(handle, out Rect rect);
+                Bitmap bitmap = new Bitmap(rect.Right - rect.Left, rect.Bottom - rect.Top, PixelFormat.Format32bppArgb);
+                using (Graphics graphics = Graphics.FromImage(bitmap))
+                {
+                    IntPtr hdc = graphics.GetHdc();
+                    try { PrintWindow(handle, hdc, PW_RENDERFULLCONTENT); }
+                    finally { graphics.ReleaseHdc(hdc); }
+                }
+                return bitmap;
+            }
+            finally
+            {
+                SetThreadDpiAwarenessContext(previous);
+            }
+        }
+
+        /// <summary>Closes the window as the user would, and waits for the app to exit.</summary>
+        public void Close()
+        {
+            ((WindowPattern)Window.GetCurrentPattern(WindowPattern.Pattern)).Close();
+            if (!process.WaitForExit(Timeout))
+                Assert.Fail("The app didn't exit after its window was closed.");
+        }
+
+        public void Dispose()
+        {
+            Kill(process);
+            process.Dispose();
+        }
+
+        private static void Kill(Process process)
+        {
+            try
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill();
+                    process.WaitForExit(Timeout);
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                // Already gone.
+            }
+        }
+
+        private const uint PW_RENDERFULLCONTENT = 2;
+        private static readonly IntPtr DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = new IntPtr(-4);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Rect { public int Left, Top, Right, Bottom; }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetWindowRect(IntPtr window, out Rect rect);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool PrintWindow(IntPtr window, IntPtr hdc, uint flags);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+    }
+}

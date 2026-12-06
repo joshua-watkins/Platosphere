@@ -32,7 +32,8 @@ section's **Verified** paragraph).
 | 18. Packaged worlds (.ptw) | review 3 | `ec7c09f` |
 | 19. Solution file is now .slnx | | `026c611` |
 | 20. Test coverage review | | `28a6b86` |
-| 21. Serializer removed; packages limited to 1 GB | | see `git log` |
+| 21. Serializer removed; packages limited to 1 GB | | `4736b31` |
+| 22. UI automation tests | | see `git log` |
 
 **Decisions most worth your review:**
 
@@ -1101,7 +1102,9 @@ Generate, and it renders.
 
 Covering the dialogs and decoding would need UI automation tests (like the
 `Drive-App.ps1` checks used throughout this log) committed to the repo. I'd
-treat that as a separate decision.
+treat that as a separate decision. *Since done for image decoding, the Start
+page and opening files: see section 22. The file dialogs still aren't
+covered.*
 
 ### 21. Serializer removed; packages limited to 1 GB
 
@@ -1154,6 +1157,57 @@ them needs gigabytes of data.
 
 **Verified in the app:** the test package still opens and generates.
 
+### 22. UI automation tests
+
+The `Drive-App.ps1` checks used throughout this log were throwaway scripts in
+a temporary folder, and they printed what they saw instead of asserting
+anything. They're now a test project in the repo, `PlateCarree.UITests`.
+Each test starts the built app, drives it through UI Automation
+(`System.Windows.Automation`) and asserts on what it finds.
+
+**How it finds the app:** the project references the app without loading it
+(`ReferenceOutputAssembly="false"`), so building the tests builds the app
+first. A small build target records the app's `.exe` path in the test
+assembly's metadata, and `AppSession.Launch` reads it from there. Nothing
+depends on a hard-coded path, and x64 and ARM64 each test their own build.
+
+**The tests (7):**
+
+- **Start page:** with no file, the title and its three buttons show.
+- **Platonic Solid** opens a world tab, with Generate disabled until a
+  topography map is chosen.
+- **Opening an `.xtw`** shows its name, geometry, resolution and tilt. Its
+  maps are decoded (Generate becomes enabled), which covers the image
+  decoding the view-model tests can't reach.
+- **Generate draws the world.** The test captures the window, including the
+  Direct3D view, before and after, and needs over 1% of the view's pixels to
+  change. The "before" capture waits for the view to stop changing. Without
+  that wait, the first frames arriving late could pass the test even when
+  Generate did nothing.
+- **Resolution warnings:** 13 shows the error and disables Generate; 12 and 3
+  show the "above" and "below" warnings; 8 shows none.
+- **A missing map** shows the "Some maps couldn't be loaded" dialog naming
+  the file. Dismissing it leaves the tab open with its other maps.
+- **A `.ptw`** opens from its own folder in the package workspace, holding
+  exactly the two maps. **Closing the window removes that folder.** The test
+  closes the window the way the user would, not by killing the process.
+
+**Not covered:** the file dialogs (Open, Save As, Export and the image
+pickers). They're system dialogs, outside the app's UI Automation tree.
+Files are opened by passing them on the command line instead, which is the
+same code path as double-clicking a file.
+
+**Running them:** they're part of the solution, so `dotnet test
+PlateCarree.slnx -p:Platform=x64` runs them with everything else. They open
+real windows, so they need a signed-in, unlocked desktop. They're in the `UI`
+test category, so `--filter "TestCategory!=UI"` skips them, for example on a
+build server without a desktop. All 7 take about 5 seconds.
+
+**Checked that they can fail:** with the tilt assertion changed to a wrong
+value, that test failed. With the Generate click removed, the Generate test
+timed out, in two runs out of two after the settling fix. The suite passed in
+three runs in a row, and no app processes were left behind.
+
 ## Skipped (as requested)
 
 Items 16 (split maps), 17 (auto resolution), 18 (Edit/Help menus), 22 (Start
@@ -1173,5 +1227,6 @@ These came up during the work but weren't on the list:
   map outline (section 8). Nothing produces such maps yet.
 - **The textured path needs seam vertices** at the date line before it can be
   used (section 14).
-- **The file dialogs weren't tested by automation**, so Open, Save As and
-  Export through the dialogs deserve a manual click-through.
+- **The file dialogs aren't tested by automation**, not even by the UI tests
+  (section 22), so Open, Save As and Export through the dialogs deserve a
+  manual click-through.

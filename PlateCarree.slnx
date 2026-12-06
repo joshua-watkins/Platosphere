@@ -14,6 +14,10 @@
   <Project Path="PlateCarree.Core/PlateCarree.Core.csproj" />
   <Project Path="PlateCarree.Rendering/PlateCarree.Rendering.csproj" />
   <Project Path="PlateCarree.Tests/PlateCarree.Tests.csproj" />
+  <Project Path="PlateCarree.UITests/PlateCarree.UITests.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
   <Project Path="PlateCarree/PlateCarree.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />
     <Platform Solution="*|x64" Project="x64" />

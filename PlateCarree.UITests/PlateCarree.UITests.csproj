@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    End-to-end tests: each one starts the built app, drives it through UI Automation and closes it. They need an
+    interactive desktop (a signed-in, unlocked session), so they're in the UI category. To skip them, pass
+    dotnet test the filter "TestCategory!=UI".
+  -->
+  <PropertyGroup>
+    <!-- The same target framework as the app, so the app can be a project reference (it's built first, not loaded). -->
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
+    <RootNamespace>PlateCarree.UITests</RootNamespace>
+    <Platforms>x64;ARM64</Platforms>
+    <!-- For System.Windows.Automation (UIAutomationClient), the managed UI Automation client. -->
+    <UseWPF>true</UseWPF>
+    <!-- For System.Drawing, to capture the window. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="4.3.3" />
+    <PackageReference Include="MSTest.TestFramework" Version="4.3.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Built first, but not loaded: the tests run its .exe. -->
+    <ProjectReference Include="..\PlateCarree\PlateCarree.csproj" ReferenceOutputAssembly="false" OutputItemType="AppUnderTest" />
+    <!-- To write packaged worlds for the tests to open. -->
+    <ProjectReference Include="..\PlateCarree.Core\PlateCarree.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="TestData\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Records where the app was built (its .exe sits beside its .dll), for App.Launch to find. -->
+  <Target Name="RecordAppUnderTest" AfterTargets="ResolveProjectReferences" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>AppUnderTest</_Parameter1>
+        <_Parameter2>@(AppUnderTest->'%(RootDir)%(Directory)%(Filename).exe')</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
+</Project>
