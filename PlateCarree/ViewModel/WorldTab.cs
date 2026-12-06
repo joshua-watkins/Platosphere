@@ -213,6 +213,7 @@ namespace PlateCarree.ViewModel
 
             WorldTab tab = new WorldTab(setup.Geometry)
             {
+                packageFolder = extractTo,
                 SaveFilePath = path,
                 Name = setup.Name,
                 Resolution = setup.Resolution, // Already within World's valid range; unusual levels show a warning.
@@ -240,6 +241,20 @@ namespace PlateCarree.ViewModel
             await LoadMap(tab.BathymetryPicker, setup.BathymetryPath, "bathymetry");
             await LoadMap(tab.VegetationPicker, setup.VegetationPath, "vegetation");
             return (tab, problems);
+        }
+
+        /// <summary>Where this tab's package was extracted, if it was opened from one; null otherwise.</summary>
+        private string packageFolder;
+
+        /// <summary>
+        /// Lets go of the generated world (often the largest thing in memory) and deletes the maps extracted from
+        /// this tab's package, if any. Maps saved beside an .xtw were copied out first, so nothing still needs them.
+        /// </summary>
+        protected override void OnClosed()
+        {
+            GeneratedWorld = null;
+            App.PackageWorkspace.Release(packageFolder);
+            packageFolder = null;
         }
 
         /// <summary>The setup this tab would save.</summary>

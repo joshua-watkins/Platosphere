@@ -22,6 +22,8 @@ namespace PlateCarree.ViewModel
                 OpenTabs.Add(newTab);
                 ActiveTab = newTab;
             });
+            CloseTab = new RelayCommand<Tab>(Close);
+            CloseActiveTab = new RelayCommand(() => Close(ActiveTab), () => ActiveTab != null);
             OpenTab = new AsyncRelayCommand(async () =>
             {
                 string path = await PickWorldFileAsync();
@@ -92,6 +94,29 @@ namespace PlateCarree.ViewModel
                 await App.ShowMessageAsync("Some maps couldn't be loaded", string.Join("\n\n", problems));
         }
 
+        /// <summary>
+        /// Closes a tab. If it was the active one, the tab that takes its place (or else the one before it) becomes
+        /// active. The tab is told it's closed only after it has stopped being active, so its view has already
+        /// stopped drawing when it releases its renderer. Closing the last tab raises <see cref="AllTabsClosed"/>.
+        /// </summary>
+        private void Close(Tab tab)
+        {
+            int index = tab == null ? -1 : OpenTabs.IndexOf(tab);
+            if (index < 0)
+                return;
+
+            if (ActiveTab == tab)
+                ActiveTab = OpenTabs.Count == 1 ? null : OpenTabs[index + 1 < OpenTabs.Count ? index + 1 : index - 1];
+            OpenTabs.RemoveAt(index);
+            tab.Close();
+
+            if (OpenTabs.Count == 0)
+                AllTabsClosed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Raised when the last tab is closed. The view goes back to the Start page.</summary>
+        public event EventHandler AllTabsClosed;
+
         private Tab activeTab;
         public Tab ActiveTab
         {
@@ -111,6 +136,7 @@ namespace PlateCarree.ViewModel
                 }
 
                 OnPropertyChanged(nameof(ActiveTab));
+                CloseActiveTab.OnCanExecuteChanged();
                 SaveTab.OnCanExecuteChanged();
                 SaveTabAs.OnCanExecuteChanged();
                 ExportTab.OnCanExecuteChanged();
@@ -126,6 +152,12 @@ namespace PlateCarree.ViewModel
         public ObservableCollection<Tab> OpenTabs { get; private set; } = new ObservableCollection<Tab>();
 
         public RelayCommand NewTab { get; private set; }
+
+        /// <summary>Closes the given tab: each tab's close button.</summary>
+        public RelayCommand<Tab> CloseTab { get; private set; }
+
+        /// <summary>Closes the active tab: File > Close tab (Ctrl+W).</summary>
+        public RelayCommand CloseActiveTab { get; private set; }
 
         /// <summary>Asks for a setup file and opens it.</summary>
         public AsyncRelayCommand OpenTab { get; private set; }

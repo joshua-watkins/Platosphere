@@ -1,4 +1,5 @@
-﻿using System.ComponentModel;
+﻿using System;
+using System.ComponentModel;
 
 namespace PlateCarree.ViewModel
 {
@@ -30,7 +31,31 @@ namespace PlateCarree.ViewModel
             }
         }
 
-        // The Pivot uses this as each tab's accessible name; without it, screen readers announce the class name.
+        /// <summary>True once the tab has been closed. It's never shown again.</summary>
+        public bool IsClosed { get; private set; }
+
+        /// <summary>
+        /// Raised once, when the tab is closed, after it has stopped being the active tab. Views release what they
+        /// hold for it here, such as a world tab's graphics device.
+        /// </summary>
+        public event EventHandler Closed;
+
+        /// <summary>Marks the tab closed and raises <see cref="Closed"/>. Called by <see cref="Main"/>.</summary>
+        internal void Close()
+        {
+            if (IsClosed)
+                return;
+            IsClosed = true;
+            OnClosed();
+            Closed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Lets a tab release what it holds when it's closed.</summary>
+        protected virtual void OnClosed()
+        {
+        }
+
+        // The tab view uses this as each tab's accessible name; without it, screen readers announce the class name.
         public override string ToString() => Title;
 
         public event PropertyChangedEventHandler PropertyChanged;

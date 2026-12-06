@@ -47,6 +47,26 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        public void Release_DeletesOneFolderAndKeepsTheOthers()
+        {
+            using PackageWorkspace workspace = new PackageWorkspace(root);
+            string closed = workspace.CreateFolder(), open = workspace.CreateFolder();
+            File.WriteAllText(Path.Combine(closed, "map.png"), "x");
+
+            workspace.Release(closed);
+
+            Assert.IsFalse(Directory.Exists(closed));
+            Assert.IsTrue(Directory.Exists(open));
+            Assert.ThrowsExactly<IOException>(() => new FileStream(Path.Combine(open, ".in-use"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete).Dispose(),
+                "the other folder is still locked");
+
+            workspace.Release(closed); // Already released: nothing happens.
+            workspace.Release(Path.Combine(root, "not-one-of-ours"));
+            workspace.Release(null);
+            Assert.IsTrue(Directory.Exists(open));
+        }
+
+        [TestMethod]
         public void Dispose_DeletesItsFolders()
         {
             PackageWorkspace workspace = new PackageWorkspace(root);

@@ -118,6 +118,17 @@ namespace PlateCarree.UITests
             => Window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem))
                 .Cast<AutomationElement>().Select(e => e.Current.Name).ToArray();
 
+        /// <summary>Presses the close button on the tab with this name.</summary>
+        public void CloseTab(string name)
+        {
+            AutomationElement tab = Poll(() => Window.FindFirst(TreeScope.Descendants, new AndCondition(
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem),
+                new PropertyCondition(AutomationElement.NameProperty, name))), e => e != null, $"the \"{name}\" tab");
+            AutomationElement close = tab.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "CloseButton"));
+            Assert.IsNotNull(close, $"the \"{name}\" tab has a close button");
+            ((InvokePattern)close.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        }
+
         /// <summary>The selected item's name in a combo box or list, by its automation ID.</summary>
         public string SelectedName(string automationId)
         {

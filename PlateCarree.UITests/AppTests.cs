@@ -214,19 +214,80 @@ namespace PlateCarree.UITests
         }
 
         [TestMethod]
-        public void APackagedWorld_OpensFromATemporaryCopy_ThatIsRemovedOnClose()
+        public void Tabs_CanBeAddedAndClosed_AndClosingTheLastShowsTheStartPage()
+        {
+            app = AppSession.Launch(WriteSetup());
+            app.WaitForName("Generate World");
+
+            app.Invoke("Add New Tab");
+            AppSession.Poll(app.TabNames, names => names.SequenceEqual(new[] { "Test world", "New" }), "the New tab");
+            app.WaitForName("Platonic Solid");
+
+            app.CloseTab("New");
+            AppSession.Poll(app.TabNames, names => names.SequenceEqual(new[] { "Test world" }), "the New tab to close");
+            app.WaitForName("Generate World"); // The remaining tab is shown.
+
+            app.CloseTab("Test world");
+            app.WaitForName("Plate Carrée World Generator");
+            Assert.IsEmpty(app.TabNames());
+            Assert.IsFalse(app.HasExited);
+        }
+
+        [TestMethod]
+        public void ClosingATab_LeavesTheOthersWorking()
+        {
+            app = AppSession.Launch(WriteSetup());
+            app.WaitForName("Generate World");
+            app.Invoke("Add New Tab");
+            app.Invoke("Platonic Solid");
+            AppSession.Poll(app.TabNames, names => names.Length == 2 && names[1].StartsWith("World", StringComparison.Ordinal), "a second world tab");
+            string second = app.TabNames()[1];
+
+            app.CloseTab("Test world"); // Not the active tab: its renderer is released while another draws.
+
+            AppSession.Poll(app.TabNames, names => names.SequenceEqual(new[] { second }), "only the second tab");
+            Assert.IsNull(app.FindByName("Something went wrong"));
+            Assert.IsNotNull(app.FindById("PlatonicBase"), "the remaining tab still shows its settings");
+        }
+
+        [TestMethod]
+        public void ClosingAPackagedWorldsTab_RemovesItsExtractedMaps()
+        {
+            string package = WritePackage();
+            string workspace = Path.Combine(Path.GetTempPath(), "PlateCarree", "Packages");
+            string[] foldersBefore = Directory.Exists(workspace) ? Directory.GetDirectories(workspace) : [];
+            app = AppSession.Launch(package);
+            AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
+            string extracted = Directory.GetDirectories(workspace).Except(foldersBefore).Single();
+            app.Invoke("Add New Tab"); // So closing the package's tab doesn't leave the window empty.
+
+            app.CloseTab("Packaged world");
+
+            AppSession.Poll(() => Directory.Exists(extracted), exists => !exists, "the extracted maps to be deleted");
+            Assert.IsFalse(app.HasExited, "while the app keeps running");
+        }
+
+        /// <summary>A packaged world of the test maps: an octahedron at resolution 5, tilted −40°.</summary>
+        private string WritePackage()
         {
             string package = PathOf("shared" + WorldPackage.FileExtension);
-            using (FileStream output = File.Create(package))
-                WorldPackage.Save(output, new WorldSetup()
-                {
-                    Name = "Packaged world",
-                    Geometry = Geometry.Octahedron,
-                    Resolution = 5,
-                    Tilt = -40,
-                    TopographyPath = PathOf("topo.png"),
-                    VegetationPath = PathOf("veg.png"),
-                });
+            using FileStream output = File.Create(package);
+            WorldPackage.Save(output, new WorldSetup()
+            {
+                Name = "Packaged world",
+                Geometry = Geometry.Octahedron,
+                Resolution = 5,
+                Tilt = -40,
+                TopographyPath = PathOf("topo.png"),
+                VegetationPath = PathOf("veg.png"),
+            });
+            return package;
+        }
+
+        [TestMethod]
+        public void APackagedWorld_OpensFromATemporaryCopy_ThatIsRemovedOnClose()
+        {
+            string package = WritePackage();
             string workspace = Path.Combine(Path.GetTempPath(), "PlateCarree", "Packages");
             string[] foldersBefore = Directory.Exists(workspace) ? Directory.GetDirectories(workspace) : [];
 

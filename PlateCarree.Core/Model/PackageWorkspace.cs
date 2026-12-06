@@ -93,24 +93,37 @@ namespace PlateCarree.Model
             }
         }
 
+        /// <summary>
+        /// Releases one folder made by <see cref="CreateFolder"/> and deletes it (best effort), for a world that's
+        /// closed while the app keeps running. Does nothing for a path that isn't one of this workspace's folders.
+        /// </summary>
+        public void Release(string folder)
+        {
+            if (folder != null && locks.Remove(Path.GetFullPath(folder), out FileStream lockFile))
+                Delete(folder, lockFile);
+        }
+
         /// <summary>Releases this process's folders and deletes them (best effort).</summary>
         public void Dispose()
         {
             foreach ((string folder, FileStream lockFile) in locks)
-            {
-                lockFile.Dispose();
-                try
-                {
-                    Directory.Delete(folder, recursive: true);
-                }
-                catch (IOException)
-                {
-                }
-                catch (UnauthorizedAccessException)
-                {
-                }
-            }
+                Delete(folder, lockFile);
             locks.Clear();
+        }
+
+        private static void Delete(string folder, FileStream lockFile)
+        {
+            lockFile.Dispose();
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
         }
     }
 }

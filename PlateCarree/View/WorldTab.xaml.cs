@@ -39,7 +39,7 @@ namespace PlateCarree.View
         /// </summary>
         private void UpdateRenderLoop()
         {
-            bool shouldRender = isLoaded && VM?.IsActive == true;
+            bool shouldRender = isLoaded && !isReleased && VM?.IsActive == true;
             if (shouldRender == isRendering)
                 return;
 
@@ -57,11 +57,15 @@ namespace PlateCarree.View
             set
             {
                 if (vm != null)
+                {
                     vm.PropertyChanged -= ApplyViewSettings;
+                    vm.Closed -= ReleaseRenderer;
+                }
                 vm = value;
                 if (vm != null)
                 {
                     vm.PropertyChanged += ApplyViewSettings;
+                    vm.Closed += ReleaseRenderer;
                     ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.Tilt)));
                 }
                 UpdateRenderLoop();
@@ -79,6 +83,21 @@ namespace PlateCarree.View
 
         public MeshRenderer Renderer { get; } = new MeshRenderer();
 
+        private bool isReleased;
+
+        /// <summary>
+        /// The tab was closed: stop drawing, detach the swap chain and release the graphics device, its buffers and
+        /// the mesh. Until now every tab kept these until the app exited.
+        /// </summary>
+        private void ReleaseRenderer(object sender, EventArgs e)
+        {
+            isReleased = true;
+            UpdateRenderLoop();
+            using (ISwapChainPanelNative panelNative = new ISwapChainPanelNative(RenderPanel))
+                panelNative.SetSwapChain(null);
+            Renderer.Dispose();
+        }
+
         private void UpdateRendererFrame(object sender, object e)
         {
             if (Renderer.IsReady)
@@ -87,12 +106,14 @@ namespace PlateCarree.View
 
         private void ResizeRenderer(object sender, SizeChangedEventArgs e)
         {
-            Renderer.Resize(e.NewSize.Width, e.NewSize.Height, RenderPanel.CompositionScaleX, RenderPanel.CompositionScaleY);
+            if (!isReleased)
+                Renderer.Resize(e.NewSize.Width, e.NewSize.Height, RenderPanel.CompositionScaleX, RenderPanel.CompositionScaleY);
         }
 
         private void RescaleRenderer(SwapChainPanel sender, object args)
         {
-            Renderer.Resize(sender.ActualWidth, sender.ActualHeight, sender.CompositionScaleX, sender.CompositionScaleY);
+            if (!isReleased)
+                Renderer.Resize(sender.ActualWidth, sender.ActualHeight, sender.CompositionScaleX, sender.CompositionScaleY);
         }
     }
 }

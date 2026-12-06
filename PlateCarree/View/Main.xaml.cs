@@ -10,7 +10,20 @@ namespace PlateCarree.View
         {
             InitializeComponent();
             App.MainWindow.SetTitleBar(TitleBar);
+            VM.AllTabsClosed += ShowStartPage;
         }
+
+        /// <summary>With nothing left open, go back to the Start page, as when the app starts without a file.</summary>
+        private void ShowStartPage(object sender, System.EventArgs e)
+        {
+            VM.AllTabsClosed -= ShowStartPage;
+            Frame.Navigate(typeof(Start));
+            Frame.BackStack.Clear();
+        }
+
+        private void CloseTab(TabView sender, TabViewTabCloseRequestedEventArgs args) => VM.CloseTab.Execute(args.Item);
+
+        private void AddTab(TabView sender, object args) => VM.NewTab.Execute();
 
         /// <summary>
         /// The parameter is either a new tab to show, or the path of a setup file to open
