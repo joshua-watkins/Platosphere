@@ -2384,8 +2384,63 @@ so the installer skips it.
   Nothing was installed. The pages show the images as intended.
 - Not seen: the last page and its check box, which only appear after installing.
 
-## Considerations for your review (third round)
+### 49. Split maps (item 1)
 
+**Your decisions:** split per map; tiles up to 21600 pixels a side; siblings found by name, any tile replaceable
+afterwards; the full detail used for the vertices, and only the displayed texture shrunk. So step 3 of the plan
+(shrinking while decoding, and a Map detail setting) is dropped.
+
+**The model (PlateCarree.Core):**
+- `Map` is the new base: size, projection, bilinear sampling with the outline mask, and the plate carrée
+  texture. Its subclasses only say what a pixel holds.
+- `MapImage` keeps its pixels as BGRA8, Gray8 or Gray16. Topography and bathymetry are now one byte a pixel,
+  or two from a 16-bit file, which keeps its precision (no more 35 m terraces).
+- `TiledMap` reads eight equal plate carrée tiles as one image, each pixel from its own tile. A sample at a
+  tile's edge blends with the next tile, and across the date line, exactly as the whole map would: the tests
+  compare a tiled map with the same map whole, sample for sample.
+- `MapTiles.SiblingPath` swaps the last A1 to D2 standing on its own in the file name, in the same case:
+  `world.topo.200412.3x21600x21600.A1.png`, `gebco_08_rev_elev_a1_grey_geo.tif`.
+- **The texture:** when a map is shrunk to fit Direct3D's 16384 limit, each texture pixel is now the average
+  of every map pixel it covers (it used to be one bilinear sample). Fine detail blends rather than flickers.
+
+**Decoding:** Windows' WIC wrapper (`BitmapDecoder.GetPixelDataAsync`) refuses Gray8 and Gray16 output from
+any source and with any alpha mode, which the new tests found. So a height map is decoded as BGRA8 or RGBA16 a
+64 MB strip at a time and averaged to grey. A 21600 × 21600 16-bit tile would be 3.7 GB as RGBA16, more than
+one .NET array can hold; in strips it never is. On a 10800 × 5400 16-bit PNG, strips took 244 ms against 256 ms
+whole, so they cost nothing.
+
+**The panel:**
+- Each map's Projection row has a **Split** check box. While it's ticked the projection list is disabled
+  (tiles are plate carrée), and the picker shows the eight tiles, each over its own preview.
+- Clicking a tile picks its file, then fills each still-empty tile from its sibling. Tiles already there are
+  left alone, so one chosen by hand stays. A sibling that can't be loaded is reported after the rest are in.
+- A tile of a different size is refused, naming both tiles.
+- Under the picker, in the caution colour: "Pick any tile; the others are found by name.", then "Missing
+  tiles: …" until all eight are in. Generate uses the map only when it's complete.
+- Turning split off goes back to the single image; both are kept.
+- Previews decode small (512 pixels wide for a single map, 160 for a tile), so eight previews of 21600-pixel
+  tiles cost a few MB rather than 15 GB.
+
+**Saving:** each map element has `split` and a `<Tile name="A1" path="…"/>` per loaded tile, relative to the
+file as other paths are. A `.ptw` stores tiles as `maps/{kind}-{tile}.ext`, counted towards the 1 GB limit, so
+a full Blue Marble set won't fit one and saving says so. An unknown tile name is refused on loading.
+
+**Memory, for your 10800-pixel tiles:** vegetation takes 8 × 0.47 GB = 3.7 GB, and each 16-bit height map
+8 × 0.23 GB = 1.9 GB. Tiles of 21600 would take four times that, which is why previews and greyscale were
+worth doing first.
+
+**Checked:**
+- Tests: TiledMap against the whole map, the box-filtered texture, SiblingPath, Gray8 and Gray16 sampling,
+  16-bit decoding keeping a step of 1/65535, a two-strip decode, the picker's tiles, messages and sizes, save
+  and reopen (including a missing tile), and package tiles.
+- In the app: a world with split topography and vegetation (the test maps cut into eight 256-pixel tiles)
+  opens with both split and their lists disabled, generates, and textures with no seam where the map crosses
+  tiles.
+
+**Not done:** the texture of a very large tiled map is averaged pixel by pixel through the tiles. For
+86400 × 43200 that's about 3.7 billion reads, spread over the cores; it may take some seconds after Generate.
+
+## Considerations for your review (third round)
 1. **Show as texture uses the vegetation map**, the only colour map. Since
    section 47 it's saved with the world, as the camera is.
 2. **Textures keep the map's shape**, and a smaller map isn't scaled up.

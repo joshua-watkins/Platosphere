@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PlateCarree.Model;
@@ -43,7 +44,8 @@ namespace PlateCarree.Tests
                 TopographyProjection = "Mollweide",
                 BathymetryProjection = "Hammer",
                 VegetationProjection = "Sinusoidal",
-                IsSplitMap = true,
+                IsBathymetrySplit = true,
+                BathymetryTiles = new[] { null, Path.Combine(Base, "gebco_B1.png"), null, null, null, null, null, Path.Combine(Base, "tiles", "gebco_D2.png") },
                 IsTextured = true,
                 IsReliefShaded = false,
                 ReliefExaggeration = 33.5f,
@@ -71,7 +73,10 @@ namespace PlateCarree.Tests
             Assert.AreEqual("Mollweide", copy.TopographyProjection);
             Assert.AreEqual("Hammer", copy.BathymetryProjection);
             Assert.AreEqual("Sinusoidal", copy.VegetationProjection, "kept even with no map");
-            Assert.IsTrue(copy.IsSplitMap);
+            Assert.IsFalse(copy.IsTopographySplit);
+            Assert.IsTrue(copy.IsBathymetrySplit);
+            CollectionAssert.AreEqual(setup.BathymetryTiles, copy.BathymetryTiles);
+            Assert.IsTrue(copy.VegetationTiles.All(tile => tile == null));
             Assert.IsTrue(copy.IsTextured);
             Assert.IsFalse(copy.IsReliefShaded);
             Assert.AreEqual(33.5f, copy.ReliefExaggeration);
@@ -127,12 +132,32 @@ namespace PlateCarree.Tests
             Assert.IsNull(setup.TopographyPath);
             Assert.AreEqual("PlateCarree", setup.TopographyProjection, "files from before projections were saved had only plate carrée maps");
             Assert.AreEqual("PlateCarree", setup.VegetationProjection);
-            Assert.IsFalse(setup.IsSplitMap);
+            Assert.IsFalse(setup.IsTopographySplit || setup.IsBathymetrySplit || setup.IsVegetationSplit);
+            Assert.HasCount(8, setup.TopographyTiles);
             Assert.IsFalse(setup.IsTextured);
             Assert.IsTrue(setup.IsReliefShaded, "the app's defaults for files from before views were saved");
             Assert.AreEqual(10f, setup.ReliefExaggeration);
             Assert.AreEqual((0f, 0f), (setup.ViewLatitude, setup.ViewLongitude));
             Assert.IsNull(setup.ViewDistance);
+        }
+
+        [TestMethod]
+        public void Load_AnUnknownTile_IsRefused()
+        {
+            Assert.ThrowsExactly<InvalidDataException>(
+                () => Load("<World version=\"1\"><Maps><Topography split=\"true\"><Tile name=\"E1\" path=\"x.png\"/></Topography></Maps></World>"));
+        }
+
+        [TestMethod]
+        public void Clone_CopiesTheTiles_NotTheArrays()
+        {
+            WorldSetup setup = new WorldSetup();
+            setup.TopographyTiles[0] = "a.png";
+
+            WorldSetup copy = setup.Clone();
+            copy.TopographyTiles[0] = "b.png";
+
+            Assert.AreEqual("a.png", setup.TopographyTiles[0]);
         }
 
         [TestMethod]

@@ -70,7 +70,8 @@ namespace PlateCarree.ViewModelTests
             IsAChange(tab => tab.IsTextured = true, "show as texture");
             IsAChange(tab => tab.IsReliefShaded = false, "shade relief");
             IsAChange(tab => tab.ReliefExaggeration = 20, "relief exaggeration");
-            IsAChange(tab => tab.IsSplitMap = true, "split maps");
+            IsAChange(tab => tab.VegetationPicker.IsSplit = true, "split vegetation");
+            IsAChange(tab => { tab.TopographyPicker.IsSplit = true; tab.TopographyPicker.UseTile("C2", Blank(), PathOf("topo.C2.png")); }, "a tile");
         }
 
         [TestMethod]
@@ -120,7 +121,7 @@ namespace PlateCarree.ViewModelTests
         {
             WorldTab tab = new WorldTab(Geometry.Cube)
             {
-                IsTextured = true, IsReliefShaded = false, ReliefExaggeration = 25, IsSplitMap = true,
+                IsTextured = true, IsReliefShaded = false, ReliefExaggeration = 25,
                 Camera = new Rendering.OrbitalCamera(),
             };
             tab.Camera.Latitude = 40;
@@ -134,7 +135,6 @@ namespace PlateCarree.ViewModelTests
             Assert.IsTrue(opened.IsTextured);
             Assert.IsFalse(opened.IsReliefShaded);
             Assert.AreEqual(25f, opened.ReliefExaggeration);
-            Assert.IsTrue(opened.IsSplitMap);
             Assert.AreEqual((40f, -70f), (camera.Latitude, camera.Longitude));
             Assert.IsNull(opened.ToSetup().ViewDistance, "no world was generated, so there's no distance to keep");
             Assert.IsFalse(opened.IsDirty);

@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Xml.Linq;
 using PlateCarree.Model.World;
 
@@ -47,8 +48,18 @@ namespace PlateCarree.Model
         public string BathymetryProjection { get; set; } = Projection.Projections.PlateCarree.Name;
         public string VegetationProjection { get; set; } = Projection.Projections.PlateCarree.Name;
 
-        /// <summary>True when the maps come as tiles rather than one image each.</summary>
-        public bool IsSplitMap { get; set; }
+        /// <summary>True for a map that's used as its tiles rather than its single image.</summary>
+        public bool IsTopographySplit { get; set; }
+        public bool IsBathymetrySplit { get; set; }
+        public bool IsVegetationSplit { get; set; }
+
+        /// <summary>
+        /// Full paths of each map's tiles, in <see cref="MapTiles.Names"/>' order, with null for a tile that isn't
+        /// set. A map keeps both its image and its tiles, whichever is in use.
+        /// </summary>
+        public string[] TopographyTiles { get; set; } = new string[MapTiles.Names.Count];
+        public string[] BathymetryTiles { get; set; } = new string[MapTiles.Names.Count];
+        public string[] VegetationTiles { get; set; } = new string[MapTiles.Names.Count];
 
         /// <summary>True to draw the vegetation map over the world as a texture, rather than a colour per vertex.</summary>
         public bool IsTextured { get; set; }
@@ -70,7 +81,14 @@ namespace PlateCarree.Model
         public float? ViewDistance { get; set; }
 
         /// <summary>A copy that can be changed without affecting this one (every property is a value or a string).</summary>
-        public WorldSetup Clone() => (WorldSetup)MemberwiseClone();
+        public WorldSetup Clone()
+        {
+            WorldSetup copy = (WorldSetup)MemberwiseClone();
+            copy.TopographyTiles = (string[])TopographyTiles.Clone();
+            copy.BathymetryTiles = (string[])BathymetryTiles.Clone();
+            copy.VegetationTiles = (string[])VegetationTiles.Clone();
+            return copy;
+        }
 
         /// <summary>
         /// Writes the setup as XML. Map paths are stored relative to <paramref name="baseDirectory"/> (the
@@ -89,10 +107,10 @@ namespace PlateCarree.Model
                     new XAttribute("a", Axes.A), new XAttribute("b", Axes.B), new XAttribute("c", Axes.C)),
                 new XElement("Heights", new XAttribute("highest", Highest), new XAttribute("deepest", Deepest)),
                 ViewElement(),
-                new XElement("Maps", new XAttribute("split", IsSplitMap),
-                    MapElement("Topography", TopographyPath, TopographyProjection, baseDirectory, new XAttribute("brightIsHigh", IsTopographyBrightHigh)),
-                    MapElement("Bathymetry", BathymetryPath, BathymetryProjection, baseDirectory, new XAttribute("brightIsDeep", IsBathymetryBrightDeep)),
-                    MapElement("Vegetation", VegetationPath, VegetationProjection, baseDirectory)));
+                new XElement("Maps",
+                    MapElement("Topography", TopographyPath, TopographyProjection, IsTopographySplit, TopographyTiles, baseDirectory, new XAttribute("brightIsHigh", IsTopographyBrightHigh)),
+                    MapElement("Bathymetry", BathymetryPath, BathymetryProjection, IsBathymetrySplit, BathymetryTiles, baseDirectory, new XAttribute("brightIsDeep", IsBathymetryBrightDeep)),
+                    MapElement("Vegetation", VegetationPath, VegetationProjection, IsVegetationSplit, VegetationTiles, baseDirectory)));
 
             new XDocument(root).Save(stream);
         }
@@ -217,7 +235,7 @@ namespace PlateCarree.Model
             ParseView(root.Element("View"), setup);
 
             XElement maps = root.Element("Maps");
-            setup.IsSplitMap = (bool?)maps?.Attribute("split") ?? false;
+
             setup.TopographyPath = MapPath(maps?.Element("Topography"), baseDirectory);
             setup.BathymetryPath = MapPath(maps?.Element("Bathymetry"), baseDirectory);
             setup.VegetationPath = MapPath(maps?.Element("Vegetation"), baseDirectory);
@@ -226,16 +244,38 @@ namespace PlateCarree.Model
             setup.TopographyProjection = MapProjection(maps?.Element("Topography"));
             setup.BathymetryProjection = MapProjection(maps?.Element("Bathymetry"));
             setup.VegetationProjection = MapProjection(maps?.Element("Vegetation"));
+            (setup.IsTopographySplit, setup.TopographyTiles) = ParseTiles(maps?.Element("Topography"), baseDirectory);
+            (setup.IsBathymetrySplit, setup.BathymetryTiles) = ParseTiles(maps?.Element("Bathymetry"), baseDirectory);
+            (setup.IsVegetationSplit, setup.VegetationTiles) = ParseTiles(maps?.Element("Vegetation"), baseDirectory);
             return setup;
         }
 
-        private static XElement MapElement(string name, string path, string projection, string baseDirectory, params object[] extra)
+        private static XElement MapElement(string name, string path, string projection, bool isSplit, string[] tiles, string baseDirectory, params object[] extra)
         {
             XElement element = new XElement(name, extra);
             if (!string.IsNullOrEmpty(path))
                 element.Add(new XAttribute("path", RelativeIfPossible(path, baseDirectory)));
             element.Add(new XAttribute("projection", projection ?? Projection.Projections.PlateCarree.Name));
+            element.Add(new XAttribute("split", isSplit));
+            for (int i = 0; i < Model.MapTiles.Names.Count; i++)
+                if (tiles != null && i < tiles.Length && !string.IsNullOrEmpty(tiles[i]))
+                    element.Add(new XElement("Tile", new XAttribute("name", Model.MapTiles.Names[i]), new XAttribute("path", RelativeIfPossible(tiles[i], baseDirectory))));
             return element;
+        }
+
+        /// <summary>Whether a map is split, and its tiles' paths. Files from before tiles were saved have none.</summary>
+        private static (bool IsSplit, string[] Tiles) ParseTiles(XElement element, string baseDirectory)
+        {
+            string[] tiles = new string[Model.MapTiles.Names.Count];
+            foreach (XElement tile in element?.Elements("Tile") ?? Enumerable.Empty<XElement>())
+            {
+                string name = (string)tile.Attribute("name");
+                int index = Model.MapTiles.Names.ToList().IndexOf(name);
+                if (index < 0)
+                    throw new InvalidDataException($"Unknown tile \"{name}\"; tiles are A1 to D2.");
+                tiles[index] = MapPath(tile, baseDirectory);
+            }
+            return ((bool?)element?.Attribute("split") ?? false, tiles);
         }
 
         /// <summary>A map's projection. Files from before it was saved had only plate carrée maps.</summary>

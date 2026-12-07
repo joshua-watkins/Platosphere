@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 
 namespace PlateCarree.Model
 {
@@ -13,6 +14,7 @@ namespace PlateCarree.Model
     /// maps/topography.png      each map that's set, byte for byte, keeping its original extension
     /// maps/bathymetry.jpg
     /// maps/vegetation.tif
+    /// maps/vegetation-A1.png   each tile of a split map that's set, likewise
     /// </code>
     /// The generated mesh isn't included: it's rebuilt from the maps, and Export covers saving it.
     /// </summary>
@@ -50,12 +52,19 @@ namespace PlateCarree.Model
             packaged.TopographyPath = EntryName("topography", setup.TopographyPath);
             packaged.BathymetryPath = EntryName("bathymetry", setup.BathymetryPath);
             packaged.VegetationPath = EntryName("vegetation", setup.VegetationPath);
+            for (int i = 0; i < MapTiles.Names.Count; i++)
+            {
+                packaged.TopographyTiles[i] = EntryName("topography-" + MapTiles.Names[i], setup.TopographyTiles[i]);
+                packaged.BathymetryTiles[i] = EntryName("bathymetry-" + MapTiles.Names[i], setup.BathymetryTiles[i]);
+                packaged.VegetationTiles[i] = EntryName("vegetation-" + MapTiles.Names[i], setup.VegetationTiles[i]);
+            }
             using MemoryStream setupData = new MemoryStream();
             packaged.Save(setupData, baseDirectory: null);
 
             // Checked before writing anything, counting exactly what Load will: the setup and every map.
             long size = setupData.Length;
-            foreach (string path in new[] { setup.TopographyPath, setup.BathymetryPath, setup.VegetationPath })
+            foreach (string path in new[] { setup.TopographyPath, setup.BathymetryPath, setup.VegetationPath }
+                .Concat(setup.TopographyTiles).Concat(setup.BathymetryTiles).Concat(setup.VegetationTiles))
                 if (!string.IsNullOrEmpty(path))
                     size += new FileInfo(path).Length;
             if (size > maxExtractedSize)
@@ -71,6 +80,12 @@ namespace PlateCarree.Model
             AddMap(archive, packaged.TopographyPath, setup.TopographyPath);
             AddMap(archive, packaged.BathymetryPath, setup.BathymetryPath);
             AddMap(archive, packaged.VegetationPath, setup.VegetationPath);
+            for (int i = 0; i < MapTiles.Names.Count; i++)
+            {
+                AddMap(archive, packaged.TopographyTiles[i], setup.TopographyTiles[i]);
+                AddMap(archive, packaged.BathymetryTiles[i], setup.BathymetryTiles[i]);
+                AddMap(archive, packaged.VegetationTiles[i], setup.VegetationTiles[i]);
+            }
         }
 
         /// <summary>
@@ -109,6 +124,13 @@ namespace PlateCarree.Model
             setup.TopographyPath = ExtractMap(archive, setup.TopographyPath, "topography", extractDirectory, ref remaining, maxExtractedSize);
             setup.BathymetryPath = ExtractMap(archive, setup.BathymetryPath, "bathymetry", extractDirectory, ref remaining, maxExtractedSize);
             setup.VegetationPath = ExtractMap(archive, setup.VegetationPath, "vegetation", extractDirectory, ref remaining, maxExtractedSize);
+            for (int i = 0; i < MapTiles.Names.Count; i++)
+            {
+                string tile = MapTiles.Names[i];
+                setup.TopographyTiles[i] = ExtractMap(archive, setup.TopographyTiles[i], "topography-" + tile, extractDirectory, ref remaining, maxExtractedSize);
+                setup.BathymetryTiles[i] = ExtractMap(archive, setup.BathymetryTiles[i], "bathymetry-" + tile, extractDirectory, ref remaining, maxExtractedSize);
+                setup.VegetationTiles[i] = ExtractMap(archive, setup.VegetationTiles[i], "vegetation-" + tile, extractDirectory, ref remaining, maxExtractedSize);
+            }
             return setup;
         }
 

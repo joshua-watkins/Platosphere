@@ -159,9 +159,11 @@ namespace PlateCarree.ViewModelTests
         [TestMethod]
         public void AutoResolutionAndSplitMapsHaveOpposites()
         {
-            WorldTab tab = new WorldTab(Geometry.Cube) { IsAutoResolution = true, IsSplitMap = true };
+            WorldTab tab = new WorldTab(Geometry.Cube) { IsAutoResolution = true };
+            tab.BathymetryPicker.IsSplit = true;
             Assert.IsFalse(tab.IsManualResolution);
-            Assert.IsFalse(tab.IsSingleMap);
+            Assert.IsFalse(tab.BathymetryPicker.IsSingle);
+            Assert.IsTrue(tab.TopographyPicker.IsSingle, "split is per map");
         }
 
         [TestMethod]

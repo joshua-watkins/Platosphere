@@ -53,9 +53,9 @@
             <RowDefinition Height="*"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Image Grid.ColumnSpan="4" Grid.RowSpan="2" Source="{x:Bind Path=VM.Single, Mode=OneWay}" Visibility="{x:Bind Path=IsSingleMap, Mode=OneWay}"/>
+        <Image Grid.ColumnSpan="4" Grid.RowSpan="2" Source="{x:Bind Path=VM.Single, Mode=OneWay}" Visibility="{x:Bind Path=VM.IsSingle, Mode=OneWay}"/>
         <!-- Until a map is loaded, an ordinary button; then one that lets the map show, its text outlined. -->
-        <Grid Grid.ColumnSpan="4" Grid.RowSpan="2" Visibility="{x:Bind Path=IsSingleMap, Mode=OneWay}">
+        <Grid Grid.ColumnSpan="4" Grid.RowSpan="2" Visibility="{x:Bind Path=VM.IsSingle, Mode=OneWay}">
             <Button HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="{x:Bind Path=PickerMessage, Mode=OneWay}"
                     Command="{x:Bind Path=VM.PickSingleImage}" Visibility="{x:Bind Path=VM.HasNoPreview, Mode=OneWay}"/>
             <Button HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource OverPreviewButtonStyle}"
@@ -64,21 +64,54 @@
                 <v:OutlinedText Text="{x:Bind Path=PickerMessage, Mode=OneWay}"/>
             </Button>
         </Grid>
-        <Image Grid.Column="0" Grid.Row="0" Source="{x:Bind Path=VM.A1, Mode=OneWay}" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Button Grid.Column="0" Grid.Row="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="A1" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Image Grid.Column="0" Grid.Row="1" Source="{x:Bind Path=VM.A2, Mode=OneWay}" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Button Grid.Column="0" Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="A2" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Image Grid.Column="1" Grid.Row="0" Source="{x:Bind Path=VM.B1, Mode=OneWay}" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Button Grid.Column="1" Grid.Row="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="B1" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Image Grid.Column="1" Grid.Row="1" Source="{x:Bind Path=VM.B2, Mode=OneWay}" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Button Grid.Column="1" Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="B2" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Image Grid.Column="2" Grid.Row="0" Source="{x:Bind Path=VM.C1, Mode=OneWay}" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Button Grid.Column="2" Grid.Row="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="C1" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Image Grid.Column="2" Grid.Row="1" Source="{x:Bind Path=VM.C2, Mode=OneWay}" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Button Grid.Column="2" Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="C2" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Image Grid.Column="3" Grid.Row="0" Source="{x:Bind Path=VM.D1, Mode=OneWay}" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Button Grid.Column="3" Grid.Row="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="D1" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Image Grid.Column="3" Grid.Row="1" Source="{x:Bind Path=VM.D2, Mode=OneWay}" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
-        <Button Grid.Column="3" Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="D2" Visibility="{x:Bind Path=IsSplitMap, Mode=OneWay}"/>
+        <!-- Split: a tile each, A to D from 180° W and 1 to 2 from the north; each over its tile's preview, once loaded. -->
+        <Image Grid.Column="0" Grid.Row="0" Source="{x:Bind Path=VM.A1, Mode=OneWay}" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}"/>
+        <Button Grid.Column="0" Grid.Row="0" Margin="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource OverPreviewButtonStyle}"
+                AutomationProperties.Name="{x:Bind Path=TileName('A1'), Mode=OneTime}"
+                Command="{x:Bind Path=VM.PickTile}" CommandParameter="A1" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}">
+            <v:OutlinedText Text="A1"/>
+        </Button>
+        <Image Grid.Column="1" Grid.Row="0" Source="{x:Bind Path=VM.B1, Mode=OneWay}" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}"/>
+        <Button Grid.Column="1" Grid.Row="0" Margin="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource OverPreviewButtonStyle}"
+                AutomationProperties.Name="{x:Bind Path=TileName('B1'), Mode=OneTime}"
+                Command="{x:Bind Path=VM.PickTile}" CommandParameter="B1" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}">
+            <v:OutlinedText Text="B1"/>
+        </Button>
+        <Image Grid.Column="2" Grid.Row="0" Source="{x:Bind Path=VM.C1, Mode=OneWay}" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}"/>
+        <Button Grid.Column="2" Grid.Row="0" Margin="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource OverPreviewButtonStyle}"
+                AutomationProperties.Name="{x:Bind Path=TileName('C1'), Mode=OneTime}"
+                Command="{x:Bind Path=VM.PickTile}" CommandParameter="C1" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}">
+            <v:OutlinedText Text="C1"/>
+        </Button>
+        <Image Grid.Column="3" Grid.Row="0" Source="{x:Bind Path=VM.D1, Mode=OneWay}" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}"/>
+        <Button Grid.Column="3" Grid.Row="0" Margin="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource OverPreviewButtonStyle}"
+                AutomationProperties.Name="{x:Bind Path=TileName('D1'), Mode=OneTime}"
+                Command="{x:Bind Path=VM.PickTile}" CommandParameter="D1" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}">
+            <v:OutlinedText Text="D1"/>
+        </Button>
+        <Image Grid.Column="0" Grid.Row="1" Source="{x:Bind Path=VM.A2, Mode=OneWay}" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}"/>
+        <Button Grid.Column="0" Grid.Row="1" Margin="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource OverPreviewButtonStyle}"
+                AutomationProperties.Name="{x:Bind Path=TileName('A2'), Mode=OneTime}"
+                Command="{x:Bind Path=VM.PickTile}" CommandParameter="A2" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}">
+            <v:OutlinedText Text="A2"/>
+        </Button>
+        <Image Grid.Column="1" Grid.Row="1" Source="{x:Bind Path=VM.B2, Mode=OneWay}" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}"/>
+        <Button Grid.Column="1" Grid.Row="1" Margin="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource OverPreviewButtonStyle}"
+                AutomationProperties.Name="{x:Bind Path=TileName('B2'), Mode=OneTime}"
+                Command="{x:Bind Path=VM.PickTile}" CommandParameter="B2" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}">
+            <v:OutlinedText Text="B2"/>
+        </Button>
+        <Image Grid.Column="2" Grid.Row="1" Source="{x:Bind Path=VM.C2, Mode=OneWay}" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}"/>
+        <Button Grid.Column="2" Grid.Row="1" Margin="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource OverPreviewButtonStyle}"
+                AutomationProperties.Name="{x:Bind Path=TileName('C2'), Mode=OneTime}"
+                Command="{x:Bind Path=VM.PickTile}" CommandParameter="C2" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}">
+            <v:OutlinedText Text="C2"/>
+        </Button>
+        <Image Grid.Column="3" Grid.Row="1" Source="{x:Bind Path=VM.D2, Mode=OneWay}" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}"/>
+        <Button Grid.Column="3" Grid.Row="1" Margin="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource OverPreviewButtonStyle}"
+                AutomationProperties.Name="{x:Bind Path=TileName('D2'), Mode=OneTime}"
+                Command="{x:Bind Path=VM.PickTile}" CommandParameter="D2" Visibility="{x:Bind Path=VM.IsSplit, Mode=OneWay}">
+            <v:OutlinedText Text="D2"/>
+        </Button>
     </Grid>
 </UserControl>

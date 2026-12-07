@@ -112,6 +112,25 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        public void Tiles_ArePackedAndExtractedUnderFixedNames()
+        {
+            WorldSetup setup = new WorldSetup { IsBathymetrySplit = true };
+            setup.BathymetryTiles[0] = WriteFile(Path.Combine("gebco", "gebco_A1.png"), Bytes(4));
+            setup.BathymetryTiles[7] = WriteFile(Path.Combine("gebco", "gebco_D2.tif"), Bytes(5));
+
+            byte[] package = Package(setup);
+            WorldSetup copy = Unpack(package);
+
+            using (ZipArchive archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read))
+                CollectionAssert.AreEqual(new[] { "world.xtw", "maps/bathymetry-A1.png", "maps/bathymetry-D2.tif" },
+                    archive.Entries.Select(e => e.FullName).ToArray());
+            Assert.IsTrue(copy.IsBathymetrySplit);
+            Assert.AreEqual(Path.Combine(folder, "extracted", "bathymetry-D2.tif"), copy.BathymetryTiles[7]);
+            CollectionAssert.AreEqual(Bytes(4), File.ReadAllBytes(copy.BathymetryTiles[0]));
+            Assert.IsNull(copy.BathymetryTiles[1]);
+        }
+
+        [TestMethod]
         public void Save_LayoutIsSetupThenUncompressedMaps()
         {
             using ZipArchive archive = new ZipArchive(new MemoryStream(Package(FullSetup())), ZipArchiveMode.Read);

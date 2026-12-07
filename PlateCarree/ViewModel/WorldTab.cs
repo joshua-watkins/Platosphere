@@ -39,7 +39,8 @@ namespace PlateCarree.ViewModel
                 {
                     if (e.PropertyName == nameof(ProjectionPicker.Map))
                         UpdateAutoResolution();
-                    else if (e.PropertyName is nameof(ProjectionPicker.FilePath) or nameof(ProjectionPicker.Projection))
+                    else if (e.PropertyName is nameof(ProjectionPicker.FilePath) or nameof(ProjectionPicker.Projection)
+                        or nameof(ProjectionPicker.IsSplit) or nameof(ProjectionPicker.TilePaths))
                         UpdateIsDirty();
                 };
             PropertyChanged += (sender, e) =>
@@ -52,14 +53,18 @@ namespace PlateCarree.ViewModel
         /// <summary>Everything a saved world records, to tell whether the tab has changed since it was saved.</summary>
         private sealed record SavedState(string Name, Geometry Geometry, int Resolution, bool IsAutoResolution, float Tilt,
             bool IsTopographyBrightHigh, bool IsBathymetryBrightDeep, string Ellipsoid, Geoid Axes, float Highest, float Deepest,
-            string TopographyPath, string BathymetryPath, string VegetationPath,
-            Model.Projection.Projection TopographyProjection, Model.Projection.Projection BathymetryProjection, Model.Projection.Projection VegetationProjection,
-            bool IsSplitMap, bool IsTextured, bool IsReliefShaded, float ReliefExaggeration);
+            MapState Topography, MapState Bathymetry, MapState Vegetation, bool IsTextured, bool IsReliefShaded, float ReliefExaggeration);
+
+        /// <summary>What a saved world records of one map. The tiles' paths are joined, so the record compares them by value.</summary>
+        private sealed record MapState(string Path, Model.Projection.Projection Projection, bool IsSplit, string Tiles)
+        {
+            public static MapState Of(ProjectionPicker picker)
+                => new MapState(picker.FilePath, picker.Projection, picker.IsSplit, string.Join("\n", picker.TilePaths));
+        }
 
         private SavedState CurrentState() => new SavedState(string.IsNullOrEmpty(Name) ? null : Name, Geometry, Resolution,
-            IsAutoResolution, Tilt, IsTopographyBrightHigh, IsBathymetryBrightDeep, EllipsoidName, Axes, Highest, Deepest, TopographyPicker.FilePath, BathymetryPicker.FilePath, VegetationPicker.FilePath,
-            TopographyPicker.Projection, BathymetryPicker.Projection, VegetationPicker.Projection,
-            IsSplitMap, IsTextured, IsReliefShaded, ReliefExaggeration);
+            IsAutoResolution, Tilt, IsTopographyBrightHigh, IsBathymetryBrightDeep, EllipsoidName, Axes, Highest, Deepest,
+            MapState.Of(TopographyPicker), MapState.Of(BathymetryPicker), MapState.Of(VegetationPicker), IsTextured, IsReliefShaded, ReliefExaggeration);
 
         /// <summary>The state when the tab was last saved, opened or created.</summary>
         private SavedState savedState;
@@ -114,7 +119,7 @@ namespace PlateCarree.ViewModel
             // Snapshot everything the worker reads, so changes made in the UI while it runs can't affect it.
             Geometry geometry = Geometry;
             int resolution = Resolution;
-            MapImage topography = TopographyPicker.Map, bathymetry = BathymetryPicker.Map, vegetation = VegetationPicker.Map;
+            Map topography = TopographyPicker.Map, bathymetry = BathymetryPicker.Map, vegetation = VegetationPicker.Map;
             bool brightIsHigh = IsTopographyBrightHigh, brightIsDeep = IsBathymetryBrightDeep, textured = IsTextured, shaded = IsReliefShaded;
             Geoid geoid = Axes;
             float highest = Highest, deepest = Deepest;
@@ -124,6 +129,9 @@ namespace PlateCarree.ViewModel
             Func<float, float, float> bathymetryHeight = (lon, lat) => bathymetry == null ? 0f : -deepest * Level(bathymetry, brightIsDeep, lon, lat);
             GeneratedHeights heights = new GeneratedHeights((lon, lat) => topographyHeight(lon, lat) + bathymetryHeight(lon, lat),
                 Math.Max(topography.Width, bathymetry?.Width ?? 0), geoid, highest, deepest);
+            // The vertices are sampled from the maps at their full detail; the texture is the vegetation map shrunk to
+            // what a graphics card holds, made once, when it's first shown.
+            Lazy<Texture> texture = vegetation == null ? null : new Lazy<Texture>(() => new Texture(vegetation.ToPlateCarreeTexture(Rendering.Mesh.MaxTextureSize)));
 
             World world;
             Rendering.Mesh mesh;
@@ -138,7 +146,7 @@ namespace PlateCarree.ViewModel
                     world.ApplyMaps(geoid, topographyHeight, bathymetryHeight,
                         (lon, lat, channel) => vegetation == null ? 1f : vegetation.GetChannel(lon, lat, channel));
                     Rendering.Relief relief = shaded ? heights.ToRelief() : null;
-                    return (world, relief, BuildMesh(world, textured ? vegetation : null, relief));
+                    return (world, relief, BuildMesh(world, textured ? texture : null, relief));
                 });
             }
             finally
@@ -150,7 +158,7 @@ namespace PlateCarree.ViewModel
             if (generation != generationCount || IsClosed)
                 return;
             GeneratedWorld = world;
-            generatedVegetation = vegetation;
+            generatedTexture = texture;
             generatedHeights = heights;
             generatedRelief = relief;
             meshRenderer = renderer;
@@ -191,13 +199,19 @@ namespace PlateCarree.ViewModel
         /// it at full detail (shrunk to the largest texture a graphics card is sure to hold). With relief, it's
         /// shaded by the slope of the ground.
         /// </summary>
-        private static Rendering.Mesh BuildMesh(World world, MapImage texture, Rendering.Relief relief)
+        private static Rendering.Mesh BuildMesh(World world, Lazy<Texture> texture, Rendering.Relief relief)
         {
             if (texture == null)
                 return Rendering.Mesh.FromColors(world.GetVertexBuffer(), world.GetColorBuffer(), world.GetIndexBuffer(), relief);
             (float[] vertices, float[] coordinates, int[] indices) = world.GetTexturedBuffers();
-            (byte[] pixels, int width, int height) = texture.ToPlateCarreeTexture(Rendering.Mesh.MaxTextureSize);
-            return Rendering.Mesh.FromCoordinates(vertices, coordinates, indices, pixels, width, height, relief);
+            Texture pixels = texture.Value;
+            return Rendering.Mesh.FromCoordinates(vertices, coordinates, indices, pixels.Pixels, pixels.Width, pixels.Height, relief);
+        }
+
+        /// <summary>A map as a plate carrée texture: BGRA, top row first.</summary>
+        private sealed record Texture(byte[] Pixels, int Width, int Height)
+        {
+            public Texture((byte[] Pixels, int Width, int Height) texture) : this(texture.Pixels, texture.Width, texture.Height) { }
         }
 
         /// <summary>Corner colours for the preview, in turn: the first four are the original tetrahedron's.</summary>
@@ -231,7 +245,7 @@ namespace PlateCarree.ViewModel
         /// sampled from those heights (null until it's first shown).
         /// </summary>
         private Rendering.MeshRenderer meshRenderer;
-        private MapImage generatedVegetation;
+        private Lazy<Texture> generatedTexture;
         private GeneratedHeights generatedHeights;
         private Rendering.Relief generatedRelief;
         /// <summary>
@@ -250,7 +264,7 @@ namespace PlateCarree.ViewModel
             Rendering.MeshRenderer renderer = meshRenderer;
             if (world == null || renderer == null)
                 return;
-            MapImage texture = IsTextured ? generatedVegetation : null;
+            Lazy<Texture> texture = IsTextured ? generatedTexture : null;
             bool shaded = IsReliefShaded;
             Rendering.Relief relief = generatedRelief;
             GeneratedHeights heights = generatedHeights;
@@ -501,7 +515,6 @@ namespace PlateCarree.ViewModel
                 Deepest = setup.Deepest,
                 IsTopographyBrightHigh = setup.IsTopographyBrightHigh,
                 IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep,
-                IsSplitMap = setup.IsSplitMap,
                 IsTextured = setup.IsTextured,
                 IsReliefShaded = setup.IsReliefShaded,
                 ReliefExaggeration = setup.ReliefExaggeration,
@@ -513,6 +526,9 @@ namespace PlateCarree.ViewModel
             tab.TopographyPicker.Projection = Model.Projection.Projections.Find(setup.TopographyProjection);
             tab.BathymetryPicker.Projection = Model.Projection.Projections.Find(setup.BathymetryProjection);
             tab.VegetationPicker.Projection = Model.Projection.Projections.Find(setup.VegetationProjection);
+            tab.TopographyPicker.IsSplit = setup.IsTopographySplit;
+            tab.BathymetryPicker.IsSplit = setup.IsBathymetrySplit;
+            tab.VegetationPicker.IsSplit = setup.IsVegetationSplit;
 
             List<string> problems = new List<string>();
             async Task LoadMap(ProjectionPicker picker, string mapPath, string kind)
@@ -531,6 +547,22 @@ namespace PlateCarree.ViewModel
             await LoadMap(tab.TopographyPicker, setup.TopographyPath, "topography");
             await LoadMap(tab.BathymetryPicker, setup.BathymetryPath, "bathymetry");
             await LoadMap(tab.VegetationPicker, setup.VegetationPath, "vegetation");
+            // Each tile as saved: tiles chosen by hand stay as they were, rather than being found by name again.
+            foreach ((ProjectionPicker picker, string[] tiles, string kind) in new[]
+                { (tab.TopographyPicker, setup.TopographyTiles, "topography"), (tab.BathymetryPicker, setup.BathymetryTiles, "bathymetry"), (tab.VegetationPicker, setup.VegetationTiles, "vegetation") })
+                for (int i = 0; i < MapTiles.Names.Count; i++)
+                {
+                    if (tiles[i] == null)
+                        continue;
+                    try
+                    {
+                        await picker.LoadTileFromPathAsync(MapTiles.Names[i], tiles[i]);
+                    }
+                    catch (Exception e)
+                    {
+                        problems.Add($"The {kind} map's tile {MapTiles.Names[i]} \"{tiles[i]}\" couldn't be loaded: {e.Message}");
+                    }
+                }
             // As opened. A map that couldn't be loaded counts as missing from then on, so it isn't a change.
             tab.MarkSaved();
             return (tab, problems);
@@ -546,7 +578,7 @@ namespace PlateCarree.ViewModel
         protected override void OnClosed()
         {
             GeneratedWorld = null;
-            generatedVegetation = null;
+            generatedTexture = null;
             generatedHeights = null;
             generatedRelief = null;
             meshRenderer = null;
@@ -574,7 +606,12 @@ namespace PlateCarree.ViewModel
             TopographyProjection = TopographyPicker.Projection.Name,
             BathymetryProjection = BathymetryPicker.Projection.Name,
             VegetationProjection = VegetationPicker.Projection.Name,
-            IsSplitMap = IsSplitMap,
+            IsTopographySplit = TopographyPicker.IsSplit,
+            IsBathymetrySplit = BathymetryPicker.IsSplit,
+            IsVegetationSplit = VegetationPicker.IsSplit,
+            TopographyTiles = TopographyPicker.TilePaths.ToArray(),
+            BathymetryTiles = BathymetryPicker.TilePaths.ToArray(),
+            VegetationTiles = VegetationPicker.TilePaths.ToArray(),
             IsTextured = IsTextured,
             IsReliefShaded = IsReliefShaded,
             ReliefExaggeration = ReliefExaggeration,
@@ -650,6 +687,12 @@ namespace PlateCarree.ViewModel
                 string source = picker.FilePath;
                 if (App.PackageWorkspace.Contains(source))
                     picker.Relocate(await Task.Run(() => PackageWorkspace.CopyBeside(source, directory, name + " " + kind)));
+                for (int i = 0; i < MapTiles.Names.Count; i++)
+                {
+                    string tile = MapTiles.Names[i], tileSource = picker.TilePaths[i];
+                    if (App.PackageWorkspace.Contains(tileSource))
+                        picker.RelocateTile(tile, await Task.Run(() => PackageWorkspace.CopyBeside(tileSource, directory, name + " " + kind + " " + tile)));
+                }
             }
         }
 
@@ -693,8 +736,9 @@ namespace PlateCarree.ViewModel
         }
 
         // Each tab owns its pickers for its lifetime; the views bind to them once.
-        public ProjectionPicker TopographyPicker { get; } = new ProjectionPicker();
-        public ProjectionPicker BathymetryPicker { get; } = new ProjectionPicker();
+        // Height maps are read only by brightness, so they're stored as grey.
+        public ProjectionPicker TopographyPicker { get; } = new ProjectionPicker(isGreyscale: true);
+        public ProjectionPicker BathymetryPicker { get; } = new ProjectionPicker(isGreyscale: true);
         public ProjectionPicker VegetationPicker { get; } = new ProjectionPicker();
 
         /// <summary>The choices of <see cref="EllipsoidName"/>: the presets, then Custom.</summary>
@@ -829,7 +873,7 @@ namespace PlateCarree.ViewModel
         /// A height or depth map's level at a coordinate, from 0 (sea level) to 1 (the highest or deepest it shows):
         /// its brightness, or the reverse when <paramref name="brightIsFar"/> is false.
         /// </summary>
-        private static float Level(MapImage map, bool brightIsFar, float longitude, float latitude)
+        private static float Level(Map map, bool brightIsFar, float longitude, float latitude)
         {
             float brightness = map.GetBrightness(longitude, latitude);
             return brightIsFar ? brightness : 1f - brightness;
@@ -874,21 +918,6 @@ namespace PlateCarree.ViewModel
         }
         public bool IsManualResolution => !IsAutoResolution;
 
-        private bool isSplitMap = false;
-        public bool IsSplitMap
-        {
-            get => isSplitMap;
-            set
-            {
-                if (value != isSplitMap)
-                {
-                    isSplitMap = value;
-                    OnPropertyChanged(nameof(IsSplitMap));
-                    OnPropertyChanged(nameof(IsSingleMap));
-                }
-            }
-        }
-        public bool IsSingleMap => !IsSplitMap;
 
         private float tilt;
         /// <summary>Axial tilt of the world in the view, in degrees.</summary>

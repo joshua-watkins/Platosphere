@@ -98,27 +98,19 @@
                                ToolTipService.ToolTip="Depth below sea level of the bathymetry map's deepest value"
                                Minimum="0" Maximum="{x:Bind Path=VM.MaximumHeight}" Value="{x:Bind Path=VM.Deepest, Mode=TwoWay}"/>
                 </Grid>
-                <Grid Height="20">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="4"/>
-                        <ColumnDefinition Width="20"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="1" Text="Maps"/>
-                    <TextBlock Grid.Column="2" TextAlignment="Right" Text="split"/>
-                    <CheckBox Grid.Column="4" IsChecked="{x:Bind Path=VM.IsSplitMap, Mode=TwoWay}"/>
-                </Grid>
-                <TextBlock TextAlignment="Center" Text="Topography" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
-                <v:ProjectionPicker Height="128" MapType="topography" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.TopographyPicker}"/>
+                <v:ProjectionPicker Height="128" MapType="topography" VM="{x:Bind Path=VM.TopographyPicker}"/>
+                <TextBlock Margin="12,0" AutomationProperties.AutomationId="TopographyMissingTiles" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{x:Bind Path=VM.TopographyPicker.MissingTilesMessage, Mode=OneWay}" Visibility="{x:Bind Path=VM.TopographyPicker.HasMissingTilesMessage, Mode=OneWay}"/>
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="Projection"/>
-                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="TopographyProjection" AutomationProperties.Name="Topography projection"
+                    <CheckBox Grid.Column="2" MinWidth="0" Padding="4,0,0,0" Content="Split" AutomationProperties.AutomationId="TopographySplit" AutomationProperties.Name="Topography split"
+                              ToolTipService.ToolTip="The topography map comes as eight plate carrée tiles, A1 to D2, as NASA's Blue Marble and GEBCO's maps do"
+                              IsChecked="{x:Bind Path=VM.TopographyPicker.IsSplit, Mode=TwoWay}"/>
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" IsEnabled="{x:Bind Path=VM.TopographyPicker.IsSingle, Mode=OneWay}" AutomationProperties.AutomationId="TopographyProjection" AutomationProperties.Name="Topography projection"
                               ToolTipService.ToolTip="The projection the topography map is drawn in"
                               ItemsSource="{x:Bind Path=VM.TopographyPicker.ProjectionNames}" SelectedItem="{x:Bind Path=VM.TopographyPicker.ProjectionName, Mode=TwoWay}"/>
                 </Grid>
@@ -134,15 +126,19 @@
                               ToolTipService.ToolTip="Checked: white is the highest ground and black is sea level. Unchecked: black is the highest and white is sea level."
                               IsChecked="{x:Bind Path=VM.IsTopographyBrightHigh, Mode=TwoWay}"/>
                 </Grid>
-                <TextBlock TextAlignment="Center" Text="Bathymetry" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
-                <v:ProjectionPicker Height="128" MapType="bathymetry" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.BathymetryPicker}"/>
+                <v:ProjectionPicker Height="128" MapType="bathymetry" VM="{x:Bind Path=VM.BathymetryPicker}"/>
+                <TextBlock Margin="12,0" AutomationProperties.AutomationId="BathymetryMissingTiles" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{x:Bind Path=VM.BathymetryPicker.MissingTilesMessage, Mode=OneWay}" Visibility="{x:Bind Path=VM.BathymetryPicker.HasMissingTilesMessage, Mode=OneWay}"/>
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="Projection"/>
-                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="BathymetryProjection" AutomationProperties.Name="Bathymetry projection"
+                    <CheckBox Grid.Column="2" MinWidth="0" Padding="4,0,0,0" Content="Split" AutomationProperties.AutomationId="BathymetrySplit" AutomationProperties.Name="Bathymetry split"
+                              ToolTipService.ToolTip="The bathymetry map comes as eight plate carrée tiles, A1 to D2, as NASA's Blue Marble and GEBCO's maps do"
+                              IsChecked="{x:Bind Path=VM.BathymetryPicker.IsSplit, Mode=TwoWay}"/>
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" IsEnabled="{x:Bind Path=VM.BathymetryPicker.IsSingle, Mode=OneWay}" AutomationProperties.AutomationId="BathymetryProjection" AutomationProperties.Name="Bathymetry projection"
                               ToolTipService.ToolTip="The projection the bathymetry map is drawn in"
                               ItemsSource="{x:Bind Path=VM.BathymetryPicker.ProjectionNames}" SelectedItem="{x:Bind Path=VM.BathymetryPicker.ProjectionName, Mode=TwoWay}"/>
                 </Grid>
@@ -158,15 +154,19 @@
                               ToolTipService.ToolTip="Checked: white is the deepest water and black is sea level. Unchecked: black is the deepest and white is sea level."
                               IsChecked="{x:Bind Path=VM.IsBathymetryBrightDeep, Mode=TwoWay}"/>
                 </Grid>
-                <TextBlock TextAlignment="Center" Text="Vegetation" Visibility="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}"/>
-                <v:ProjectionPicker Height="128" MapType="vegetation" IsSplitMap="{x:Bind Path=VM.IsSplitMap, Mode=OneWay}" VM="{x:Bind Path=VM.VegetationPicker}"/>
+                <v:ProjectionPicker Height="128" MapType="vegetation" VM="{x:Bind Path=VM.VegetationPicker}"/>
+                <TextBlock Margin="12,0" AutomationProperties.AutomationId="VegetationMissingTiles" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{x:Bind Path=VM.VegetationPicker.MissingTilesMessage, Mode=OneWay}" Visibility="{x:Bind Path=VM.VegetationPicker.HasMissingTilesMessage, Mode=OneWay}"/>
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="Projection"/>
-                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="VegetationProjection" AutomationProperties.Name="Vegetation projection"
+                    <CheckBox Grid.Column="2" MinWidth="0" Padding="4,0,0,0" Content="Split" AutomationProperties.AutomationId="VegetationSplit" AutomationProperties.Name="Vegetation split"
+                              ToolTipService.ToolTip="The vegetation map comes as eight plate carrée tiles, A1 to D2, as NASA's Blue Marble and GEBCO's maps do"
+                              IsChecked="{x:Bind Path=VM.VegetationPicker.IsSplit, Mode=TwoWay}"/>
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" IsEnabled="{x:Bind Path=VM.VegetationPicker.IsSingle, Mode=OneWay}" AutomationProperties.AutomationId="VegetationProjection" AutomationProperties.Name="Vegetation projection"
                               ToolTipService.ToolTip="The projection the vegetation map is drawn in"
                               ItemsSource="{x:Bind Path=VM.VegetationPicker.ProjectionNames}" SelectedItem="{x:Bind Path=VM.VegetationPicker.ProjectionName, Mode=TwoWay}"/>
                 </Grid>

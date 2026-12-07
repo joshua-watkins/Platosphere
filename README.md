@@ -92,6 +92,12 @@ In a world tab:
   default), sinusoidal, Hammer or Mollweide. Each fills an image twice as wide
   as it is tall; around the curved ones' outline, the background isn't read as
   map. Changing it rereads a loaded map straight away.
+- **Split:** for a map that comes as eight plate carrée tiles, A1 to D2, as
+  NASA's Blue Marble and GEBCO's maps do (columns A to D from 180° W, row 1 the
+  north). Click any tile and the others are found by name in the same folder;
+  click a tile again to choose another file for it. Every tile must be the same
+  size, up to 21600 pixels a side. The world is built from the full detail;
+  only the texture shown is shrunk to fit.
 - **Bright is high** and **Bright is deep:** checked, white is the highest
   ground or the deepest water and black is sea level; unchecked, the reverse.
   Bright is high starts checked and Bright is deep unchecked: white is high
@@ -268,8 +274,5 @@ change.
 The generator works end to end: maps in, a world out, viewed and exported.
 Some things are not done yet:
 
-- **Split maps.** The *split* check box is meant for maps too large for one
-  image, such as NASA's Blue Marble tiles (eight 90° squares, A1 to D2). It
-  doesn't do anything yet.
 - **Edit and Help menus** are placeholders. There's a plan for them in the
-  work log (section 44), and for split maps (section 43).
+  work log (section 44).

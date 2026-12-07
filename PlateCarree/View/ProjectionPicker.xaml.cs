@@ -12,22 +12,6 @@ namespace PlateCarree.View
 
         public ViewModel.ProjectionPicker VM { get; set; }
 
-        private bool isSplitMap = false;
-        public bool IsSplitMap
-        {
-            get => isSplitMap;
-            set
-            {
-                if (value != isSplitMap)
-                {
-                    isSplitMap = value;
-                    OnPropertyChanged(nameof(IsSplitMap));
-                    OnPropertyChanged(nameof(IsSingleMap));
-                }
-            }
-        }
-        public bool IsSingleMap => !IsSplitMap;
-        
         private string mapType;
         public string MapType
         {
@@ -43,6 +27,9 @@ namespace PlateCarree.View
             }
         }
         private string PickerMessage => $"Select {MapType} image...";
+
+        /// <summary>What a tile's button reads as: "Topography tile A1".</summary>
+        private string TileName(string tile) => $"{char.ToUpperInvariant(MapType[0])}{MapType[1..]} tile {tile}";
 
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged(string propName)
