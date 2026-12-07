@@ -51,7 +51,37 @@ namespace PlateCarree.ViewModel
                 if (file != null)
                     await worldTab.ExportObjAsync(file.Path);
             }, () => ActiveTab is WorldTab { GeneratedWorld: not null }, "Couldn't export the world");
+            SaveAll = new AsyncRelayCommand(SaveAllAsync, () => OpenTabs.Any(tab => tab is WorldTab), "Couldn't save the world");
+            OpenRecent = new AsyncRelayCommand<string>(path => OpenRecentAsync(path, ActiveTab as NewTab), null, "Couldn't open the world");
+            ClearRecent = new RelayCommand(() => Recent.Clear(), () => RecentWorlds.Count > 0);
+            Generate = new AsyncRelayCommand(() => ActiveWorld.GenerateWorld.ExecuteAsync(ActiveWorld.Renderer),
+                () => ActiveWorld?.Renderer != null && ActiveWorld.GenerateWorld.CanExecute(null), "Couldn't generate the world");
+            ResetView = new RelayCommand(() => ActiveWorld.ResetView(), () => HasActiveWorld);
+            ZoomIn = new RelayCommand(() => ActiveWorld.Zoom(1), () => HasActiveWorld);
+            ZoomOut = new RelayCommand(() => ActiveWorld.Zoom(-1), () => HasActiveWorld);
+            LookAtNorthPole = new RelayCommand(() => ActiveWorld.LookAt(90, 0), () => HasActiveWorld);
+            LookAtSouthPole = new RelayCommand(() => ActiveWorld.LookAt(-90, 0), () => HasActiveWorld);
+            LookAtOrigin = new RelayCommand(() => ActiveWorld.LookAt(0, 0), () => HasActiveWorld);
+            OpenTabs.CollectionChanged += (sender, e) => SaveAll.OnCanExecuteChanged();
         }
+
+        /// <summary>
+        /// File > Save all: saves every world tab with unsaved changes, asking where for any never saved. Stops at
+        /// the first one whose Save As dialog is cancelled.
+        /// </summary>
+        private async Task SaveAllAsync()
+        {
+            foreach (WorldTab tab in OpenTabs.OfType<WorldTab>().Where(tab => tab.IsDirty).ToList())
+            {
+                ActiveTab = tab; // So it's clear which world a Save As dialog is for.
+                if (!await SaveAsync(tab, choosePath: false))
+                    return;
+            }
+        }
+
+        /// <summary>The active tab if it's a world, or null: what the View and World menus act on.</summary>
+        public WorldTab ActiveWorld => ActiveTab as WorldTab;
+        public bool HasActiveWorld => ActiveWorld != null;
 
         /// <summary>The start panel shown when no tabs are open. It isn't a tab itself.</summary>
         public NewTab Home { get; }
@@ -87,6 +117,7 @@ namespace PlateCarree.ViewModel
             recentWorlds.Clear();
             foreach (string path in recent.Paths)
                 recentWorlds.Add(new RecentWorld(path));
+            ClearRecent?.OnCanExecuteChanged();
         }
 
         private ObservableCollection<RecentWorld> recentWorlds;
@@ -288,18 +319,27 @@ namespace PlateCarree.ViewModel
                     activeTab.PropertyChanged -= OnActiveTabChanged;
                     activeTab.IsActive = false;
                 }
+                if (ActiveWorld != null)
+                    ActiveWorld.GenerateWorld.CanExecuteChanged -= OnActiveGenerateChanged;
                 activeTab = value;
                 if (activeTab != null)
                 {
                     activeTab.PropertyChanged += OnActiveTabChanged;
                     activeTab.IsActive = true;
                 }
+                if (ActiveWorld != null)
+                    ActiveWorld.GenerateWorld.CanExecuteChanged += OnActiveGenerateChanged;
 
                 OnPropertyChanged(nameof(ActiveTab));
+                OnPropertyChanged(nameof(ActiveWorld));
+                OnPropertyChanged(nameof(HasActiveWorld));
                 CloseActiveTab.OnCanExecuteChanged();
                 SaveTab.OnCanExecuteChanged();
                 SaveTabAs.OnCanExecuteChanged();
                 ExportTab.OnCanExecuteChanged();
+                Generate.OnCanExecuteChanged();
+                foreach (RelayCommand command in new[] { ResetView, ZoomIn, ZoomOut, LookAtNorthPole, LookAtSouthPole, LookAtOrigin })
+                    command.OnCanExecuteChanged();
             }
         }
 
@@ -308,6 +348,8 @@ namespace PlateCarree.ViewModel
             if (e.PropertyName == nameof(WorldTab.GeneratedWorld))
                 ExportTab.OnCanExecuteChanged();
         }
+
+        private void OnActiveGenerateChanged(object sender, EventArgs e) => Generate.OnCanExecuteChanged();
 
         public ObservableCollection<Tab> OpenTabs { get; private set; } = new ObservableCollection<Tab>();
 
@@ -330,6 +372,26 @@ namespace PlateCarree.ViewModel
         public AsyncRelayCommand SaveTabAs { get; private set; }
 
         public AsyncRelayCommand ExportTab { get; private set; }
+
+        /// <summary>File > Save all (Ctrl+Alt+S).</summary>
+        public AsyncRelayCommand SaveAll { get; private set; }
+
+        /// <summary>File > Open recent: opens the world at the given path in a new tab, or in place of an active New tab.</summary>
+        public AsyncRelayCommand<string> OpenRecent { get; private set; }
+
+        /// <summary>File > Open recent > Clear recent list.</summary>
+        public RelayCommand ClearRecent { get; private set; }
+
+        /// <summary>World > Generate (F5): the active world's Generate button.</summary>
+        public AsyncRelayCommand Generate { get; private set; }
+
+        /// <summary>The View menu's camera commands, for the active world.</summary>
+        public RelayCommand ResetView { get; private set; }
+        public RelayCommand ZoomIn { get; private set; }
+        public RelayCommand ZoomOut { get; private set; }
+        public RelayCommand LookAtNorthPole { get; private set; }
+        public RelayCommand LookAtSouthPole { get; private set; }
+        public RelayCommand LookAtOrigin { get; private set; }
 
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged(string propName)

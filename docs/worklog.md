@@ -2440,8 +2440,52 @@ worth doing first.
 **Not done:** the texture of a very large tiled map is averaged pixel by pixel through the tiles. For
 86400 × 43200 that's about 3.7 billion reads, spread over the cores; it may take some seconds after Generate.
 
-## Considerations for your review (third round)
-1. **Show as texture uses the vegetation map**, the only colour map. Since
+### 50. The menus, first part (item 2)
+
+Steps 1 and 2 of the plan in section 44, and the About dialog. Undo and redo come next, in their own commit.
+
+**File:** New, Open, **Open recent ▸** (the start panel's list, numbered, then *Clear recent list*), Close tab,
+Save, Save as, **Save all** (Ctrl+Alt+S), **Export as Wavefront OBJ…** (renamed from Export, so it says what
+it makes), **Exit**.
+- Open recent takes an active New tab's place, as the start panel does.
+- Save all saves each world with unsaved changes, showing each in turn. One never saved asks where, and
+  cancelling that stops there.
+- Exit closes the window, so it asks about unsaved changes as the close button does.
+
+**Edit:** Cut, Copy, Paste and Select all now work on the text or number box that last had focus, and are
+greyed out when there isn't one or it can't (Cut and Copy need a selection). The boxes handle Ctrl+X, C, V and
+A themselves, so the items only show those keys rather than taking them over.
+
+**View** (new): Reset view (**Ctrl+0**, rather than the plan's Home, which sliders and boxes use for
+themselves), Zoom in and out (Ctrl+= and Ctrl+−, or the number pad's + and −, a wheel notch each), **Look at ▸**
+north pole, south pole, 0° 0°, the **Shade relief** and **Show as texture** ticks (the same settings as the
+panel's check boxes), and **Full screen** (F11).
+
+**World** (new): **Generate** (F5), the same as the button, enabled when it is.
+
+**Help:** **Documentation** (F1, the README on GitHub), **Report a problem** (GitHub's new-issue page), **Open
+data folder**, and **About Plate Carrée**.
+
+**About:** a small dialog with the logo, the name, the version (with the commit it was built from, such as
+"1.0.0 (aea5382)"), the licence, what the app is built with, and a link to
+https://github.com/joshua-watkins/PlateCarree.
+- **Licence:** there's no licence in the repository, so it says "No licence has been chosen yet: all rights
+  are reserved by the author." Once you choose one, the dialog, the installer (section 48) and the README
+  should name it.
+- **Credits:** .NET, the Windows App SDK and Vortice.Windows (all MIT).
+
+**Left for later in the plan:** Rename and Duplicate world, Copy view, export as image, the settings panel
+toggle, the theme choice, Keyboard shortcuts, the right-click menus, and cancelling a Generate.
+
+**Checked:**
+- Tests for Save all (what's saved, what's asked, stopping at a cancel), Clear recent, Open recent replacing a
+  New tab, Generate following the active world, and the view commands.
+- In the app: each menu drawn; F5 generated a world; Look at › South pole turned the view; the About dialog
+  showed the version; and with the Name box focused, Edit's items enabled as they should, Select all and Copy
+  put "Test world" on the clipboard.
+- The title-bar drag UI test now drags from further right, as the menus are wider.
+
+## Considerations for your review (third round)1. **Show as texture uses the vegetation map**, the only colour map. Since
    section 47 it's saved with the world, as the camera is.
 2. **Textures keep the map's shape**, and a smaller map isn't scaled up.
 3. **The tetrahedron's south pole** still twists a little when textured

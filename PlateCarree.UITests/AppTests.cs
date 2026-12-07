@@ -63,7 +63,7 @@ namespace PlateCarree.UITests
             window.SetWindowVisualState(WindowVisualState.Normal); // A maximized window can't be dragged by a little.
 
             // From the empty part of the title bar, right of the menus and left of the title.
-            (int x, int y) = app.DragWindow(400, 15, 60, 40);
+            (int x, int y) = app.DragWindow(700, 15, 60, 40);
 
             Assert.AreEqual((60, 40), (x, y));
         }

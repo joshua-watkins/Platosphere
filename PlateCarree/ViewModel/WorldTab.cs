@@ -642,6 +642,32 @@ namespace PlateCarree.ViewModel
         }
 
         /// <summary>
+        /// The view's renderer, set by the view that shows this tab, so the menus can generate and zoom without the
+        /// view. Null until then.
+        /// </summary>
+        public Rendering.MeshRenderer Renderer { get; set; }
+
+        /// <summary>View > Reset view: looking at 0° 0°, fully zoomed out.</summary>
+        public void ResetView()
+        {
+            LookAt(0, 0);
+            if (Camera != null)
+                Camera.Radius = Camera.MaxRadius;
+        }
+
+        /// <summary>Turns the camera to look straight down at a point, at the same distance.</summary>
+        public void LookAt(float latitude, float longitude)
+        {
+            if (Camera == null)
+                return;
+            Camera.Latitude = latitude;
+            Camera.Longitude = longitude;
+        }
+
+        /// <summary>View > Zoom in and out: as many mouse wheel notches; positive is closer.</summary>
+        public void Zoom(double steps) => Renderer?.Zoom(steps);
+
+        /// <summary>
         /// Where the opened file's camera looked, until there's a camera to give it to; and its distance, until the
         /// world is generated (a distance only means something for a generated world).
         /// </summary>

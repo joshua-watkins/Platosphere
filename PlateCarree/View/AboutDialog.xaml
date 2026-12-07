@@ -1,0 +1,33 @@
+﻿<ContentDialog
+    x:Class="PlateCarree.View.AboutDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:v="using:PlateCarree.View"
+    Style="{StaticResource DefaultContentDialogStyle}"
+    CloseButtonText="OK"
+    DefaultButton="Close"
+    AutomationProperties.AutomationId="AboutDialog">
+    <StackPanel Spacing="12" MaxWidth="360">
+        <StackPanel Orientation="Horizontal" Spacing="16">
+            <v:Logo Width="64" Height="64"/>
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="Plate Carrée" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                <TextBlock x:Name="VersionText" AutomationProperties.AutomationId="AboutVersion" IsTextSelectionEnabled="True"
+                           Foreground="{ThemeResource SecondaryContentBrush}"/>
+            </StackPanel>
+        </StackPanel>
+        <TextBlock TextWrapping="Wrap" Text="Builds 3D worlds from topography, bathymetry and vegetation maps, on a subdivided Platonic solid."/>
+        <StackPanel Spacing="4">
+            <TextBlock Text="Licence" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+            <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource SecondaryContentBrush}"
+                       Text="No licence has been chosen yet: all rights are reserved by the author."/>
+        </StackPanel>
+        <StackPanel Spacing="4">
+            <TextBlock Text="Built with" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+            <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource SecondaryContentBrush}"
+                       Text=".NET, the Windows App SDK and Vortice.Windows, each under the MIT licence."/>
+        </StackPanel>
+        <HyperlinkButton Padding="0" AutomationProperties.AutomationId="AboutGitHub" Content="github.com/joshua-watkins/PlateCarree"
+                         NavigateUri="https://github.com/joshua-watkins/PlateCarree"/>
+    </StackPanel>
+</ContentDialog>

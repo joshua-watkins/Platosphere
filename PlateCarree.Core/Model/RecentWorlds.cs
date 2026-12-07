@@ -52,6 +52,13 @@ namespace PlateCarree.Model
                 SaveAndNotify();
         }
 
+        /// <summary>Empties the list: File > Open recent > Clear recent list.</summary>
+        public void Clear()
+        {
+            paths.Clear();
+            SaveAndNotify();
+        }
+
         // Windows paths aren't case-sensitive.
         private static bool SamePath(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 

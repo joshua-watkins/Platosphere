@@ -1,10 +1,16 @@
 using System;
+using System.Collections.Specialized;
+using System.Diagnostics;
+using System.IO;
 using PlateCarree.ViewModel;
 using Microsoft.UI.Input;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
 using Windows.Graphics;
+using Windows.System;
 
 namespace PlateCarree.View
 {
@@ -16,6 +22,14 @@ namespace PlateCarree.View
         public Main()
         {
             InitializeComponent();
+            // Ctrl+= and Ctrl+- are the keys' own codes, which VirtualKey has no names for; the number pad's work too.
+            foreach ((MenuFlyoutItem item, VirtualKey[] keys) in new[]
+                { (ZoomInItem, new[] { (VirtualKey)187, VirtualKey.Add }), (ZoomOutItem, new[] { (VirtualKey)189, VirtualKey.Subtract }) })
+                foreach (VirtualKey key in keys)
+                    item.KeyboardAccelerators.Add(new KeyboardAccelerator { Modifiers = VirtualKeyModifiers.Control, Key = key });
+            VM.RecentWorlds.CollectionChanged += (sender, e) => FillOpenRecent();
+            FocusManager.GotFocus += TrackEditTarget;
+            FillOpenRecent();
             Loaded += (sender, e) =>
             {
                 UpdateTitleBarRegions(this, null);
@@ -51,6 +65,103 @@ namespace PlateCarree.View
         private void CloseTab(TabView sender, TabViewTabCloseRequestedEventArgs args) => _ = VM.CloseTab.ExecuteAsync((Tab)args.Item);
 
         private void AddTab(TabView sender, object args) => VM.NewTab.Execute();
+
+        /// <summary>File > Open recent: the start panel's list, numbered, then Clear recent list.</summary>
+        private void FillOpenRecent()
+        {
+            OpenRecentMenu.Items.Clear();
+            int number = 1;
+            foreach (RecentWorld world in VM.RecentWorlds)
+            {
+                MenuFlyoutItem item = new MenuFlyoutItem { Text = $"{number++}  {world.Path}", Command = VM.OpenRecent, CommandParameter = world.Path };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(item, world.Name);
+                OpenRecentMenu.Items.Add(item);
+            }
+            if (VM.RecentWorlds.Count == 0)
+                OpenRecentMenu.Items.Add(new MenuFlyoutItem { Text = "No recent worlds", IsEnabled = false });
+            OpenRecentMenu.Items.Add(new MenuFlyoutSeparator());
+            OpenRecentMenu.Items.Add(new MenuFlyoutItem { Text = "Clear recent list", Command = VM.ClearRecent });
+        }
+
+        /// <summary>The text or number box the Edit menu's text commands act on: the last one with focus.</summary>
+        private TextBox editTarget;
+
+        /// <summary>
+        /// Remembers the focused text box. Opening a menu moves focus into it, so the box is kept while focus is in a
+        /// menu, and the Edit items are enabled for what it can do at that moment.
+        /// </summary>
+        private void TrackEditTarget(object sender, FocusManagerGotFocusEventArgs e)
+        {
+            // Menus open in popups, outside the page; only somewhere else on the page lets the box go.
+            if (e.NewFocusedElement is TextBox box)
+                editTarget = box;
+            else if (e.NewFocusedElement is DependencyObject focused && IsWithin(focused, this) && !IsWithin(focused, Menus))
+                editTarget = null;
+            bool hasSelection = editTarget?.SelectionLength > 0, isEditable = editTarget is { IsReadOnly: false, IsEnabled: true };
+            CutItem.IsEnabled = hasSelection && isEditable;
+            CopyItem.IsEnabled = hasSelection;
+            PasteItem.IsEnabled = isEditable;
+            SelectAllItem.IsEnabled = !string.IsNullOrEmpty(editTarget?.Text);
+        }
+
+        private static bool IsWithin(DependencyObject element, DependencyObject ancestor)
+        {
+            for (; element != null; element = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(element))
+                if (element == ancestor)
+                    return true;
+            return false;
+        }
+
+        private void CutText(object sender, RoutedEventArgs e) => OnEditTarget(box => box.CutSelectionToClipboard());
+        private void CopyText(object sender, RoutedEventArgs e) => OnEditTarget(box => box.CopySelectionToClipboard());
+        private void PasteText(object sender, RoutedEventArgs e) => OnEditTarget(box => box.PasteFromClipboard());
+        private void SelectAllText(object sender, RoutedEventArgs e) => OnEditTarget(box => box.SelectAll());
+
+        /// <summary>Does a text command, then gives the box focus back so typing carries on there.</summary>
+        private void OnEditTarget(Action<TextBox> command)
+        {
+            if (editTarget is not TextBox box)
+                return;
+            command(box);
+            box.Focus(FocusState.Programmatic);
+        }
+        /// <summary>File > Exit: closes the window, which first offers to save any changes.</summary>
+        private void Exit(object sender, RoutedEventArgs e) => App.MainWindow.Close();
+
+        /// <summary>View > Full screen (F11): the window fills the screen without its title bar, or goes back.</summary>
+        private void ToggleFullScreen(object sender, RoutedEventArgs e)
+        {
+            AppWindow window = App.MainWindow.AppWindow;
+            bool isFullScreen = window.Presenter.Kind == AppWindowPresenterKind.FullScreen;
+            window.SetPresenter(isFullScreen ? AppWindowPresenterKind.Default : AppWindowPresenterKind.FullScreen);
+            FullScreenItem.IsChecked = !isFullScreen; // F11 doesn't toggle the item by itself.
+        }
+
+        /// <summary>The project's home on GitHub, where its README and issues are.</summary>
+        public const string GitHubPage = "https://github.com/joshua-watkins/PlateCarree";
+
+        private void ShowDocumentation(object sender, RoutedEventArgs e) => _ = Launcher.LaunchUriAsync(new Uri(GitHubPage + "#readme"));
+
+        private void ReportProblem(object sender, RoutedEventArgs e) => _ = Launcher.LaunchUriAsync(new Uri(GitHubPage + "/issues/new"));
+
+        /// <summary>Help > Open data folder: where the recent list is kept, in File Explorer.</summary>
+        private void OpenDataFolder(object sender, RoutedEventArgs e)
+        {
+            Directory.CreateDirectory(App.DataFolder);
+            Process.Start(new ProcessStartInfo { FileName = App.DataFolder, UseShellExecute = true });
+        }
+
+        private async void ShowAbout(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                await new AboutDialog { XamlRoot = XamlRoot }.ShowAsync();
+            }
+            catch (Exception exception) // Such as another dialog already being open.
+            {
+                Debug.WriteLine(exception);
+            }
+        }
 
         /// <summary>
         /// Opens the world file the app was started with (from the command line, or by double-clicking a file).
