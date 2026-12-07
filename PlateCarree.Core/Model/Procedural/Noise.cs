@@ -58,6 +58,24 @@ namespace PlateCarree.Model.Procedural
             return sum / total * 1.6f; // A sum of noise rarely reaches its bound; this spreads it to about ±1.
         }
 
+        /// <summary>
+        /// Ridged fractal noise: each layer folded at zero so its zero lines become sharp crests, as mountain ridges
+        /// are; from about −1 (valleys) to 1 (crests).
+        /// </summary>
+        public float Ridged(Vector3 point, int octaves, float persistence, float frequency = 1)
+        {
+            float sum = 0, amplitude = 1, total = 0;
+            for (int i = 0; i < octaves; i++)
+            {
+                float ridge = 1 - MathF.Abs(Sample(point * frequency));
+                sum += amplitude * ridge * ridge;
+                total += amplitude;
+                amplitude *= persistence;
+                frequency *= 2;
+            }
+            return 2 * (sum / total) - 1;
+        }
+
         private static float Fade(float t) => t * t * t * (t * (t * 6 - 15) + 10);
 
         private static float Lerp(float t, float a, float b) => a + t * (b - a);

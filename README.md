@@ -71,12 +71,17 @@ from stages run on the mesh, each of which can be turned off:
 - **a. Noise:** fractal noise, for rough ground everywhere.
 - **b. Plates:** tectonic plates, for continents, and for mountain ranges,
   rifts, trenches and ridges where the plates meet.
-- **c. Climate:** temperature from latitude, tilt and height, and rain from
-  the winds and the sea, which colour the ground by biome.
-- **d. Erosion:** rain wears the ground down, cutting valleys and filling
-  basins.
-- **e. Bake:** the world is drawn into plate carrée maps, for shaded relief, a
-  texture, heightmaps and exporting the world as maps.
+- **c. Climate:** a yearly mean temperature from latitude, tilt and height;
+  summers and winters from the tilt, strong inland and mild by the sea; and
+  rain from the winds and the sea. The ground is coloured by Köppen climate:
+  ice cap, tundra, taiga, temperate and tropical forests, savanna, steppe and
+  desert.
+- **d. Erosion:** water is routed to the sea, cutting valleys that branch
+  into the hills; deep basins become lakes, and the bigger rivers are drawn.
+- **e. Bake:** the world is drawn into plate carrée maps at least 4096 pixels
+  wide, with detail finer than the mesh: rough ground, ridged mountains,
+  ragged coasts, and snow and tree lines that follow the ridges. They give
+  shaded relief, the texture, heightmaps and the Maps export.
 
 Sea level is set so the chosen share of the surface is land, and the land and
 sea floor are scaled to the highest and deepest points. The same seed and

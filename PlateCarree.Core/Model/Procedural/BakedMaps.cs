@@ -28,25 +28,36 @@ namespace PlateCarree.Model.Procedural
         /// <summary>Each pixel's colour, BGRA, row by row from the north.</summary>
         public byte[] Bgra { get; }
 
-        /// <summary>The width that holds a mesh of this many vertices' detail, twice over: a power of two, from 1024 to 8192.</summary>
+        /// <summary>
+        /// The width that holds four pixels across each of the mesh's triangles, so detail added between the vertices
+        /// shows: a power of two, from 4096 to 8192.
+        /// </summary>
         public static int WidthFor(int vertices)
         {
-            int width = 1024;
-            while (width < 8192 && width < 2 * MathF.Sqrt(MathF.PI * vertices))
+            int width = 4096;
+            while (width < 8192 && width < 4 * MathF.Sqrt(MathF.PI * vertices))
                 width *= 2;
             return width;
         }
 
         /// <summary>
-        /// Rasterizes the mesh. Each triangle is drawn in longitude and latitude, unwrapped across the date line; a pole
-        /// at a corner takes the longitude between the other two, so the triangle fans out to the map's edge. Pixels no
-        /// triangle covers (round a pole inside a triangle) take the values beside them in the row.
+        /// A pixel's height (km) and colour (RGB, 0 to 1), given its direction from the centre and where it falls in a
+        /// triangle: the corners' vertices and their weights.
         /// </summary>
-        internal static BakedMaps Bake(Vector3[] directions, int[] indices, float[] heights, float[] colours, int width)
+        internal delegate (float Height, Vector3 Colour) PixelSource(Vector3 direction, int v0, int v1, int v2, float a, float b, float c);
+
+        /// <summary>
+        /// Rasterizes the mesh, each pixel from <paramref name="source"/>. Each triangle is drawn in longitude and
+        /// latitude, unwrapped across the date line; a pole at a corner takes the longitude between the other two, so
+        /// the triangle fans out to the map's edge. Pixels no triangle covers (round a pole inside a triangle) take the
+        /// values beside them in the row.
+        /// </summary>
+        internal static BakedMaps Bake(Vector3[] directions, int[] indices, int width, PixelSource source)
         {
             int height = width / 2;
             BakedMaps maps = new BakedMaps(width, height);
-            bool[] filled = new bool[width * height];
+            int[] owner = new int[width * height];
+            Array.Fill(owner, -1);
             float[] lon = new float[directions.Length], lat = new float[directions.Length];
             for (int i = 0; i < directions.Length; i++)
             {
@@ -54,10 +65,23 @@ namespace PlateCarree.Model.Procedural
                 lat[i] = MathF.Asin(Math.Clamp(directions[i].Z, -1f, 1f)) * 180f / MathF.PI;
             }
 
-            Span<float> x = stackalloc float[3], y = stackalloc float[3];
-            Span<int> v = stackalloc int[3];
-            for (int t = 0; t + 2 < indices.Length; t += 3)
+            // Triangles in parallel, twice. Neighbours both cover the pixels on their shared edge, so first each
+            // pixel goes to the last triangle (by index) that covers it; then only that triangle draws it. The maps
+            // are then the same however the work is shared out.
+            int triangles = indices.Length / 3;
+            System.Threading.Tasks.Parallel.For(0, triangles, triangle => Raster(triangle, draw: false));
+            System.Threading.Tasks.Parallel.For(0, triangles, triangle => Raster(triangle, draw: true));
+            bool[] filled = new bool[owner.Length];
+            for (int i = 0; i < owner.Length; i++)
+                filled[i] = owner[i] >= 0;
+            maps.FillGaps(filled);
+            return maps;
+
+            void Raster(int triangle, bool draw)
             {
+                int t = 3 * triangle;
+                Span<float> x = stackalloc float[3], y = stackalloc float[3];
+                Span<int> v = stackalloc int[3];
                 (v[0], v[1], v[2]) = (indices[t], indices[t + 1], indices[t + 2]);
                 int pole = -1;
                 for (int k = 0; k < 3; k++)
@@ -78,11 +102,11 @@ namespace PlateCarree.Model.Procedural
                 if (pole >= 0)
                     x[pole] = (x[(pole + 1) % 3] + x[(pole + 2) % 3]) / 2;
                 else if (MathF.Abs(Wrap(x[1] - x[0]) + Wrap(x[2] - x[1]) + Wrap(x[0] - x[2])) > 180)
-                    continue; // The triangle goes round a pole; the rows near it are filled in afterwards.
+                    return; // The triangle goes round a pole; the rows near it are filled in afterwards.
 
                 float denominator = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2]);
                 if (MathF.Abs(denominator) < 1e-12f)
-                    continue;
+                    return;
                 float minX = MathF.Min(x[0], MathF.Min(x[1], x[2])), maxX = MathF.Max(x[0], MathF.Max(x[1], x[2]));
                 float minY = MathF.Min(y[0], MathF.Min(y[1], y[2])), maxY = MathF.Max(y[0], MathF.Max(y[1], y[2]));
                 int column0 = (int)MathF.Floor((minX + 180) / 360 * width - 0.5f), column1 = (int)MathF.Ceiling((maxX + 180) / 360 * width - 0.5f);
@@ -100,20 +124,68 @@ namespace PlateCarree.Model.Procedural
                         if (a < Edge || b < Edge || c < Edge)
                             continue;
                         int pixel = row * width + ((column % width) + width) % width;
-                        maps.Heights[pixel] = a * heights[v[0]] + b * heights[v[1]] + c * heights[v[2]];
-                        for (int channel = 0; channel < 3; channel++)
+                        if (!draw)
                         {
-                            float value = a * colours[3 * v[0] + channel] + b * colours[3 * v[1] + channel] + c * colours[3 * v[2] + channel];
-                            maps.Bgra[4 * pixel + 2 - channel] = (byte)Math.Clamp(MathF.Round(value * 255), 0, 255);
+                            int was;
+                            while ((was = owner[pixel]) < triangle && System.Threading.Interlocked.CompareExchange(ref owner[pixel], triangle, was) != was)
+                            {
+                            }
+                            continue;
                         }
+                        if (owner[pixel] != triangle)
+                            continue;
+                        float pLon = px * MathF.PI / 180, pLat = py * MathF.PI / 180;
+                        Vector3 direction = new Vector3(MathF.Cos(pLat) * MathF.Cos(pLon), MathF.Cos(pLat) * MathF.Sin(pLon), MathF.Sin(pLat));
+                        (float h, Vector3 colour) = source(direction, v[0], v[1], v[2], Math.Max(a, 0), Math.Max(b, 0), Math.Max(c, 0));
+                        maps.Heights[pixel] = h;
+                        maps.Bgra[4 * pixel] = ToByte(colour.Z);
+                        maps.Bgra[4 * pixel + 1] = ToByte(colour.Y);
+                        maps.Bgra[4 * pixel + 2] = ToByte(colour.X);
                         maps.Bgra[4 * pixel + 3] = 255;
-                        filled[pixel] = true;
                     }
                 }
             }
-            maps.FillGaps(filled);
-            return maps;
         }
+
+        /// <summary>
+        /// Draws a line in <paramref name="colour"/> along the great circle between two directions, <paramref name="radius"/>
+        /// pixels wide either side of its centre, with soft edges. Only the colours change, not the heights.
+        /// </summary>
+        internal void DrawLine(Vector3 from, Vector3 to, Vector3 colour, float radius)
+        {
+            float angle = MathF.Acos(Math.Clamp(Vector3.Dot(from, to), -1f, 1f));
+            int steps = (int)MathF.Ceiling(angle / (MathF.PI / Height) * 2) + 1;
+            int reach = (int)MathF.Ceiling(radius + 0.5f);
+            for (int s = 0; s <= steps; s++)
+            {
+                Vector3 p = Vector3.Normalize(Vector3.Lerp(from, to, s / (float)steps));
+                float fx = (MathF.Atan2(p.Y, p.X) / MathF.PI + 1) / 2 * Width - 0.5f;
+                float fy = (0.5f - MathF.Asin(Math.Clamp(p.Z, -1f, 1f)) / MathF.PI) * Height - 0.5f;
+                for (int dy = -reach; dy <= reach; dy++)
+                {
+                    int row = (int)MathF.Round(fy) + dy;
+                    if (row < 0 || row >= Height)
+                        continue;
+                    for (int dx = -reach; dx <= reach; dx++)
+                    {
+                        int column = (int)MathF.Round(fx) + dx;
+                        float distance = MathF.Sqrt((column - fx) * (column - fx) + (row - fy) * (row - fy));
+                        float cover = Math.Clamp(radius + 0.5f - distance, 0, 1);
+                        if (cover <= 0)
+                            continue;
+                        int pixel = 4 * (row * Width + ((column % Width) + Width) % Width);
+                        Blend(pixel, colour.Z, cover);
+                        Blend(pixel + 1, colour.Y, cover);
+                        Blend(pixel + 2, colour.X, cover);
+                    }
+                }
+            }
+        }
+
+        private void Blend(int index, float value, float cover)
+            => Bgra[index] = (byte)Math.Clamp(MathF.Round(Bgra[index] + (value * 255 - Bgra[index]) * cover), 0, 255);
+
+        private static byte ToByte(float value) => (byte)Math.Clamp(MathF.Round(value * 255), 0, 255);
 
         private static float Wrap(float degrees) => degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees;
 

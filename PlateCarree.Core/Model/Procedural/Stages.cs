@@ -30,11 +30,13 @@ namespace PlateCarree.Model.Procedural
     }
 
     /// <summary>
-    /// Stage b: tectonic plates. The surface is split into plates around random centres (their borders roughened
-    /// by noise), each continental or oceanic and turning about an axis of its own. Where two meet, how they move
-    /// decides what forms: colliding continents raise ranges; an ocean plate meeting a continent dives under it, with
-    /// a trench offshore and a coastal range inland; two ocean plates make a trench and an arc of islands; plates
-    /// pulling apart make ridges at sea and rift valleys on land.
+    /// Stage b: tectonic plates. Plates grow from random seeds at speeds of their own over ground that's quicker
+    /// to cross in some places than others, so they differ in size and their borders wander. Continental crust is
+    /// a field of its own, so a plate can carry both continent and ocean floor, as most of Earth's do. Each plate
+    /// turns about an axis of its own; where two meet, how they move decides what forms: colliding continents
+    /// raise ranges; an ocean plate meeting a continent dives under it, with a trench offshore and a coastal range
+    /// inland; two ocean plates make a trench and an arc of islands; plates pulling apart make ridges at sea and
+    /// rift valleys on land.
     /// </summary>
     internal static class PlateStage
     {
@@ -42,60 +44,41 @@ namespace PlateCarree.Model.Procedural
         {
             Rng rng = new Rng(settings.Seed, 3);
             int count = settings.PlateCount;
-            Vector3[] centres = new Vector3[count], axes = new Vector3[count];
-            float[] rates = new float[count];
+            Vector3[] axes = new Vector3[count];
+            float[] rates = new float[count], growth = new float[count], bias = new float[count];
+            int[] seeds = new int[count];
             for (int k = 0; k < count; k++)
             {
-                centres[k] = rng.NextDirection();
+                do
+                    seeds[k] = rng.NextInt(planet.Count);
+                while (Array.IndexOf(seeds, seeds[k], 0, k) >= 0);
                 axes[k] = rng.NextDirection();
                 rates[k] = (float)(0.5 + rng.NextDouble());
+                growth[k] = MathF.Exp((float)(1.2 * (rng.NextDouble() - 0.5))); // Up to 3.3 times as quick as another.
+                bias[k] = (float)(0.5 * (rng.NextDouble() - 0.5)); // Some plates carry more continent than others.
             }
 
-            // Each vertex to its nearest centre, measured from a point nudged by noise, so borders aren't straight.
-            Noise wobble = new Noise(settings.Seed, 4);
-            int[] plate = new int[planet.Count];
-            Parallel.For(0, planet.Count, i =>
-            {
-                Vector3 p = planet.Directions[i];
-                Vector3 q = Vector3.Normalize(p + 0.45f * new Vector3(
-                    wobble.Fractal(p * 2 + new Vector3(5, 0, 0), 4, 0.5f), wobble.Fractal(p * 2 + new Vector3(0, 9, 0), 4, 0.5f), wobble.Fractal(p * 2 + new Vector3(0, 0, 13), 4, 0.5f)));
-                int best = 0;
-                for (int k = 1; k < count; k++)
-                    if (Vector3.Dot(q, centres[k]) > Vector3.Dot(q, centres[best]))
-                        best = k;
-                plate[i] = best;
-            });
-            plateOf = plate;
+            plateOf = Grow(planet, settings.Seed, seeds, growth);
+            int[] plate = plateOf;
 
-            // Continents: plates taken in a random order until they cover a little less than the land share (the
-            // noise and the shaping add the rest, and some of every continent is shelf).
-            float[] areas = planet.Areas();
-            float[] plateArea = new float[count];
+            // Continental crust: low, broad noise, raised or lowered a little on each plate, and as much of it as
+            // a little under the land share (the other stages and the shaping add the rest, and some is shelf).
+            Noise crustNoise = new Noise(settings.Seed, 5);
+            float[] crust = new float[planet.Count];
+            Parallel.For(0, planet.Count, i => crust[i] = crustNoise.Fractal(planet.Directions[i] * 1.1f + new Vector3(3.3f, 7.7f, 1.1f), 5, 0.5f) + bias[plate[i]]);
+            float threshold = AreaPercentile(planet, crust, 1 - settings.LandShare * 0.85f);
+            bool[] continental = new bool[planet.Count];
             for (int i = 0; i < planet.Count; i++)
-                plateArea[plate[i]] += areas[i];
-            bool[] continental = new bool[count];
-            int[] order = Enumerable.Range(0, count).ToArray();
-            for (int i = count - 1; i > 0; i--)
-            {
-                int j = rng.NextInt(i + 1);
-                (order[i], order[j]) = (order[j], order[i]);
-            }
-            float covered = 0;
-            foreach (int k in order)
-            {
-                if (covered >= settings.LandShare * 0.85f)
-                    break;
-                continental[k] = true;
-                covered += plateArea[k];
-            }
+                continental[i] = crust[i] > threshold;
 
             // Where plates meet: how fast they close (positive) or part (negative), for each vertex on a border. The
             // border's direction at a vertex is the mean of its steps into the other plate; the plate across is the
-            // one most of those steps go into.
+            // one most of those steps go into, and the crust across is that of most of those steps.
             Vector3 Velocity(int k, Vector3 p) => Vector3.Cross(axes[k], p) * rates[k];
             List<int> border = new List<int>();
             float[] closing = new float[planet.Count];
             int[] across = new int[planet.Count];
+            bool[] continentAcross = new bool[planet.Count];
             Array.Fill(across, -1);
             Dictionary<int, int> steps = new Dictionary<int, int>();
             for (int i = 0; i < planet.Count; i++)
@@ -113,7 +96,15 @@ namespace PlateCarree.Model.Procedural
                 if (steps.Count == 0)
                     continue;
                 int other = steps.OrderByDescending(s => s.Value).ThenBy(s => s.Key).First().Key;
+                int land = 0, all = 0;
+                for (int n = planet.NeighbourStart[i]; n < planet.NeighbourStart[i + 1]; n++)
+                    if (plate[planet.Neighbours[n]] == other)
+                    {
+                        all++;
+                        land += continental[planet.Neighbours[n]] ? 1 : 0;
+                    }
                 across[i] = other;
+                continentAcross[i] = 2 * land > all;
                 closing[i] = Vector3.Dot(Velocity(plate[i], p) - Velocity(other, p), Vector3.Normalize(outward));
                 border.Add(i);
             }
@@ -145,13 +136,13 @@ namespace PlateCarree.Model.Procedural
             float[] relief = new float[planet.Count];
             Parallel.For(0, planet.Count, i =>
             {
-                bool land = continental[plate[i]];
-                float h = land ? 0.3f : -0.3f;
+                // Continents stand high and the ocean floor low, with a slope between: the continental shelf.
+                float h = 0.3f * MathF.Tanh((crust[i] - threshold) / 0.06f);
                 int b = nearest[i];
                 if (b >= 0)
                 {
                     float d = distance[i], c = closing[b];
-                    bool otherLand = continental[across[b]];
+                    bool land = continental[b], otherLand = continentAcross[b];
                     static float Bump(float d, float centre, float width) => MathF.Exp(-MathF.Pow((d - centre) / width, 2));
                     if (c > 0) // Closing.
                     {
@@ -174,6 +165,51 @@ namespace PlateCarree.Model.Procedural
                 relief[i] = h;
             });
             return relief;
+        }
+
+        /// <summary>
+        /// Grows the plates from their seeds at once, each at its own speed, over ground that noise makes quicker or
+        /// slower to cross. A vertex joins the first plate to reach it, so every plate is in one piece.
+        /// </summary>
+        private static int[] Grow(Planet planet, int seed, int[] seeds, float[] growth)
+        {
+            Noise ground = new Noise(seed, 4);
+            float[] slowness = new float[planet.Count];
+            Parallel.For(0, planet.Count, i => slowness[i] = MathF.Exp(1.3f * ground.Fractal(planet.Directions[i] * 2.5f, 4, 0.5f) + 1.1f * ground.Fractal(planet.Directions[i] * 9f + new Vector3(4, 4, 4), 4, 0.5f)));
+            int[] plate = new int[planet.Count];
+            Array.Fill(plate, -1);
+            PriorityQueue<(int Vertex, int Plate), float> queue = new PriorityQueue<(int, int), float>();
+            for (int k = 0; k < seeds.Length; k++)
+                queue.Enqueue((seeds[k], k), 0);
+            while (queue.TryDequeue(out (int Vertex, int Plate) item, out float time))
+            {
+                (int i, int k) = item;
+                if (plate[i] >= 0)
+                    continue;
+                plate[i] = k;
+                for (int n = planet.NeighbourStart[i]; n < planet.NeighbourStart[i + 1]; n++)
+                {
+                    int j = planet.Neighbours[n];
+                    if (plate[j] < 0)
+                        queue.Enqueue((j, k), time + planet.Angle(i, j) * (slowness[i] + slowness[j]) / 2 / growth[k]);
+                }
+            }
+            return plate;
+        }
+
+        /// <summary>The value with this share of the surface (by area) below it.</summary>
+        internal static float AreaPercentile(Planet planet, float[] values, float share)
+        {
+            float[] areas = planet.Areas();
+            int[] order = Enumerable.Range(0, planet.Count).OrderBy(i => values[i]).ToArray();
+            float below = 0;
+            foreach (int i in order)
+            {
+                below += areas[i];
+                if (below >= share)
+                    return values[i];
+            }
+            return values[order[^1]];
         }
     }
 
@@ -211,7 +247,7 @@ namespace PlateCarree.Model.Procedural
             {
                 float r = relief[i] - seaLevel;
                 if (isLand[i])
-                    planet.Height[i] = Math.Max(0.001f, top > 0 ? highest * MathF.Pow(Math.Max(r, 0) / top, 1.7f) : 0.001f);
+                    planet.Height[i] = Math.Max(0.001f, top > 0 ? highest * MathF.Pow(Math.Max(r, 0) / top, 1.25f) : 0.001f);
                 else
                 {
                     float t = bottom > 0 ? -r / bottom : 0;
@@ -227,20 +263,66 @@ namespace PlateCarree.Model.Procedural
     }
 
     /// <summary>
-    /// Stage c: climate. Temperature from the sunlight a latitude gets over a year (which depends on the axial
-    /// tilt) and the height; rain from the latitude's band, times the moisture the prevailing wind brings from the
+    /// Stage c: climate. Each place gets a yearly mean temperature, from the sunlight its latitude gets over a year
+    /// (which depends on the axial tilt), its height, and a broad anomaly standing in for ocean currents. Its
+    /// seasons swing about that mean by the difference between midsummer's and midwinter's sunlight (more with more
+    /// tilt, none without), damped by the sea: deep inland, downwind of the sea, the swing is full; at sea, a
+    /// fifth of it. Rain comes from the latitude's band, times the moisture the prevailing wind brings from the
     /// sea, which falls with distance inland and with every climb, so mountains cast rain shadows.
     /// </summary>
     internal static class ClimateStage
     {
-        /// <summary>The mean yearly temperature at sea level, in °C, at a latitude (radians) for an axial tilt (degrees).</summary>
-        public static float SeaLevelTemperature(float latitude, float tilt)
+        /// <summary>The share of the full seasonal swing the open sea has.</summary>
+        public const float SeaContinentality = 0.2f;
+
+        /// <summary>The sea freezes over for good where its yearly mean, in °C, is below this.</summary>
+        public const float SeaIceBelow = -10f;
+
+        /// <summary>
+        /// The warmest and coldest months' means at sea level, from the yearly mean, the full (continental) seasonal
+        /// swing and how maritime the place is, from 0 (deep inland) to 1 (at sea). The sea's own seasons are a fifth
+        /// as strong; open water can't cool below freezing (−1.8 °C), and a frozen sea can't warm above it. A
+        /// maritime place takes the sea's seasons: a coast by a frozen sea has cold summers, one by open water mild
+        /// winters.
+        /// </summary>
+        public static (float Summer, float Winter) Seasons(float annual, float swing, float maritime)
         {
-            // Yearly insolation ≈ 1 + s₂·P₂(sin φ), with s₂ = −5/16·(3cos²ε − 1) (North, 1975); Earth's is −0.477.
+            float seaSummer = annual + SeaContinentality * swing, seaWinter = annual - SeaContinentality * swing;
+            if (annual < SeaIceBelow)
+                seaSummer = Math.Min(seaSummer, 0);
+            else
+                seaWinter = Math.Max(seaWinter, -1.8f);
+            return (maritime * seaSummer + (1 - maritime) * (annual + swing), maritime * seaWinter + (1 - maritime) * (annual - swing));
+        }
+
+        /// <summary>Yearly mean sunlight at a latitude (radians), relative to the planet's mean (North, 1975).</summary>
+        public static float YearlySunlight(float latitude, float tilt)
+        {
             float cosTilt = MathF.Cos(tilt * MathF.PI / 180f), s = MathF.Sin(latitude);
-            float s2 = -5f / 16f * (3 * cosTilt * cosTilt - 1);
-            float insolation = 1 + s2 * (3 * s * s - 1) / 2;
-            return -63f + 72.7f * insolation; // 27 °C at Earth's equator, −25 °C at its poles.
+            float s2 = -5f / 16f * (3 * cosTilt * cosTilt - 1); // Earth's is −0.477.
+            return 1 + s2 * (3 * s * s - 1) / 2;
+        }
+
+        /// <summary>A day's mean sunlight at a latitude when the sun stands over <paramref name="declination"/> (radians), relative to the planet's yearly mean.</summary>
+        public static float DailySunlight(float latitude, float declination)
+        {
+            float t = -MathF.Tan(latitude) * MathF.Tan(declination);
+            float hourAngle = t >= 1 ? 0 : t <= -1 ? MathF.PI : MathF.Acos(t); // Half the day's length, as an angle.
+            float q = 4 / MathF.PI * (hourAngle * MathF.Sin(latitude) * MathF.Sin(declination) + MathF.Cos(latitude) * MathF.Cos(declination) * MathF.Sin(hourAngle));
+            return Math.Max(0, q);
+        }
+
+        /// <summary>The mean yearly temperature at sea level, in °C, at a latitude (radians) for an axial tilt (degrees): 27 °C at Earth's equator, −16 °C at its poles.</summary>
+        public static float SeaLevelTemperature(float latitude, float tilt) => 13 + 60 * (YearlySunlight(latitude, tilt) - 1);
+
+        /// <summary>
+        /// How far, in °C, the warmest month's mean rises above the year's (and the coldest falls below it) deep in a
+        /// continent: from midsummer's and midwinter's sunlight. Earth's is about 30 °C in Siberia; none at the equator.
+        /// </summary>
+        public static float SeasonalSwing(float latitude, float tilt)
+        {
+            float l = MathF.Abs(latitude), d = Math.Min(MathF.Abs(tilt), 90f) * MathF.PI / 180f;
+            return 40 * (DailySunlight(l, d) - DailySunlight(l, -d)) / 2;
         }
 
         /// <summary>Rain a latitude's band gets, in mm a year, with moisture to hand: wet tropics and mid-latitudes, dry subtropics and poles.</summary>
@@ -250,18 +332,14 @@ namespace PlateCarree.Model.Procedural
             return 2000 * MathF.Exp(-MathF.Pow(degrees / 13, 2)) + 1000 * MathF.Exp(-MathF.Pow((degrees - 52) / 13, 2)) + 120;
         }
 
-        public static void Apply(Planet planet, float tilt)
+        public static void Apply(Planet planet, float tilt, int seed)
         {
-            float[] temperature = new float[planet.Count], rain = new float[planet.Count];
             Vector3[] wind = new Vector3[planet.Count];
             for (int i = 0; i < planet.Count; i++)
-            {
-                float latitude = planet.Latitude(i);
-                temperature[i] = SeaLevelTemperature(latitude, tilt) - 6.5f * Math.Max(0, planet.Height[i]);
-                wind[i] = Wind(planet.Directions[i], latitude);
-            }
+                wind[i] = Wind(planet.Directions[i], planet.Latitude(i));
 
-            // Moisture: the sea is its source. Going with the wind it fades over 1500 km and with each km climbed;
+            // Moisture: the sea is its source. Going with the wind it fades over 4000 km (rain falling on forest rises
+            // again, so it carries far inland) and with each km climbed;
             // against the wind it fades four times as fast. Cost is −ln(moisture), so the paths can be found by Dijkstra.
             IEnumerable<int> sea = Enumerable.Range(0, planet.Count).Where(i => planet.Height[i] <= 0);
             (float[] cost, _) = planet.Spread(sea, (a, b) =>
@@ -269,15 +347,48 @@ namespace PlateCarree.Model.Procedural
                 Vector3 step = Vector3.Normalize(planet.Directions[b] - planet.Directions[a]);
                 float along = Vector3.Dot(step, wind[a]) > 0.2f ? 1 : 4;
                 float climb = Math.Max(0, planet.Height[b] - Math.Max(0, planet.Height[a]));
-                return along * planet.Distance(a, b) / 2500f + 1.2f * climb;
+                return along * planet.Distance(a, b) / 4000f + 1.2f * climb;
             });
+
+            // Ocean currents and weather move heat about; a broad, gentle anomaly stands in for them, so isotherms
+            // (and the ice's edge) aren't circles round the pole.
+            Noise currents = new Noise(seed, 6);
+            float[] temperature = new float[planet.Count], summer = new float[planet.Count], winter = new float[planet.Count], rain = new float[planet.Count];
+            Parallel.For(0, planet.Count, i =>
+            {
+                float latitude = planet.Latitude(i), h = planet.Height[i];
+                float moisture = float.IsFinite(cost[i]) ? MathF.Exp(-cost[i]) : 0;
+                // The sea's influence fades twice as fast as its moisture: maritime coasts, continental interiors.
+                float maritime = h > 0 ? moisture * moisture : 1;
+                float anomaly = 3 * currents.Fractal(planet.Directions[i] * 1.5f, 3, 0.5f);
+                (summer[i], winter[i]) = Seasons(SeaLevelTemperature(latitude, tilt) + anomaly, SeasonalSwing(latitude, tilt), maritime);
+                summer[i] -= 6.5f * Math.Max(0, h);
+                winter[i] -= 6.5f * Math.Max(0, h);
+                temperature[i] = (summer[i] + winter[i]) / 2;
+                rain[i] = BandRain(latitude) * (0.25f + 0.75f * moisture);
+            });
+            planet.Temperature = temperature;
+            planet.Summer = summer;
+            planet.Winter = winter;
+            planet.Rain = rain;
+        }
+
+        /// <summary>
+        /// Without stage c: temperature from latitude, tilt and height alone, seasons halfway between sea and
+        /// continent, and the same rain everywhere.
+        /// </summary>
+        public static void ApplyPlain(Planet planet, float tilt)
+        {
+            float[] temperature = new float[planet.Count], summer = new float[planet.Count], winter = new float[planet.Count], rain = new float[planet.Count];
             for (int i = 0; i < planet.Count; i++)
             {
-                float moisture = float.IsFinite(cost[i]) ? MathF.Exp(-cost[i]) : 0;
-                rain[i] = BandRain(planet.Latitude(i)) * (0.2f + 0.8f * moisture);
+                float latitude = planet.Latitude(i);
+                float lapse = 6.5f * Math.Max(0, planet.Height[i]);
+                (float warmest, float coldest) = Seasons(SeaLevelTemperature(latitude, tilt), SeasonalSwing(latitude, tilt), planet.Height[i] > 0 ? 0.5f : 1);
+                (summer[i], winter[i], rain[i]) = (warmest - lapse, coldest - lapse, 900);
+                temperature[i] = (summer[i] + winter[i]) / 2;
             }
-            planet.Temperature = temperature;
-            planet.Rain = rain;
+            (planet.Temperature, planet.Summer, planet.Winter, planet.Rain) = (temperature, summer, winter, rain);
         }
 
         /// <summary>Which way the wind blows: trade winds to the west and the equator, westerlies to the east and the pole, polar easterlies.</summary>
@@ -295,67 +406,63 @@ namespace PlateCarree.Model.Procedural
     }
 
     /// <summary>
-    /// Stage d: erosion. Each pass, water runs from every vertex to its lowest neighbour, gathering rain as it goes;
-    /// the ground wears down where much water runs steeply (the stream power law), and the sediment is carried
-    /// downstream to fill basins and build shelves at the coast. Slopes steeper than they can stand slump.
+    /// Stage d: erosion. Each pass, water is routed to the sea: from every vertex to its lowest neighbour, and out
+    /// of basins over their lowest rim (basins are filled to it, as lakes and sediment fill them). The ground
+    /// wears down where much water runs steeply (the stream power law, solved implicitly from the sea upstream, so
+    /// it stays stable however strong), cutting valleys that branch up into the hills. Slopes steeper than they can
+    /// stand slump. Basins deep enough when erosion starts are kept as lakes.
     /// </summary>
     internal static class ErosionStage
     {
+        /// <summary>How strongly water cuts: per pass, per √(km² of catchment × m of rain), per km to the next vertex.</summary>
+        public const float Strength = 0.01f;
+
+        /// <summary>How deep a basin must be, in km, to be a lake rather than a hollow.</summary>
+        public const float LakeDepth = 0.03f;
+
+        /// <summary>The share of its first height the ground is raised back by each pass.</summary>
+        public const float Uplift = 0.03f;
+
         public static void Apply(Planet planet, int passes)
         {
             float[] h = planet.Height;
             float[] areas = planet.Areas();
             float sphere = 4 * MathF.PI * planet.Radius * planet.Radius; // km²
-            int[] receiver = new int[planet.Count];
-            float[] flow = new float[planet.Count], sediment = new float[planet.Count];
-            int[] order = new int[planet.Count];
+            int[] receiver = new int[planet.Count], order = new int[planet.Count];
+            float[] flow = new float[planet.Count], filled = new float[planet.Count];
+            bool[] lake = new bool[planet.Count];
+            float[] original = (float[])h.Clone();
             for (int pass = 0; pass < passes; pass++)
             {
-                for (int i = 0; i < planet.Count; i++)
+                // The ground the plates and noise raised is held up: each pass it rises back a little towards where it
+                // started, never above. Ridges then keep their height, and the valleys cut between them deepen until
+                // their rivers carry away as much as rises.
+                if (pass > 0)
+                    for (int i = 0; i < planet.Count; i++)
+                        if (h[i] > 0 && original[i] > 0)
+                            h[i] = Math.Min(h[i] + Uplift * original[i], Math.Max(h[i], original[i]));
+                int count = Route(planet, h, receiver, order, filled);
+                for (int k = 0; k < count; k++)
                 {
-                    receiver[i] = -1;
-                    if (h[i] <= 0)
-                        continue; // The sea is where water ends up.
-                    float lowest = h[i];
-                    for (int n = planet.NeighbourStart[i]; n < planet.NeighbourStart[i + 1]; n++)
-                        if (h[planet.Neighbours[n]] < lowest)
-                            (lowest, receiver[i]) = (h[planet.Neighbours[n]], planet.Neighbours[n]);
+                    int i = order[k];
+                    if (pass == 0)
+                        lake[i] = filled[i] - h[i] > LakeDepth;
+                    h[i] = filled[i];
                 }
-                for (int i = 0; i < order.Length; i++)
-                    order[i] = i;
-                float[] keys = (float[])h.Clone();
-                Array.Sort(keys, order);
-                Array.Reverse(order); // Highest first, so each vertex has its water before passing it on.
 
+                // Water gathers downstream: each vertex's rain, then (from the top down) all that reaches it.
                 for (int i = 0; i < planet.Count; i++)
+                    flow[i] = areas[i] * sphere * (planet.Rain != null ? planet.Rain[i] / 1000f : 1f);
+                for (int k = count - 1; k >= 0; k--)
+                    flow[receiver[order[k]]] += flow[order[k]];
+
+                // From the sea upstream, so each vertex's receiver already has its new height.
+                for (int k = 0; k < count; k++)
                 {
-                    float rain = planet.Rain != null ? planet.Rain[i] / 1000f : 1f;
-                    flow[i] = areas[i] * sphere * rain; // km² of catchment, weighted by metres of rain.
-                    sediment[i] = 0;
-                }
-                foreach (int i in order)
-                {
-                    int r = receiver[i];
-                    if (h[i] <= 0)
-                    {
-                        // Sediment reaching the sea settles offshore, building a shelf, but never up to the surface.
-                        h[i] = Math.Min(-0.01f, h[i] + sediment[i] * 0.5f);
-                        continue;
-                    }
-                    if (r < 0)
-                    {
-                        // A basin: sediment fills it, up to its lowest neighbour.
-                        float rim = float.MaxValue;
-                        for (int n = planet.NeighbourStart[i]; n < planet.NeighbourStart[i + 1]; n++)
-                            rim = Math.Min(rim, h[planet.Neighbours[n]]);
-                        h[i] = Math.Min(rim, h[i] + sediment[i]);
-                        continue;
-                    }
-                    float slope = (h[i] - h[r]) / planet.Distance(i, r);
-                    float erode = Math.Min(0.0006f * MathF.Sqrt(flow[i]) * slope, 0.9f * (h[i] - h[r]));
-                    h[i] -= erode;
-                    flow[r] += flow[i];
-                    sediment[r] += erode * 0.6f; // Some is carried off as fine silt.
+                    int i = order[k], r = receiver[i];
+                    float below = Math.Max(h[r], 0);
+                    float f = Strength * MathF.Sqrt(flow[i]) / planet.Distance(i, r);
+                    h[i] = Math.Max((h[i] + f * below) / (1 + f), 0.001f);
                 }
 
                 // Slumping: slopes over 1 in 25 shed half their excess to the lower side.
@@ -369,31 +476,93 @@ namespace PlateCarree.Model.Procedural
                         float distance = planet.Distance(i, j), excess = h[i] - h[j] - 0.04f * distance;
                         if (excess > 0)
                         {
-                            h[i] -= excess / 4;
-                            h[j] += excess / 4;
+                            float moved = h[j] > 0 ? excess / 4 : Math.Min(excess / 4, h[i] - 0.001f);
+                            h[i] -= moved;
+                            if (h[j] > 0)
+                                h[j] += moved; // What falls into the sea is lost.
                         }
                     }
                 }
             }
+            planet.Lake = lake;
+            planet.Receiver = receiver;
+            planet.Flow = flow;
+        }
+
+        /// <summary>
+        /// Where each land vertex's water goes, by flooding up from the sea (priority-flood): the lowest unreached
+        /// vertex next to the reached ones is reached next, from its lowest reached neighbour, which becomes its
+        /// receiver. A vertex below that neighbour is in a basin; it's filled to just above it. Returns how many
+        /// land vertices there are, in <paramref name="order"/> from the sea upstream.
+        /// </summary>
+        private static int Route(Planet planet, float[] h, int[] receiver, int[] order, float[] filled)
+        {
+            const float Step = 1e-5f; // 1 cm: a filled basin still slopes towards its outlet.
+            bool[] reached = new bool[planet.Count];
+            PriorityQueue<int, float> queue = new PriorityQueue<int, float>();
+            for (int i = 0; i < planet.Count; i++)
+            {
+                receiver[i] = -1;
+                filled[i] = h[i];
+                if (h[i] <= 0)
+                {
+                    reached[i] = true;
+                    queue.Enqueue(i, 0);
+                }
+            }
+            int count = 0;
+            while (queue.TryDequeue(out int i, out _))
+                for (int n = planet.NeighbourStart[i]; n < planet.NeighbourStart[i + 1]; n++)
+                {
+                    int j = planet.Neighbours[n];
+                    if (reached[j])
+                        continue;
+                    reached[j] = true;
+                    filled[j] = Math.Max(h[j], Math.Max(filled[i], 0) + Step);
+                    receiver[j] = i;
+                    order[count++] = j;
+                    queue.Enqueue(j, filled[j]);
+                }
+            return count;
         }
     }
 
+    /// <summary>What covers the ground: a Köppen climate and the vegetation it supports, or water or ice.</summary>
+    internal enum Biome : byte
+    {
+        Ocean,
+        Lake,
+        SeaIce,
+        IceCap,
+        Tundra,
+        Taiga,
+        ContinentalForest,
+        TemperateForest,
+        SubtropicalForest,
+        TemperateRainforest,
+        Shrubland,
+        Steppe,
+        ColdDesert,
+        Desert,
+        Savanna,
+        MonsoonForest,
+        Rainforest,
+    }
+
     /// <summary>
-    /// The ground's colour, as a vegetation map would show it: by biome from temperature and rain (Whittaker's
-    /// table) when there's a climate, or by height and latitude alone; ice where it's cold enough; the sea darker
-    /// with depth, frozen near the poles.
+    /// The ground's colour, as a vegetation map would show it: by biome, from the warmest and coldest months'
+    /// temperatures and the rain (after Köppen's climates); the sea darker with depth, frozen where its summer is.
     /// </summary>
     internal static class Colouring
     {
-        public static float[] Apply(Planet planet, float tilt)
+        public static float[] Apply(Planet planet)
         {
             float[] colours = new float[planet.Count * 3];
             for (int i = 0; i < planet.Count; i++)
             {
                 float h = planet.Height[i];
-                float temperature = planet.Temperature?[i] ?? ClimateStage.SeaLevelTemperature(planet.Latitude(i), tilt) - 6.5f * Math.Max(0, h);
-                float rain = planet.Rain?[i] ?? 900;
-                Vector3 c = h > 0 ? Land(temperature, rain) : Sea(h, temperature);
+                Biome biome = Classify(h, planet.Lake?[i] ?? false, planet.Temperature[i], planet.Summer[i], planet.Winter[i], planet.Rain[i]);
+                Vector3 c = Colour(biome, h);
                 (colours[3 * i], colours[3 * i + 1], colours[3 * i + 2]) = (c.X, c.Y, c.Z);
             }
             // One pass of averaging over neighbours on land, to soften the borders between biomes.
@@ -420,29 +589,52 @@ namespace PlateCarree.Model.Procedural
 
         private static Vector3 Hex(int rgb) => new Vector3((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
 
-        /// <summary>Whittaker's biomes by mean temperature (°C) and rain (mm a year).</summary>
-        internal static Vector3 Land(float temperature, float rain)
+        /// <summary>
+        /// The biome, from height (km), the year's mean, the warmest and the coldest months' temperatures (°C) and the
+        /// rain (mm a year), after Köppen: a lake only where rain outweighs evaporation; ice where even summer freezes; tundra where it stays under 10 °C (the tree
+        /// line); dry where rain is under 20 mm per °C of the mean, plus 140; then tropical, temperate or continental
+        /// by the coldest month (18 °C and −3 °C), each split by rain or summer warmth.
+        /// </summary>
+        internal static Biome Classify(float height, bool lake, float annual, float summer, float winter, float rain)
         {
-            if (temperature < -8) return Hex(0xF2F5F7); // Ice.
-            if (temperature < -2) return Hex(0x9A9C82); // Tundra.
-            if (temperature < 5) return rain < 300 ? Hex(0x9A9C82) : Hex(0x355E44); // Taiga.
-            if (temperature < 19)
-                return rain < 250 ? Hex(0xC8B482) // Cold desert.
-                    : rain < 650 ? Hex(0x9DB05E) // Grassland.
-                    : rain < 1600 ? Hex(0x4A7A3A) // Temperate forest.
-                    : Hex(0x2E6B45); // Temperate rainforest.
-            return rain < 350 ? Hex(0xD9C28E) // Desert.
-                : rain < 1100 ? Hex(0xB2A65A) // Savanna.
-                : rain < 2000 ? Hex(0x5C8A35) // Seasonal forest.
-                : Hex(0x235F2E); // Rainforest.
+            float dry = Math.Max(0, 20 * annual + 140);
+            if (lake && rain >= dry)
+                return summer < 0 ? Biome.IceCap : Biome.Lake; // In a dry climate a basin is a salt pan instead.
+            if (height <= 0)
+                return annual < ClimateStage.SeaIceBelow ? Biome.SeaIce : Biome.Ocean;
+            if (summer < 0)
+                return Biome.IceCap;
+            if (summer < 10)
+                return Biome.Tundra;
+            if (rain < dry)
+                return rain >= dry / 2 ? Biome.Steppe : annual >= 18 ? Biome.Desert : Biome.ColdDesert;
+            if (winter >= 18)
+                return rain >= 1800 ? Biome.Rainforest : rain >= 1100 ? Biome.MonsoonForest : Biome.Savanna;
+            if (winter > -3)
+                return rain >= 1800 ? Biome.TemperateRainforest : rain < 600 ? Biome.Shrubland : summer >= 22 ? Biome.SubtropicalForest : Biome.TemperateForest;
+            return summer < 16 ? Biome.Taiga : Biome.ContinentalForest;
         }
 
-        internal static Vector3 Sea(float height, float temperature)
+        /// <summary>A biome's colour, as seen from orbit; the sea's by its depth.</summary>
+        internal static Vector3 Colour(Biome biome, float height) => biome switch
         {
-            if (temperature < -20)
-                return Hex(0xE6EEF2); // Sea ice.
-            float t = Math.Clamp(-height / 5f, 0, 1);
-            return Vector3.Lerp(Hex(0x2D6FA6), Hex(0x0B2650), MathF.Sqrt(t));
-        }
+            Biome.Ocean => Vector3.Lerp(Hex(0x2F84B0), Hex(0x0B2650), MathF.Sqrt(Math.Clamp(-height / 5f, 0, 1))),
+            Biome.Lake => Hex(0x2C6A8C),
+            Biome.SeaIce => Hex(0xDCE6EC),
+            Biome.IceCap => Hex(0xF2F5F7),
+            Biome.Tundra => Hex(0x8B8A6C),
+            Biome.Taiga => Hex(0x2F4D35),
+            Biome.ContinentalForest => Hex(0x3D6838),
+            Biome.TemperateForest => Hex(0x4A7A3A),
+            Biome.SubtropicalForest => Hex(0x587F34),
+            Biome.TemperateRainforest => Hex(0x2D6544),
+            Biome.Shrubland => Hex(0x8C8C55),
+            Biome.Steppe => Hex(0xAAA36A),
+            Biome.ColdDesert => Hex(0xB9A88A),
+            Biome.Desert => Hex(0xD9C28E),
+            Biome.Savanna => Hex(0xAE9F55),
+            Biome.MonsoonForest => Hex(0x5A8530),
+            _ => Hex(0x22582A), // Rainforest.
+        };
     }
 }

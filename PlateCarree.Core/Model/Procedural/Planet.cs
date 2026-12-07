@@ -39,9 +39,24 @@ namespace PlateCarree.Model.Procedural
         /// <summary>Height in km above sea level (negative below it), once the shape is set; raw relief before that.</summary>
         public float[] Height { get; set; }
 
-        /// <summary>Mean yearly temperature at the surface in °C, and rain in mm a year; null until climate runs.</summary>
+        /// <summary>
+        /// Mean yearly temperature at the surface in °C, the warmest and coldest months' means, and rain in mm a
+        /// year; null until climate runs.
+        /// </summary>
         public float[] Temperature { get; set; }
+        public float[] Summer { get; set; }
+        public float[] Winter { get; set; }
         public float[] Rain { get; set; }
+
+        /// <summary>Which vertices are lakes: basins that erosion found no way out of. Null until erosion runs.</summary>
+        public bool[] Lake { get; set; }
+
+        /// <summary>
+        /// Where each land vertex's water goes (−1 for the sea), and how much water passes through it, in km² of
+        /// catchment times m of rain a year. Null until erosion runs.
+        /// </summary>
+        public int[] Receiver { get; set; }
+        public float[] Flow { get; set; }
 
         /// <summary>The angle between two vertices, in radians.</summary>
         public float Angle(int a, int b) => MathF.Acos(Math.Clamp(Vector3.Dot(Directions[a], Directions[b]), -1f, 1f));

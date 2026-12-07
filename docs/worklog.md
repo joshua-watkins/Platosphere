@@ -2817,6 +2817,98 @@ in the app.
 - Erosion is mild at 30 passes and its numbers are rough.
 - Plate borders can still look straight in places.
 
+### 58. Procedural worlds, second tuning: detail, seasons, biomes, erosion and plates
+
+You found the worlds rough and low in detail, asked whether there are biomes and climates, why the ice
+was circles round the poles, and whether the tilt counted.
+
+**Why the ice was circles.** The climate gave each place one yearly mean temperature, from latitude
+(through the tilt) and height, and ice where that was below −8 °C. Over flat land and sea that's a
+circle. The tilt did count, but only in how much colder the poles were.
+
+**Seasons, from the tilt** (`ClimateStage`):
+- Each place now has a warmest and a coldest month, from midsummer's and midwinter's sunlight at its
+  latitude. With no tilt there are no seasons; with more tilt, stronger ones. The formula gives Yakutsk's
+  swing, about ±28 °C.
+- **Continentality.** Downwind of the sea, places take the sea's seasons, which are a fifth as strong.
+  Open water can't cool below −1.8 °C, so maritime coasts have mild winters. A frozen sea can't warm
+  above 0 °C, so its coasts have cold summers. Deep inland the swing is full: hot summers and very cold
+  winters.
+- **Currents.** A broad noise of ±3 °C stands in for ocean currents and weather.
+- **Ice.** Land ice is now where even summer freezes, so it follows mountains and maritime polar coasts,
+  while continental interiors at the same latitude have forest. Sea ice is where the sea's yearly mean
+  is below −10 °C, and the ±3 °C anomaly makes its edge wander by 10° or more.
+- I compared tilts 0° and 45° on one seed. At 0° the ice reaches about 50° and covers whole continents.
+  At 45° the poles are ice-free, with forest.
+- The yearly mean is now 27 °C at Earth's equator and −16 °C at its poles (it was −25 °C). The old
+  curve was too cold in the mid-latitudes.
+
+**Biomes and climates.** There were already biomes, from Whittaker's table of yearly temperature and
+rain. They now follow Köppen's climates, which need the warmest and coldest months:
+- ice cap (summer below 0 °C) and tundra (summer below 10 °C, the tree line);
+- dry: desert, cold desert and steppe, where rain is under 20 mm per °C of the mean, plus 140;
+- tropical (coldest month 18 °C or more): rainforest, monsoon forest and savanna;
+- temperate (coldest month above −3 °C): temperate rainforest, temperate and subtropical forest, and
+  shrubland;
+- continental: taiga and continental forest.
+
+A lake in a dry climate is a salt pan. The biomes are internal for now; nothing in the app names them.
+
+**Detail** (stage e). The bake was the vertices' colours interpolated, so it was no sharper than the mesh.
+Now each pixel is worked out on its own:
+- The heights are interpolated, then fractal noise is added from the triangles' size down to the pixels'.
+  It's gentle on low coasts, so they don't break into specks; stronger with height; and ridged in the
+  mountains, so they have crests and valleys. The sea floor gets a little too.
+- Temperature follows each pixel's own height, so snow lines and tree lines follow the ridges.
+- A gentle noise makes biome borders and lake shores wander. Each pixel averages the biomes of four nearby
+  climates, so the borders are soft rather than speckled.
+- The maps are now at least 4096 wide (8192 from resolution 9).
+- The pixels are worked out in parallel. Each pixel is drawn only by the last triangle that covers it, so
+  the maps are the same on every run.
+- At resolution 8 the bake takes about 0.5 s.
+
+**Erosion** (stage d):
+- **Routing.** Water now always reaches the sea. A priority-flood from the coast fills each basin to its
+  outlet, and each vertex drains to its lowest neighbour or out of its basin.
+- **Lakes.** Basins deeper than 30 m when erosion starts are kept as lakes.
+- **Cutting.** Stream-power erosion is now solved implicitly from the sea upstream (Braun and Willett's
+  method), so it stays stable however strong it is.
+- **Uplift.** Each pass the ground rises back by 3% of its first height, never above it. Ridges keep their
+  height while valleys deepen, until their rivers carry away as much as rises. Before, the lowlands were
+  ground down to sea level.
+- **Rivers.** Where more than 15,000 km² × m of rain a year flows (about the Thames), a river is drawn
+  into the baked map, wider for more water. None are drawn on ice.
+
+**Shaping.** Land is now `highest × r^1.25`, not `r^1.7`. Mean land height at resolution 8 went from
+0.17 km (after erosion) to 0.34 km, so there's relief for the shading to show.
+
+**Plates** (stage b):
+- Plates now grow from random seeds at once, each at its own speed (up to 3.3 times another's). They grow
+  over ground that two scales of noise make quicker or slower to cross. So plates differ in size, as
+  Earth's do, and their borders wander at scales from 2000 km down to 200 km.
+- **Continents** are a crust field of their own: broad noise, raised or lowered a little on each plate. So
+  a plate can carry continent and ocean floor, and coastlines no longer follow plate borders. Each border's
+  type (collision, subduction, island arc, rift, ridge) comes from the crust on either side of that stretch
+  of border.
+
+**Timings at resolution 8:** about 2.5 s for the stages: noise 0.26, plates 0.63, climate 0.33,
+erosion 0.73 and bake 0.5. The core tests take 13 s, up from 2 s, as each baked test map is now 4096
+wide.
+
+**Tests:**
+- Köppen biomes.
+- Sunlight and seasons: none at the equator or without tilt, Yakutsk's swing, polar night.
+- At some high latitudes there's both ice and ice-free land.
+- After erosion, almost no land vertex is a pit.
+- The bake is still the same from run to run.
+- I checked every change in shaded renders of the baked map and in the app.
+
+**For your review:**
+- Rivers run straight between vertices, so they zigzag at the mesh's scale.
+- Steep coasts (by trenches) can show the triangles as steps.
+- Large continents still have broad deserts in the subtropics, as Earth's do. Their savanna and steppe are
+  close in colour to desert.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since
