@@ -16,10 +16,11 @@ namespace PlateCarree.ViewModelTests
         [ClassCleanup]
         public static void ReleasePackageFolders() => PlateCarree.App.PackageWorkspace.Dispose();
 
+        /// <summary>The settings' notifications; the undo history's aren't what these tests are about.</summary>
         private static List<string> RecordChanges(WorldTab tab)
         {
             List<string> changed = new List<string>();
-            tab.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
+            tab.PropertyChanged += (sender, e) => { if (e.PropertyName is not (nameof(WorldTab.CanUndo) or nameof(WorldTab.CanRedo))) changed.Add(e.PropertyName); };
             return changed;
         }
 

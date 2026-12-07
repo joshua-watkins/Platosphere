@@ -274,5 +274,5 @@ change.
 The generator works end to end: maps in, a world out, viewed and exported.
 Some things are not done yet:
 
-- **Undo and redo**, and the rest of the menu plan in the work log
-  (section 44), such as renaming and duplicating worlds.
+- **The rest of the menu plan** in the work log (section 44), such as
+  renaming and duplicating worlds.

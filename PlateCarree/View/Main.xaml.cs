@@ -112,6 +112,16 @@ namespace PlateCarree.View
             return false;
         }
 
+        /// <summary>
+        /// Ctrl+Z and Ctrl+Y in a text box are the box's own undo and redo, of its typing: the world's are left
+        /// for when the box isn't focused.
+        /// </summary>
+        private void UndoOrTextUndo(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+        {
+            if (FocusManager.GetFocusedElement(XamlRoot) is TextBox)
+                args.Handled = true; // Not invoked here; the box gets the key.
+        }
+
         private void CutText(object sender, RoutedEventArgs e) => OnEditTarget(box => box.CutSelectionToClipboard());
         private void CopyText(object sender, RoutedEventArgs e) => OnEditTarget(box => box.CopySelectionToClipboard());
         private void PasteText(object sender, RoutedEventArgs e) => OnEditTarget(box => box.PasteFromClipboard());

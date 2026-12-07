@@ -2485,7 +2485,40 @@ toggle, the theme choice, Keyboard shortcuts, the right-click menus, and cancell
   put "Test world" on the clipboard.
 - The title-bar drag UI test now drags from further right, as the menus are wider.
 
-## Considerations for your review (third round)1. **Show as texture uses the vegetation map**, the only colour map. Since
+### 51. Undo and redo (item 2)
+
+**Edit > Undo (Ctrl+Z) and Redo (Ctrl+Y)** for each world tab's settings and maps: everything a saved world
+records (section 47), so name, solid, resolution, tilt, ellipsoid, heights, bright-is check boxes, each map
+with its projection, split and tiles, and the relief and texture settings. The camera isn't a step, as it
+isn't a change (section 30), and neither is generating.
+
+**How it works:**
+- Each tab keeps its own history: snapshots of the whole setup. A map is kept by reference, decoded, so
+  undoing a map pick is instant and needs the file no longer. The history keeps 100 steps; a step can hold a
+  map that's no longer loaded, so that bounds the memory it keeps alive.
+- **What's one step:**
+  - Changes within 50 ms of each other are one action. Picking a preset ellipsoid sets its axes and heights,
+    and loading a map sets the automatic resolution, each with its own notification; undoing gives back the
+    whole action.
+  - Changes to the same setting within a second of the last are one step, so a slider drag, or holding an
+    arrow key on one, undoes in one go.
+  - Undo or redo ends a step, so the next change is always a new one.
+- A change after undoing clears the redo history, as usual.
+- **In a text box**, Ctrl+Z and Ctrl+Y are the box's own undo of the typing, and the world's are left alone.
+  A box's text becomes a step when the box loses focus.
+- Undoing back to the saved state clears the unsaved-changes dot.
+
+**Checked:**
+- Tests: steps undo and redo in turn; a drag is one step; a preset and its axes are one step, and the custom
+  axes come back; a map pick undoes to the same decoded map; split and tiles; the automatic resolution comes
+  back with its map; redo is cleared by a change; the same setting after an undo is a new step; the camera
+  isn't a step; the history is limited; the Edit menu follows the active tab.
+- In the app: two arrow-key presses on Tilt undid as one step; Ctrl+Z undid Resolution then Tilt, Ctrl+Y
+  redid; in the Name box, Ctrl+Z undid the typing and left the world as it was.
+
+## Considerations for your review (third round)
+
+1. **Show as texture uses the vegetation map**, the only colour map. Since
    section 47 it's saved with the world, as the camera is.
 2. **Textures keep the map's shape**, and a smaller map isn't scaled up.
 3. **The tetrahedron's south pole** still twists a little when textured

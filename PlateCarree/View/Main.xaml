@@ -62,6 +62,17 @@
             </MenuBarItem>
             <!-- The text commands act on the text or number box that had focus; the box handles their keys itself. -->
             <MenuBarItem Title="Edit">
+                <MenuFlyoutItem x:Name="UndoItem" Text="Undo" Command="{x:Bind Path=VM.Undo}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="Z" Invoked="UndoOrTextUndo"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="RedoItem" Text="Redo" Command="{x:Bind Path=VM.Redo}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="Y" Invoked="UndoOrTextUndo"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutSeparator/>
                 <MenuFlyoutItem x:Name="CutItem" Text="Cut" KeyboardAcceleratorTextOverride="Ctrl+X" IsEnabled="False" Click="CutText"/>
                 <MenuFlyoutItem x:Name="CopyItem" Text="Copy" KeyboardAcceleratorTextOverride="Ctrl+C" IsEnabled="False" Click="CopyText"/>
                 <MenuFlyoutItem x:Name="PasteItem" Text="Paste" KeyboardAcceleratorTextOverride="Ctrl+V" IsEnabled="False" Click="PasteText"/>

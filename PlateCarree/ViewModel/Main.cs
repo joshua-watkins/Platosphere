@@ -56,6 +56,8 @@ namespace PlateCarree.ViewModel
             ClearRecent = new RelayCommand(() => Recent.Clear(), () => RecentWorlds.Count > 0);
             Generate = new AsyncRelayCommand(() => ActiveWorld.GenerateWorld.ExecuteAsync(ActiveWorld.Renderer),
                 () => ActiveWorld?.Renderer != null && ActiveWorld.GenerateWorld.CanExecute(null), "Couldn't generate the world");
+            Undo = new RelayCommand(() => ActiveWorld.Undo.Execute(), () => ActiveWorld?.CanUndo == true);
+            Redo = new RelayCommand(() => ActiveWorld.Redo.Execute(), () => ActiveWorld?.CanRedo == true);
             ResetView = new RelayCommand(() => ActiveWorld.ResetView(), () => HasActiveWorld);
             ZoomIn = new RelayCommand(() => ActiveWorld.Zoom(1), () => HasActiveWorld);
             ZoomOut = new RelayCommand(() => ActiveWorld.Zoom(-1), () => HasActiveWorld);
@@ -338,7 +340,7 @@ namespace PlateCarree.ViewModel
                 SaveTabAs.OnCanExecuteChanged();
                 ExportTab.OnCanExecuteChanged();
                 Generate.OnCanExecuteChanged();
-                foreach (RelayCommand command in new[] { ResetView, ZoomIn, ZoomOut, LookAtNorthPole, LookAtSouthPole, LookAtOrigin })
+                foreach (RelayCommand command in new[] { Undo, Redo, ResetView, ZoomIn, ZoomOut, LookAtNorthPole, LookAtSouthPole, LookAtOrigin })
                     command.OnCanExecuteChanged();
             }
         }
@@ -347,6 +349,10 @@ namespace PlateCarree.ViewModel
         {
             if (e.PropertyName == nameof(WorldTab.GeneratedWorld))
                 ExportTab.OnCanExecuteChanged();
+            else if (e.PropertyName == nameof(WorldTab.CanUndo))
+                Undo.OnCanExecuteChanged();
+            else if (e.PropertyName == nameof(WorldTab.CanRedo))
+                Redo.OnCanExecuteChanged();
         }
 
         private void OnActiveGenerateChanged(object sender, EventArgs e) => Generate.OnCanExecuteChanged();
@@ -384,6 +390,10 @@ namespace PlateCarree.ViewModel
 
         /// <summary>World > Generate (F5): the active world's Generate button.</summary>
         public AsyncRelayCommand Generate { get; private set; }
+
+        /// <summary>Edit > Undo and Redo, for the active world's settings and maps.</summary>
+        public RelayCommand Undo { get; private set; }
+        public RelayCommand Redo { get; private set; }
 
         /// <summary>The View menu's camera commands, for the active world.</summary>
         public RelayCommand ResetView { get; private set; }

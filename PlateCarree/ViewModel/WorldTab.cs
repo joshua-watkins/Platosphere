@@ -41,14 +41,168 @@ namespace PlateCarree.ViewModel
                         UpdateAutoResolution();
                     else if (e.PropertyName is nameof(ProjectionPicker.FilePath) or nameof(ProjectionPicker.Projection)
                         or nameof(ProjectionPicker.IsSplit) or nameof(ProjectionPicker.TilePaths))
+                    {
                         UpdateIsDirty();
+                        RecordStep(e.PropertyName);
+                    }
                 };
             PropertyChanged += (sender, e) =>
             {
-                if (e.PropertyName != nameof(IsDirty))
+                if (e.PropertyName is not (nameof(IsDirty) or nameof(CanUndo) or nameof(CanRedo)))
+                {
                     UpdateIsDirty();
+                    RecordStep(e.PropertyName);
+                }
             };
+            Undo = new RelayCommand(() => Step(undo, redo), () => CanUndo);
+            Redo = new RelayCommand(() => Step(redo, undo), () => CanRedo);
         }
+
+        #region Undo
+
+        /// <summary>One step of the history: the settings, and each picker as it was (its decoded maps included).</summary>
+        private sealed record UndoState(SavedState Settings, ProjectionPicker.State Topography, ProjectionPicker.State Bathymetry, ProjectionPicker.State Vegetation);
+
+        private UndoState CaptureUndoState()
+            => new UndoState(CurrentState(), TopographyPicker.Capture(), BathymetryPicker.Capture(), VegetationPicker.Capture());
+
+        /// <summary>The most steps kept. Each can hold maps that are no longer loaded, so the history isn't endless.</summary>
+        public const int MaxUndoSteps = 100;
+
+        /// <summary>
+        /// Changes this close together are one step: one action often sets several settings (a preset ellipsoid sets
+        /// its axes and heights; a map sets the automatic resolution), each with its own notification.
+        /// </summary>
+        public static readonly TimeSpan SameActionWindow = TimeSpan.FromMilliseconds(50);
+
+        /// <summary>Changes to the same setting this close together are one step, so a slider drag undoes in one go.</summary>
+        public static readonly TimeSpan SameSettingWindow = TimeSpan.FromSeconds(1);
+
+        /// <summary>The clock steps are timed by. Tests set their own.</summary>
+        public Func<DateTime> Now { get; set; } = () => DateTime.UtcNow;
+
+        private readonly List<UndoState> undo = new List<UndoState>(), redo = new List<UndoState>();
+        /// <summary>The state as of the latest step, which the next change is compared with. Null while setting up.</summary>
+        private UndoState current;
+        private string lastStepSetting;
+        private DateTime lastStepTime;
+        private bool isRestoring;
+
+        public bool CanUndo => undo.Count > 0;
+        public bool CanRedo => redo.Count > 0;
+
+        /// <summary>Edit > Undo (Ctrl+Z): puts the settings and maps back as they were before the last change.</summary>
+        public RelayCommand Undo { get; }
+
+        /// <summary>Edit > Redo (Ctrl+Y): puts back what Undo took away.</summary>
+        public RelayCommand Redo { get; }
+
+        /// <summary>
+        /// After a notification: if the settings or maps changed, the state before becomes an undo step, unless this
+        /// change is part of the same action or drag as the last step. Any redo history is then lost.
+        /// </summary>
+        private void RecordStep(string setting)
+        {
+            if (current == null || isRestoring)
+                return;
+            UndoState now = CaptureUndoState();
+            if (now.Settings == current.Settings && SamePickers(now, current))
+                return;
+
+            DateTime time = Now();
+            bool isSameStep = undo.Count > 0 && (time - lastStepTime < SameActionWindow
+                || (setting == lastStepSetting && time - lastStepTime < SameSettingWindow));
+            if (!isSameStep)
+            {
+                undo.Add(current);
+                if (undo.Count > MaxUndoSteps)
+                    undo.RemoveAt(0);
+                lastStepSetting = setting;
+            }
+            lastStepTime = time;
+            current = now;
+            redo.Clear();
+            OnHistoryChanged();
+        }
+
+        /// <summary>
+        /// The pickers hold the same maps. Their paths are in the settings, but a map reloaded from the same file (or
+        /// one with no file, as in tests) is still a change.
+        /// </summary>
+        private static bool SamePickers(UndoState a, UndoState b)
+        {
+            static bool Same(ProjectionPicker.State x, ProjectionPicker.State y)
+                => x.SingleMap == y.SingleMap && x.Tiles.SequenceEqual(y.Tiles);
+            return Same(a.Topography, b.Topography) && Same(a.Bathymetry, b.Bathymetry) && Same(a.Vegetation, b.Vegetation);
+        }
+
+        /// <summary>Undo or redo: the latest state of <paramref name="from"/> is restored, and the present goes on <paramref name="to"/>.</summary>
+        private void Step(List<UndoState> from, List<UndoState> to)
+        {
+            if (from.Count == 0)
+                return;
+            UndoState target = from[^1];
+            from.RemoveAt(from.Count - 1);
+            to.Add(current);
+            Restore(target);
+            current = CaptureUndoState();
+            (lastStepSetting, lastStepTime) = (null, DateTime.MinValue); // The next change is a step of its own.
+            OnHistoryChanged();
+        }
+
+        private void Restore(UndoState state)
+        {
+            isRestoring = true;
+            try
+            {
+                // Maps first: they can set the automatic resolution, which the settings then put back.
+                TopographyPicker.Restore(state.Topography);
+                BathymetryPicker.Restore(state.Bathymetry);
+                VegetationPicker.Restore(state.Vegetation);
+                SavedState s = state.Settings;
+                Geometry = s.Geometry;
+                IsAutoResolution = s.IsAutoResolution;
+                Resolution = s.Resolution;
+                Tilt = s.Tilt;
+                IsTopographyBrightHigh = s.IsTopographyBrightHigh;
+                IsBathymetryBrightDeep = s.IsBathymetryBrightDeep;
+                // A preset sets its own axes and heights; Custom keeps them, to be set next.
+                EllipsoidName = s.Ellipsoid;
+                Axes = s.Axes;
+                Highest = s.Highest;
+                Deepest = s.Deepest;
+                Name = s.Name ?? "";
+                IsTextured = s.IsTextured;
+                IsReliefShaded = s.IsReliefShaded;
+                ReliefExaggeration = s.ReliefExaggeration;
+            }
+            finally
+            {
+                isRestoring = false;
+            }
+            UpdateIsDirty();
+        }
+
+        private bool couldUndo, couldRedo;
+
+        /// <summary>Tells the menus when Undo or Redo becomes available or stops being.</summary>
+        private void OnHistoryChanged()
+        {
+            if (CanUndo != couldUndo)
+            {
+                couldUndo = CanUndo;
+                OnPropertyChanged(nameof(CanUndo));
+                Undo.OnCanExecuteChanged();
+            }
+            if (CanRedo != couldRedo)
+            {
+                couldRedo = CanRedo;
+                OnPropertyChanged(nameof(CanRedo));
+                Redo.OnCanExecuteChanged();
+            }
+        }
+
+        #endregion
 
         /// <summary>Everything a saved world records, to tell whether the tab has changed since it was saved.</summary>
         private sealed record SavedState(string Name, Geometry Geometry, int Resolution, bool IsAutoResolution, float Tilt,
@@ -93,6 +247,7 @@ namespace PlateCarree.ViewModel
         private void MarkSaved()
         {
             savedState = CurrentState();
+            current ??= CaptureUndoState(); // The history starts once the tab is set up.
             UpdateIsDirty();
         }
 

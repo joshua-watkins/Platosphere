@@ -319,6 +319,40 @@ namespace PlateCarree.ViewModel
 
         #endregion
 
+        #region Undo
+
+        /// <summary>
+        /// Everything the picker holds, for undo: the decoded maps and previews are kept by reference (they're never
+        /// changed), so going back to a state needs no decoding.
+        /// </summary>
+        public sealed record State(Map SingleMap, BitmapImage Single, string FilePath, Model.Projection.Projection Projection,
+            bool IsSplit, MapImage[] Tiles, string[] TilePaths, BitmapImage[] TilePreviews);
+
+        public State Capture() => new State(singleMap, Single, FilePath, Projection, IsSplit,
+            (MapImage[])tiles.Clone(), (string[])tilePaths.Clone(), (BitmapImage[])tilePreviews.Clone());
+
+        /// <summary>Puts the picker back as it was when <paramref name="state"/> was captured.</summary>
+        public void Restore(State state)
+        {
+            ArgumentNullException.ThrowIfNull(state);
+            Projection = state.Projection;
+            singleMap = state.SingleMap;
+            FilePath = state.FilePath;
+            Single = state.Single;
+            state.Tiles.CopyTo(tiles, 0);
+            state.TilePaths.CopyTo(tilePaths, 0);
+            state.TilePreviews.CopyTo(tilePreviews, 0);
+            foreach (string name in MapTiles.Names)
+                OnPropertyChanged(name);
+            OnPropertyChanged(nameof(TilePaths));
+            if (IsSplit == state.IsSplit)
+                OnTilesChanged();
+            IsSplit = state.IsSplit;
+            UpdateMap();
+        }
+
+        #endregion
+
         #region Decoding
 
         /// <summary>Previews are decoded small: a 21,600-pixel tile shown at full size would take 1.9 GB.</summary>
