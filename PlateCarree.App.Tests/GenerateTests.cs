@@ -292,6 +292,57 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
+        [DataRow(ExportFormat.Glb, new[] { "world.glb" })]
+        [DataRow(ExportFormat.Gltf, new[] { "world.gltf", "world.bin", "world.png" })]
+        [DataRow(ExportFormat.Obj, new[] { "world.obj" })]
+        [DataRow(ExportFormat.Svg, new[] { "world.svg" })]
+        [DataRow(ExportFormat.UnrealPng, new[] { "world.png", "world.txt" })]
+        [DataRow(ExportFormat.UnrealRaw, new[] { "world.r16", "world.txt" })]
+        public async Task ExportAsync_WritesEachFormatsFiles(ExportFormat format, string[] files)
+        {
+            WorldTab tab = TabWithTopography(Geometry.Octahedron, 2);
+            tab.VegetationPicker.UseMap(Flat(0, 255, 0), null); // So glTF has a texture.
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+            ExportSettings settings = new ExportSettings { Format = format, HeightmapSize = "1017 × 509" };
+            string path = PathOf(files[0]);
+
+            List<string> written = await tab.ExportAsync(settings, path);
+
+            CollectionAssert.AreEquivalent(files.Select(PathOf).ToArray(), written);
+            foreach (string file in written)
+                Assert.IsGreaterThan(0L, new FileInfo(file).Length, file);
+            Assert.AreEqual(format, tab.ExportSettings.Format, "the next export starts from this format");
+            if (format == ExportFormat.UnrealRaw)
+                Assert.AreEqual(1017L * 509 * 2, new FileInfo(path).Length);
+            if (format == ExportFormat.Gltf)
+                StringAssert.Contains(File.ReadAllText(path), "\"uri\": \"world.bin\"");
+        }
+
+        [TestMethod]
+        public async Task Main_Export_AsksForTheFormat_ThenWhere()
+        {
+            Main main = new Main();
+            WorldTab tab = TabWithTopography(Geometry.Cube, 1);
+            main.OpenTabs.Add(tab);
+            main.ActiveTab = tab;
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+            List<string> asked = new List<string>();
+            main.AskExportSettings = worldTab => { asked.Add("settings"); worldTab.ExportSettings.Format = ExportFormat.Svg; return Task.FromResult(true); };
+            main.PickExportPath = worldTab => { asked.Add("path " + worldTab.ExportSettings.FileType.Extension); return Task.FromResult(PathOf("map.svg")); };
+
+            await main.ExportTab.ExecuteAsync(null);
+
+            CollectionAssert.AreEqual(new[] { "settings", "path .svg" }, asked);
+            Assert.IsTrue(File.Exists(PathOf("map.svg")));
+
+            main.AskExportSettings = worldTab => Task.FromResult(false); // Cancelled: no file dialog.
+            main.PickExportPath = worldTab => throw new AssertFailedException("not asked");
+            await main.ExportTab.ExecuteAsync(null);
+        }
+
+        [TestMethod]
         public async Task Main_ExportBecomesAvailableOnceTheActiveTabHasGenerated()
         {
             Main main = new Main();

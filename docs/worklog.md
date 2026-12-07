@@ -2693,6 +2693,75 @@ This step does the start page:
   `includeGrid: false`.
 - The start page keeps the middle place for **Procedural**, which comes with its tab.
 
+### 56. Export...: glTF, SVG maps and Unreal heightmaps (item 8, parts 2 and 3)
+
+File > **Export...** (Ctrl+E) replaces *Export as Wavefront OBJ...*. It opens a dialog for the format and its
+options, then a save dialog for that one file type. Each tab keeps its choices (`WorldTab.ExportSettings`),
+so exporting again starts where you left off. Nothing new is a dependency: the PNG writer is our own
+(about 150 lines, using .NET's zlib), and glTF's JSON uses `System.Text.Json`.
+
+**What the world now keeps.** Generating stores each vertex's height (`World.GetElevations`), and the world
+gives each vertex's direction (`GetDirections`, where the maps were read) and an area-weighted normal
+(`GetNormals`). `GetTexturedBuffers(out sources)` says which world vertex each seam or pole copy came from,
+so a copy gets its vertex's normal.
+
+**glTF** (`Model.Export.Gltf`):
+- It's written in metres with +Y up, as glTF asks. This app has +Z north in kilometres, so (x, y, z)
+  becomes 1000·(x, z, −y), which is a rotation and keeps the triangles' facing. The triangles are swapped to
+  counter-clockwise, as for OBJ.
+- With a vegetation map, it carries the same texture the view shows, with the seam and pole copies. Without
+  one, it carries vertex colours, converted from sRGB to linear as glTF asks.
+- The material is matte: metallic 0, roughness 1.
+- `.glb` holds everything and is limited to 4 GB, which the format can't pass; the error suggests `.gltf`.
+  `.gltf` writes the `.bin`, then the `.png`, then the JSON that refers to them.
+- The buffers are written in 64 K-vertex chunks, so a large world isn't copied whole.
+
+**SVG maps** (`Contours`, `MapView`, `SvgMap`):
+- **Contours** come from the mesh by marching triangles. A triangle with corners on both sides of a level
+  holds one stretch, between the crossings on its two crossed edges. Neighbouring triangles share a crossing
+  through their shared edge, so the stretches join into lines, closed on a closed mesh. A corner counts as
+  above a level only if it's strictly higher, so ground exactly at sea level is sea.
+- **The levels** run every interval (500 m by default) strictly between the lowest and highest point, with
+  every fifth from sea level heavier. The coastline is drawn on its own.
+- **Views.** The four map projections can be centred on any longitude, and lines are cut where they cross
+  the meridian behind the centre. The new **orthographic** view (the globe from space, centred on any
+  latitude and longitude) hides the far side and cuts lines at the horizon. A closed line that's cut has its
+  last piece joined to its first.
+- **Simplifying.** Lines are simplified by Douglas–Peucker to a tenth of a pixel at the chosen width.
+- **Layers.** Ocean (the outline, filled), graticule (15° by default), depth contours, height contours,
+  coastline and outline. Each is an `id`'d group or path, styled by classes in a `<style>` block.
+
+**Unreal heightmap** (`UnrealHeightmap`):
+- 16-bit plate carrée, as a PNG or a raw `.r16`. Sizes run from 1017 × 509 to 8129 × 4065, each a whole
+  number of Unreal's 127-quad components, twice as wide as tall.
+- Each value is a vertex: the first and last columns are both the date line, and the top and bottom rows
+  are the poles.
+- Sea level is 32768, so it lands at the landscape's own Z. The further of the highest and deepest points
+  fills the range.
+- A `.txt` beside it gives the scale for true proportions. For example, Z 3456.25 for ±8.848 km, and X and
+  Y in centimetres per quad along the equator. Earth at true scale is far bigger than a level, so the note
+  says to scale it down.
+- The heights are sampled from the maps at full detail, as the relief shading is, not from the mesh.
+
+**Tests:**
+- Core:
+  - PNGs read back through our own unfiltering, with every chunk's CRC checked.
+  - The `.glb` header and chunks, its accessors and bounds, and every triangle facing outward
+    counter-clockwise.
+  - A `.gltf`'s file references.
+  - Contours of height = z: one closed circle at each level, with no gaps.
+  - Cutting at the date line and at the orthographic horizon.
+  - Simplifying.
+  - SVG maps in three projections: valid XML, every layer, and the coast at 30° N drawn a third of the way
+    down.
+  - The heightmap's values, sizes and scale.
+- App: every format's files from a generated world, and Export asking for the format before the path (and
+  nothing more once cancelled).
+- I drove an orthographic SVG export through the dialogs in the app and rendered the file with Edge.
+
+**For your review:** the SVG has no filled land yet, only lines over a filled ocean. Filling land needs each
+cut coastline closed along the map's edge, which is fiddly at the poles; I'll add it if you want it.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

@@ -13,7 +13,6 @@ namespace PlateCarree.ViewModel
 {
     public class Main : INotifyPropertyChanged
     {
-        private const string ObjExtension = ".obj";
 
         public Main()
         {
@@ -45,11 +44,11 @@ namespace PlateCarree.ViewModel
             ExportTab = new AsyncRelayCommand(async () =>
             {
                 WorldTab worldTab = (WorldTab)ActiveTab;
-                FileSavePicker filePicker = NewSavePicker(worldTab.Title);
-                filePicker.FileTypeChoices.Add("Wavefront Object", new List<string> { ObjExtension });
-                StorageFile file = await filePicker.PickSaveFileAsync();
-                if (file != null)
-                    await worldTab.ExportObjAsync(file.Path);
+                if (!await AskExportSettings(worldTab))
+                    return;
+                string path = await PickExportPath(worldTab);
+                if (path != null)
+                    await worldTab.ExportAsync(worldTab.ExportSettings, path);
             }, () => ActiveTab is WorldTab { GeneratedWorld: not null }, "Couldn't export the world");
             SaveAll = new AsyncRelayCommand(SaveAllAsync, () => OpenTabs.Any(tab => tab is WorldTab), "Couldn't save the world");
             OpenRecent = new AsyncRelayCommand<string>(path => OpenRecentAsync(path, ActiveTab as NewTab), null, "Couldn't open the world");
@@ -208,6 +207,24 @@ namespace PlateCarree.ViewModel
             foreach ((string name, string extension) in worldTab.SaveFilePath != null && WorldTab.IsPackage(worldTab.SaveFilePath)
                 ? new[] { package, setup } : new[] { setup, package })
                 filePicker.FileTypeChoices.Add(name, new List<string> { extension });
+            StorageFile file = await filePicker.PickSaveFileAsync();
+            return file?.Path;
+        }
+
+        /// <summary>
+        /// File > Export...: asks what to export (the format and its options, kept in the tab's
+        /// <see cref="WorldTab.ExportSettings"/>), and returns false if cancelled. Tests replace it.
+        /// </summary>
+        public Func<WorldTab, Task<bool>> AskExportSettings { get; set; } = tab => App.AskExportSettingsAsync(tab.ExportSettings);
+
+        /// <summary>Asks where to export to, as the chosen format: the save dialog, or null if cancelled. Tests replace it.</summary>
+        public Func<WorldTab, Task<string>> PickExportPath { get; set; } = PickExportPathAsync;
+
+        private static async Task<string> PickExportPathAsync(WorldTab worldTab)
+        {
+            FileSavePicker filePicker = NewSavePicker(worldTab.Title);
+            (string name, string extension) = worldTab.ExportSettings.FileType;
+            filePicker.FileTypeChoices.Add(name, new List<string> { extension });
             StorageFile file = await filePicker.PickSaveFileAsync();
             return file?.Path;
         }

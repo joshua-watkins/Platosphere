@@ -329,6 +329,12 @@ namespace PlateCarree.ViewModel
         /// <summary>The heights a world was generated from, to shade its relief: they're only sampled when shown.</summary>
         private sealed class GeneratedHeights(Func<float, float, float> elevation, int widestMap, Geoid geoid, float highest, float deepest)
         {
+            /// <summary>The height in km at a longitude and latitude, in degrees: above sea level, or negative below it.</summary>
+            public Func<float, float, float> Elevation => elevation;
+
+            /// <summary>How far the heights can reach from sea level, up or down, in km.</summary>
+            public float Range => Math.Max(highest, deepest);
+
             /// <summary>
             /// The heights on a grid as detailed as the most detailed height map (within the texture limit), from the
             /// deepest to the highest a world can be. CPU-bound.
@@ -873,6 +879,93 @@ namespace PlateCarree.ViewModel
         {
             World world = GeneratedWorld ?? throw new InvalidOperationException("Generate the world before exporting it.");
             return WriteFileAsync(path, world.ExportObj);
+        }
+
+        /// <summary>What File > Export... last wrote from this tab, and its options.</summary>
+        public ExportSettings ExportSettings { get; } = new ExportSettings();
+
+        /// <summary>
+        /// Writes the generated world in a format of <see cref="ExportSettings"/>. Some formats write files beside
+        /// <paramref name="path"/> as well: a .gltf its .bin and texture, a heightmap a note of its scale. Returns every
+        /// file written.
+        /// </summary>
+        public async Task<List<string>> ExportAsync(ExportSettings settings, string path)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            World world = GeneratedWorld ?? throw new InvalidOperationException("Generate the world before exporting it.");
+            string name = string.IsNullOrWhiteSpace(Name) ? Title : Name;
+            string Beside(string extension) => Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + extension);
+            List<string> written = new List<string> { path };
+            switch (settings.Format)
+            {
+                case ExportFormat.Obj:
+                    await ExportObjAsync(path);
+                    break;
+
+                case ExportFormat.Glb:
+                case ExportFormat.Gltf:
+                    Model.Export.Gltf gltf = await Task.Run(() => ToGltf(world, name, generatedTexture));
+                    if (settings.Format == ExportFormat.Glb)
+                        await WriteFileAsync(path, gltf.WriteGlb);
+                    else
+                    {
+                        string bin = Beside(".bin"), image = Beside(".png");
+                        // The data and texture first, so the .gltf that refers to them is written last.
+                        await WriteFileAsync(bin, gltf.WriteGltfBinary);
+                        written.Add(bin);
+                        if (gltf.WritesImage)
+                        {
+                            await WriteFileAsync(image, stream => stream.Write(gltf.TexturePng));
+                            written.Add(image);
+                        }
+                        await WriteFileAsync(path, stream => gltf.WriteGltfJson(stream, Path.GetFileName(bin), Path.GetFileName(image)));
+                    }
+                    break;
+
+                case ExportFormat.Svg:
+                    Model.Export.SvgMapOptions options = settings.SvgOptions;
+                    (float[] directions, float[] elevations, int[] indices) = (world.GetDirections(), world.GetElevations(), world.GetIndexBuffer());
+                    await WriteFileAsync(path, stream => Model.Export.SvgMap.Write(stream, name, options, directions, elevations, indices));
+                    break;
+
+                case ExportFormat.UnrealPng:
+                case ExportFormat.UnrealRaw:
+                    GeneratedHeights heights = generatedHeights;
+                    (int width, int height) = settings.Size;
+                    float range = heights.Range;
+                    ushort[] values = await Task.Run(() => Model.Export.UnrealHeightmap.Sample(heights.Elevation, width, height, range));
+                    if (settings.Format == ExportFormat.UnrealPng)
+                        await WriteFileAsync(path, stream => Model.Export.UnrealHeightmap.WritePng(stream, values, width, height));
+                    else
+                        await WriteFileAsync(path, stream => Model.Export.UnrealHeightmap.WriteRaw(stream, values));
+                    string notes = Beside(".txt");
+                    string text = Model.Export.UnrealHeightmap.Notes(name, width, height, range, world.Geoid.A);
+                    await WriteFileAsync(notes, stream => stream.Write(System.Text.Encoding.UTF8.GetBytes(text)));
+                    written.Add(notes);
+                    break;
+            }
+            ExportSettings.Format = settings.Format;
+            return written;
+        }
+
+        /// <summary>
+        /// The world as glTF: with its vegetation map as a texture if it had one (the same one the view shows), or else
+        /// its vertex colours. CPU-bound.
+        /// </summary>
+        private static Model.Export.Gltf ToGltf(World world, string name, Lazy<Texture> texture)
+        {
+            float[] normals = world.GetNormals();
+            if (texture == null)
+                return new Model.Export.Gltf(name, world.GetVertexBuffer(), normals, world.GetIndexBuffer()) { Colors = world.GetColorBuffer() };
+
+            (float[] vertices, float[] coordinates, int[] indices) = world.GetTexturedBuffers(out int[] sources);
+            float[] texturedNormals = new float[vertices.Length];
+            for (int i = 0; i < sources.Length; i++)
+                Array.Copy(normals, 3 * sources[i], texturedNormals, 3 * i, 3);
+            Texture pixels = texture.Value;
+            using MemoryStream png = new MemoryStream();
+            Model.Export.PngWriter.WriteRgbFromBgra(png, pixels.Pixels, pixels.Width, pixels.Height);
+            return new Model.Export.Gltf(name, vertices, texturedNormals, indices) { TextureCoordinates = coordinates, TexturePng = png.ToArray() };
         }
 
         /// <summary>

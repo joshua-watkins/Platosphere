@@ -148,5 +148,14 @@ namespace PlateCarree
             };
         }
 
+        /// <summary>File > Export...'s dialog: the format and its options. Returns false if cancelled.</summary>
+        public static async Task<bool> AskExportSettingsAsync(ViewModel.ExportSettings settings)
+        {
+            if (MainWindow?.Content?.XamlRoot == null)
+                return false;
+            View.ExportDialog dialog = new View.ExportDialog(settings) { XamlRoot = MainWindow.Content.XamlRoot };
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+
     }
 }

@@ -59,7 +59,12 @@
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
                 <MenuFlyoutSeparator/>
-                <MenuFlyoutItem Text="Export as Wavefront OBJ..." Command="{x:Bind Path=VM.ExportTab}"/>
+                <!-- Apart from saving: saving keeps the settings and maps; exporting writes what was generated. -->
+                <MenuFlyoutItem Text="Export..." Command="{x:Bind Path=VM.ExportTab}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="E"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
                 <MenuFlyoutSeparator/>
                 <MenuFlyoutItem Text="Exit" KeyboardAcceleratorTextOverride="Alt+F4" Click="Exit"/>
             </MenuBarItem>

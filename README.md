@@ -61,8 +61,9 @@ points instead of four.
 
    Either map can be read the other way round, since data sets differ.
    - coloured by the **vegetation** map, if there is one, or else white.
-4. **View and export.** The mesh is drawn with Direct3D 11. Export writes it
-   as a Wavefront OBJ file.
+4. **View and export.** The mesh is drawn with Direct3D 11. File > Export...
+   writes it for other programs: glTF for game engines, OBJ, an SVG map or an
+   Unreal heightmap (see [Files](#files)).
 
 Generating runs in the background, so the window stays responsive, and each
 world is built from the settings at the moment you pressed Generate.
@@ -137,7 +138,17 @@ In a world tab:
 - Before a world is generated, the view shows the chosen geometry as it is
   before subdivision.
 
-**File** has New, Open, Save, Save as and Export.
+**File** has New, Open, Save, Save as and Export... (Ctrl+E). Export asks for
+a format and its options, then where to write it:
+
+- **glTF** (`.glb`, or `.gltf` with its `.bin` and texture beside it), for Godot,
+  Unity, Unreal and Blender.
+- **Wavefront OBJ.**
+- **SVG map:** the coastline, contour lines every 500 m (every fifth heavier),
+  a graticule and the outline, traced from the generated mesh. It can be drawn in
+  plate carrée, sinusoidal, Hammer, Mollweide or orthographic, centred on any
+  longitude (and, for orthographic, latitude).
+- **Unreal heightmap:** a 16-bit PNG or raw `.r16`, with a note of the scale.
 
 ### Resolution
 
@@ -175,7 +186,10 @@ within the usual range.
 | --- | --- |
 | `.xtw` | **Extensible Terminus World.** The world's settings as XML: name, geometry, resolution, tilt, the ellipsoid and heights, the bright-is-high and bright-is-deep settings and the paths of its maps. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
 | `.ptw` | **Packaged Terminus World.** One file holding the settings and copies of the maps: a zip with `world.xtw` and a `maps` folder. Use it to share or archive a world. A package may hold at most 1 GB once extracted; for larger maps, save an `.xtw`. |
+| `.glb`, `.gltf` | **Export.** The generated mesh as glTF 2.0, as game engines expect it: metres, +Y to the north pole, normals, and the vegetation map as its texture (or, without one, vertex colours). A `.gltf` refers to a `.bin` and a `.png` of the same name beside it; a `.glb` holds everything. |
 | `.obj` | **Export.** The generated mesh as Wavefront OBJ: vertices in kilometres with +Z pointing to the north pole, each vertex's colour as three extra values after its position, and triangles wound counter-clockwise seen from outside. |
+| `.svg` | **Export.** A vector map traced from the generated mesh. Each layer (ocean, graticule, depth contours, height contours, coastline, outline) is its own group or path, styled by a `<style>` block an editor can change. |
+| `.png`, `.r16` | **Export.** An Unreal Engine landscape heightmap: plate carrée, 16-bit, sea level at 32768, sized in whole 127-quad components (1017 × 509 up to 8129 × 4065). A `.txt` beside it gives the X, Y and Z scale for true proportions. |
 
 The generated mesh isn't saved with the world: it's rebuilt from the maps, and
 Export is how to keep it. Every setting in the panel is saved, and so is the

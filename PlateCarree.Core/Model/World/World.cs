@@ -204,6 +204,7 @@ namespace PlateCarree.Model.World
             Colors.Clear();
             Colors.Capacity = VertexList.Count;
             coordinates = GetCoordinates();
+            elevations = new float[VertexList.Count];
             for (int i = 0; i < VertexList.Count; i++)
             {
                 // Trig uses radians; the pickers take degrees.
@@ -224,8 +225,8 @@ namespace PlateCarree.Model.World
                     Z = ellipsoid.Z / (geoid.C * geoid.C)
                 }.Normalize();
                 // bathPicker returns signed depth (negative below sea level), so it is added, not subtracted.
-                Vertex elevation = normal * (topoPicker(longitude, latitude) + bathPicker(longitude, latitude));
-                VertexList[i] = ellipsoid + elevation;
+                elevations[i] = topoPicker(longitude, latitude) + bathPicker(longitude, latitude);
+                VertexList[i] = ellipsoid + normal * elevations[i];
 
                 Colors.Add(new Vertex()
                 {
@@ -264,6 +265,74 @@ namespace PlateCarree.Model.World
 
         /// <summary>Each vertex's longitude and latitude, once maps are applied (when its position no longer gives them).</summary>
         private (float Longitude, float Latitude)[] coordinates;
+
+        /// <summary>Each vertex's height above sea level (negative below it), in the geoid's units; null until maps are applied.</summary>
+        private float[] elevations;
+
+        /// <summary>True once <see cref="ApplyMaps"/> has given the vertices their heights and colours.</summary>
+        public bool IsMapped => elevations != null;
+
+        /// <summary>
+        /// Each vertex's height above sea level (negative below it), in the geoid's units (km for the presets), in the
+        /// order of <see cref="GetVertexBuffer"/>. Before maps are applied, every vertex is at sea level.
+        /// </summary>
+        public float[] GetElevations() => (float[])elevations?.Clone() ?? new float[VertexList.Count];
+
+        /// <summary>
+        /// Each vertex's direction from the centre on the unit sphere, as x, y, z triples: where the maps were read
+        /// for it. Its longitude and latitude, not its position, which an ellipsoid and its height move.
+        /// </summary>
+        public float[] GetDirections()
+        {
+            (float Longitude, float Latitude)[] lonLat = GetCoordinates();
+            float[] buffer = new float[lonLat.Length * 3];
+            for (int i = 0; i < lonLat.Length; i++)
+            {
+                float longitude = lonLat[i].Longitude * MathF.PI / 180f, latitude = lonLat[i].Latitude * MathF.PI / 180f;
+                buffer[3 * i] = MathF.Cos(latitude) * MathF.Cos(longitude);
+                buffer[3 * i + 1] = MathF.Cos(latitude) * MathF.Sin(longitude);
+                buffer[3 * i + 2] = MathF.Sin(latitude);
+            }
+            return buffer;
+        }
+
+        /// <summary>
+        /// Each vertex's normal, pointing out of the world, as x, y, z triples in the order of
+        /// <see cref="GetVertexBuffer"/>: the average of its triangles' normals, each weighted by the triangle's area.
+        /// </summary>
+        public float[] GetNormals()
+        {
+            float[] normals = new float[VertexList.Count * 3];
+            foreach (Face f in Faces)
+            {
+                Vertex a = VertexList[f.A], b = VertexList[f.B], c = VertexList[f.C];
+                // The faces are wound so (B − A) × (C − A) points inwards (see AddTriangle): the cross product the
+                // other way round points out, and its length is twice the area.
+                float ux = c.X - a.X, uy = c.Y - a.Y, uz = c.Z - a.Z, vx = b.X - a.X, vy = b.Y - a.Y, vz = b.Z - a.Z;
+                float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+                Add(f.A);
+                Add(f.B);
+                Add(f.C);
+
+                void Add(int i)
+                {
+                    normals[3 * i] += nx;
+                    normals[3 * i + 1] += ny;
+                    normals[3 * i + 2] += nz;
+                }
+            }
+            for (int i = 0; i < normals.Length; i += 3)
+            {
+                float length = MathF.Sqrt(normals[i] * normals[i] + normals[i + 1] * normals[i + 1] + normals[i + 2] * normals[i + 2]);
+                if (length > 0)
+                {
+                    normals[i] /= length;
+                    normals[i + 1] /= length;
+                    normals[i + 2] /= length;
+                }
+            }
+            return normals;
+        }
 
         /// <summary>
         /// Each vertex's longitude and latitude in degrees, from its direction from the origin. Before maps are
@@ -312,11 +381,18 @@ namespace PlateCarree.Model.World
         /// face, at every level) can't be fixed this way: that triangle surrounds every longitude. It shows a small
         /// twist there.
         /// </remarks>
-        public (float[] Vertices, float[] Coordinates, int[] Indices) GetTexturedBuffers()
+        public (float[] Vertices, float[] Coordinates, int[] Indices) GetTexturedBuffers() => GetTexturedBuffers(out _);
+
+        /// <summary>
+        /// As <see cref="GetTexturedBuffers()"/>, and for each of its vertices, the world vertex it is (or copies), so
+        /// per-vertex values such as normals can be given to the copies too.
+        /// </summary>
+        public (float[] Vertices, float[] Coordinates, int[] Indices) GetTexturedBuffers(out int[] sources)
         {
             (float Longitude, float Latitude)[] lonLat = GetCoordinates();
             int count = VertexList.Count;
             List<Vertex> positions = new List<Vertex>(VertexList);
+            List<int> sourceList = new List<int>(Enumerable.Range(0, count));
             List<float> us = new List<float>(count), vs = new List<float>(count);
             bool[] isPole = new bool[count];
             for (int i = 0; i < count; i++)
@@ -335,6 +411,7 @@ namespace PlateCarree.Model.World
                 {
                     copy = positions.Count;
                     positions.Add(VertexList[vertex]);
+                    sourceList.Add(vertex);
                     us.Add(u);
                     vs.Add(vs[vertex]);
                     copies.Add((vertex, u), copy);
@@ -384,6 +461,7 @@ namespace PlateCarree.Model.World
                 coordinateBuffer[2 * i] = us[i];
                 coordinateBuffer[2 * i + 1] = vs[i];
             }
+            sources = sourceList.ToArray();
             return (Flatten(positions), coordinateBuffer, indices);
         }
 

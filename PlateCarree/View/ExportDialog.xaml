@@ -1,0 +1,53 @@
+<ContentDialog
+    x:Class="PlateCarree.View.ExportDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Style="{StaticResource AppContentDialogStyle}"
+    Title="Export"
+    PrimaryButtonText="Export..."
+    CloseButtonText="Cancel"
+    DefaultButton="Primary"
+    AutomationProperties.AutomationId="ExportDialog">
+    <!-- What to export: the format, then the options only that format has. -->
+    <StackPanel Spacing="8" Width="360">
+        <ComboBox Header="Format" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="ExportFormat" AutomationProperties.Name="Format"
+                  ItemsSource="{x:Bind Path=Settings.FormatNames}" SelectedItem="{x:Bind Path=Settings.FormatName, Mode=TwoWay}"/>
+        <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource SecondaryContentBrush}" Text="{x:Bind Path=Description(Settings.Format), Mode=OneWay}"/>
+
+        <StackPanel Spacing="8" Visibility="{x:Bind Path=Settings.IsSvg, Mode=OneWay}">
+            <ComboBox Header="Projection" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="ExportProjection" AutomationProperties.Name="Projection"
+                      ItemsSource="{x:Bind Path=Settings.ProjectionNames}" SelectedItem="{x:Bind Path=Settings.ProjectionName, Mode=TwoWay}"/>
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <NumberBox Header="Centre longitude (°)" AutomationProperties.AutomationId="ExportCentreLongitude" AutomationProperties.Name="Centre longitude"
+                           Minimum="-180" Maximum="180" SpinButtonPlacementMode="Compact" Value="{x:Bind Path=Settings.CentreLongitude, Mode=TwoWay}"/>
+                <NumberBox Grid.Column="1" Header="Centre latitude (°)" AutomationProperties.AutomationId="ExportCentreLatitude" AutomationProperties.Name="Centre latitude"
+                           ToolTipService.ToolTip="Orthographic only: the latitude the globe is seen from"
+                           Minimum="-90" Maximum="90" SpinButtonPlacementMode="Compact" IsEnabled="{x:Bind Path=Settings.IsOrthographic, Mode=OneWay}"
+                           Value="{x:Bind Path=Settings.CentreLatitude, Mode=TwoWay}"/>
+            </Grid>
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <NumberBox Header="Width (px)" AutomationProperties.AutomationId="ExportWidth" AutomationProperties.Name="Width"
+                           Minimum="{x:Bind Path=Settings.MinWidth}" Maximum="{x:Bind Path=Settings.MaxWidth}" Value="{x:Bind Path=Settings.Width, Mode=TwoWay}"/>
+                <NumberBox Grid.Column="1" Header="Contours (m)" AutomationProperties.AutomationId="ExportContourInterval" AutomationProperties.Name="Contour interval"
+                           ToolTipService.ToolTip="Metres between contour lines; every fifth is drawn heavier"
+                           Minimum="10" Maximum="10000" Value="{x:Bind Path=Settings.ContourInterval, Mode=TwoWay}"/>
+                <NumberBox Grid.Column="2" Header="Graticule (°)" AutomationProperties.AutomationId="ExportGraticule" AutomationProperties.Name="Graticule spacing"
+                           ToolTipService.ToolTip="Degrees between lines of latitude and longitude; 0 for none"
+                           Minimum="0" Maximum="90" Value="{x:Bind Path=Settings.GraticuleSpacing, Mode=TwoWay}"/>
+            </Grid>
+        </StackPanel>
+
+        <ComboBox Header="Size (vertices)" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="ExportHeightmapSize" AutomationProperties.Name="Heightmap size"
+                  ItemsSource="{x:Bind Path=Settings.SizeNames}" SelectedItem="{x:Bind Path=Settings.HeightmapSize, Mode=TwoWay}"
+                  Visibility="{x:Bind Path=Settings.IsUnreal, Mode=OneWay}"/>
+    </StackPanel>
+</ContentDialog>
