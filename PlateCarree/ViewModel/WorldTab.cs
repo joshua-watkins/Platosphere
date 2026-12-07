@@ -611,31 +611,22 @@ namespace PlateCarree.ViewModel
                     geometry = value;
                     OnPropertyChanged(nameof(Geometry));
                     OnPropertyChanged(nameof(GeometryName));
-                    OnPropertyChanged(nameof(IsPlatonicGeometry));
                     OnPropertyChanged(nameof(PreviewMesh));
                     OnResolutionWarningChanged();
                     UpdateAutoResolution(); // The same level is a different size on another solid.
                 }
             }
         }
-        public bool IsPlatonicGeometry => Geometry != Geometry.Unknown && Geometry != Geometry.Projection;
+        /// <summary>The Base list: the solids, then the latitude-longitude grid. A world from maps starts on the octahedron.</summary>
+        public List<string> BaseGeometries { get; } = Bases.Names(includeGrid: true);
 
-        // WinUI 3 can't display boxed .NET enums in a ComboBox (items render blank), so the picker binds to names.
-        // The stacked tetrahedron sits beside the tetrahedron, though it was added last.
-        private static readonly Geometry[] PlatonicOrder =
-            { Geometry.Tetrahedron, Geometry.StackedTetrahedron, Geometry.Cube, Geometry.Octahedron, Geometry.Dodecahedron, Geometry.Icosahedron };
-
-        /// <summary>A geometry's shown name: its own, with spaces between words ("Stacked tetrahedron").</summary>
-        public static string DisplayName(Geometry geometry)
-            => System.Text.RegularExpressions.Regex.Replace(geometry.ToString(), "(?<=[a-z])([A-Z])", m => " " + m.Value.ToLowerInvariant());
-
-        public List<string> PlatonicGeometries { get; } = PlatonicOrder.Select(DisplayName).ToList();
+        /// <summary>The base by its shown name, for the Base list. A name that isn't one of <see cref="BaseGeometries"/> is ignored.</summary>
         public string GeometryName
         {
-            get => DisplayName(Geometry);
+            get => Bases.DisplayName(Geometry);
             set
             {
-                if (PlatonicOrder.FirstOrDefault(g => DisplayName(g) == value) is Geometry chosen && chosen != Geometry.Unknown)
+                if (Bases.Find(value, includeGrid: true) is Geometry chosen)
                     Geometry = chosen;
             }
         }

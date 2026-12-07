@@ -1,5 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using PlateCarree.Model.World;
 
 namespace PlateCarree.ViewModel
 {
@@ -15,8 +14,7 @@ namespace PlateCarree.ViewModel
             Title = "New";
             Main = main;
 
-            NewProjection = new RelayCommand(() => main.Replace(this, new WorldTab(Geometry.Projection)));
-            NewPlatonicSolid = new RelayCommand(() => main.Replace(this, new WorldTab(Geometry.Tetrahedron)));
+            NewFromMaps = new RelayCommand(() => main.Replace(this, new WorldTab(Bases.Default)));
             OpenFile = new AsyncRelayCommand(async () =>
             {
                 string path = await Main.PickWorldFileAsync();
@@ -33,9 +31,8 @@ namespace PlateCarree.ViewModel
 
         public Main Main { get; }
 
-        public RelayCommand NewProjection { get; private set; }
-
-        public RelayCommand NewPlatonicSolid { get; private set; }
+        /// <summary>A world built from topography, bathymetry and vegetation maps, on the octahedron to start with.</summary>
+        public RelayCommand NewFromMaps { get; private set; }
 
         /// <summary>Asks for a world file and opens it.</summary>
         public AsyncRelayCommand OpenFile { get; private set; }

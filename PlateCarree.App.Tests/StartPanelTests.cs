@@ -20,11 +20,11 @@ namespace PlateCarree.ViewModelTests
             Main main = NewMain();
             Assert.IsTrue(main.HasNoTabs);
 
-            main.Home.NewPlatonicSolid.Execute();
+            main.Home.NewFromMaps.Execute();
 
             WorldTab tab = (WorldTab)main.OpenTabs.Single();
             Assert.AreSame(tab, main.ActiveTab);
-            Assert.AreEqual(Geometry.Tetrahedron, tab.Geometry);
+            Assert.AreEqual(Geometry.Octahedron, tab.Geometry);
             Assert.IsFalse(main.Home.IsClosed, "the start panel is kept for when the tabs are closed");
         }
 
@@ -32,11 +32,11 @@ namespace PlateCarree.ViewModelTests
         public void FromANewTab_ANewWorldTakesItsPlace()
         {
             Main main = NewMain();
-            main.Home.NewProjection.Execute();
+            main.Home.NewFromMaps.Execute();
             main.NewTab.Execute();
             NewTab newTab = (NewTab)main.OpenTabs[1];
 
-            newTab.NewProjection.Execute();
+            newTab.NewFromMaps.Execute();
 
             Assert.HasCount(2, main.OpenTabs);
             Assert.IsInstanceOfType<WorldTab>(main.OpenTabs[1]);

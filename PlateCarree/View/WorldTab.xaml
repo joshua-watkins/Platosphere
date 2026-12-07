@@ -62,8 +62,10 @@
                 </StackPanel.Resources>
                 <TextBlock Margin="12,0" Text="Name"/>
                 <TextBox Text="{x:Bind Path=VM.Name, Mode=TwoWay}"/>
-                <TextBlock Margin="12,0" Text="Platonic Base" Visibility="{x:Bind Path=VM.IsPlatonicGeometry}"/>
-                <ComboBox HorizontalAlignment="Stretch" AutomationProperties.AutomationId="PlatonicBase" ItemsSource="{x:Bind Path=VM.PlatonicGeometries}" SelectedItem="{x:Bind Path=VM.GeometryName, Mode=TwoWay}" Visibility="{x:Bind Path=VM.IsPlatonicGeometry}"/>
+                <TextBlock Margin="12,0" Text="Base"/>
+                <ComboBox HorizontalAlignment="Stretch" AutomationProperties.AutomationId="Base" AutomationProperties.Name="Base"
+                          ToolTipService.ToolTip="The shape the world's mesh is built on: a Platonic solid, subdivided, or a latitude-longitude grid"
+                          ItemsSource="{x:Bind Path=VM.BaseGeometries}" SelectedItem="{x:Bind Path=VM.GeometryName, Mode=TwoWay}"/>
                 <!-- The shape at sea level, and the heights the maps' ends stand for. A preset sets all five; Custom lets
                      the axes be typed. -->
                 <TextBlock Margin="12,0" Text="Ellipsoid"/>

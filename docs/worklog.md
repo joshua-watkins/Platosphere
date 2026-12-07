@@ -2673,6 +2673,26 @@ updates as settings change, and Generate builds the full world.
 I checked all three in the app with screenshots: the dialog in dark Solarized, the eight empty
 bathymetry tiles as buttons, and the window icon and title-bar globe changing to the fine line drawing.
 
+### 55. Your answers on the broader vision, and the start page (item 8)
+
+Your answers to section 53's questions:
+- **SVG maps** trace the land and contours from the generated 3D world, and every projection the app has is
+  offered for the output, not only plate carrée.
+- **Engine export:** glTF as both `.glb` and `.gltf`, and an Unreal heightmap, as long as it needs no new
+  dependency. These all go under a File menu item **Export...**, kept apart from saving.
+- **Procedural** is modular: each stage (a to e) can be switched on or off. All five get built, then tuned.
+- **From maps** shows the base list with the latitude-longitude grid in it, starting on the octahedron. The
+  Procedural list leaves the grid out.
+
+This step does the start page:
+- **From maps** replaces *Projection* and *Platonic Solid*. It opens the world tab on the octahedron.
+- The world tab's **Base** list (it was *Platonic Base*, hidden for the grid) is always shown. It has the six
+  solids, then *Latitude-longitude grid*, so a grid world can now become a solid world and back. Its
+  automation id is now `Base`.
+- The names and order live in one place, `ViewModel.Bases`, for the procedural tab to share with
+  `includeGrid: false`.
+- The start page keeps the middle place for **Procedural**, which comes with its tab.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

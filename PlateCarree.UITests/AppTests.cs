@@ -46,7 +46,7 @@ namespace PlateCarree.UITests
         public void TheMenus_OpenWithTheMouse_ThoughTheTitleBarDragsTheWindow()
         {
             app = AppSession.Launch(DataFolder);
-            app.WaitForName("Projection");
+            app.WaitForName("From maps");
 
             app.Click(app.WaitForName("File"));
 
@@ -58,7 +58,7 @@ namespace PlateCarree.UITests
         public void TheTitleBar_DragsTheWindow()
         {
             app = AppSession.Launch(DataFolder);
-            app.WaitForName("Projection");
+            app.WaitForName("From maps");
             WindowPattern window = (WindowPattern)app.Window.GetCurrentPattern(WindowPattern.Pattern);
             window.SetWindowVisualState(WindowVisualState.Normal); // A maximized window can't be dragged by a little.
 
@@ -117,37 +117,36 @@ namespace PlateCarree.UITests
             app = AppSession.Launch(DataFolder);
 
             app.WaitForName("Plate Carrée World Generator");
-            Assert.IsTrue(app.IsEnabled("Projection"));
-            Assert.IsTrue(app.IsEnabled("Platonic Solid"));
+            Assert.IsTrue(app.IsEnabled("From maps"));
             Assert.IsTrue(app.IsEnabled("Open file..."));
         }
 
         [TestMethod]
-        public void PlatonicSolid_OpensANewWorldThatNeedsATopographyMap()
+        public void FromMaps_OpensANewWorldThatNeedsATopographyMap()
         {
             app = AppSession.Launch(DataFolder);
 
-            app.Invoke("Platonic Solid");
+            app.Invoke("From maps");
 
             app.WaitForName("Generate World");
             Assert.HasCount(1, app.TabNames());
-            Assert.IsNotNull(app.FindById("PlatonicBase"));
+            Assert.IsNotNull(app.FindById("Base"));
             Assert.IsFalse(app.IsEnabled("Generate World"), "nothing to generate from until a topography map is chosen");
         }
 
         [TestMethod]
-        public void ChoosingAPlatonicBase_ShowsThatSolid()
+        public void ChoosingABase_ShowsThatSolid()
         {
             app = AppSession.Launch(DataFolder);
-            app.Invoke("Platonic Solid");
+            app.Invoke("From maps");
             app.WaitForName("Generate World");
-            using Bitmap tetrahedron = SettledCapture();
-            SaveCapture(tetrahedron, "tetrahedron");
+            using Bitmap octahedron = SettledCapture();
+            SaveCapture(octahedron, "octahedron");
 
-            app.Select("PlatonicBase", "Cube");
+            app.Select("Base", "Cube");
 
-            Assert.AreEqual("Cube", app.SelectedName("PlatonicBase"));
-            AppSession.Poll(() => { using Bitmap now = app.Capture(); return ViewDifference(tetrahedron, now); },
+            Assert.AreEqual("Cube", app.SelectedName("Base"));
+            AppSession.Poll(() => { using Bitmap now = app.Capture(); return ViewDifference(octahedron, now); },
                 difference => difference > 0.01, "the cube to be drawn");
             using Bitmap cube = SettledCapture();
             SaveCapture(cube, "cube");
@@ -157,7 +156,7 @@ namespace PlateCarree.UITests
         public void DraggingTheWorld_TurnsItAndMovesTheSliders()
         {
             app = AppSession.Launch(DataFolder);
-            app.Invoke("Platonic Solid");
+            app.Invoke("From maps");
             app.WaitForName("Generate World");
             Assert.AreEqual((0.0, 0.0), (app.GetValue("ViewLatitude"), app.GetValue("ViewLongitude")));
 
@@ -196,7 +195,7 @@ namespace PlateCarree.UITests
 
             app.WaitForName("Generate World");
             CollectionAssert.AreEqual(new[] { "Test world" }, app.TabNames());
-            Assert.AreEqual("Icosahedron", app.SelectedName("PlatonicBase"));
+            Assert.AreEqual("Icosahedron", app.SelectedName("Base"));
             Assert.AreEqual(6, app.GetValue("Resolution"));
             Assert.AreEqual(23, app.GetValue("Tilt"));
             AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
@@ -387,7 +386,7 @@ namespace PlateCarree.UITests
 
             app.Invoke("Add New Tab");
             AppSession.Poll(app.TabNames, names => names.SequenceEqual(new[] { "Test world", "New" }), "the New tab");
-            app.WaitForName("Platonic Solid");
+            app.WaitForName("From maps");
 
             app.CloseTab("New");
             AppSession.Poll(app.TabNames, names => names.SequenceEqual(new[] { "Test world" }), "the New tab to close");
@@ -461,7 +460,7 @@ namespace PlateCarree.UITests
             app = AppSession.Launch(DataFolder, WriteSetup());
             app.WaitForName("Generate World");
             app.Invoke("Add New Tab");
-            app.Invoke("Platonic Solid");
+            app.Invoke("From maps");
             AppSession.Poll(app.TabNames, names => names.Length == 2 && names[1].StartsWith("World", StringComparison.Ordinal), "a second world tab");
             string second = app.TabNames()[1];
 
@@ -469,7 +468,7 @@ namespace PlateCarree.UITests
 
             AppSession.Poll(app.TabNames, names => names.SequenceEqual(new[] { second }), "only the second tab");
             Assert.IsNull(app.FindByName("Something went wrong"));
-            Assert.IsNotNull(app.FindById("PlatonicBase"), "the remaining tab still shows its settings");
+            Assert.IsNotNull(app.FindById("Base"), "the remaining tab still shows its settings");
         }
 
         [TestMethod]
@@ -516,7 +515,7 @@ namespace PlateCarree.UITests
             app = AppSession.Launch(DataFolder, package);
             app.WaitForName("Generate World");
             CollectionAssert.AreEqual(new[] { "Packaged world" }, app.TabNames());
-            Assert.AreEqual("Octahedron", app.SelectedName("PlatonicBase"));
+            Assert.AreEqual("Octahedron", app.SelectedName("Base"));
             Assert.AreEqual(-40, app.GetValue("Tilt"));
             AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
 

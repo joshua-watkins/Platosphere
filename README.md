@@ -30,7 +30,7 @@ Every vertex then looks up the map at its own latitude and longitude. The
 result covers the globe evenly, poles included, and the detail goes where the
 world is rather than where the map's pixels are.
 
-The latitude/longitude grid is available too, as the **Projection** geometry,
+The latitude-longitude grid is available too, as a base,
 for comparison and for maps that suit it. So is the **stacked tetrahedron**
 (a triangular bipyramid): two tetrahedra joined at a face, with a vertex at
 each pole and three on the equator, like the octahedron with three equator
@@ -39,7 +39,7 @@ points instead of four.
 ## How a world is built
 
 1. **Choose a geometry and a resolution.** The geometry is one of the five
-   Platonic solids, the stacked tetrahedron or the Projection grid. Each resolution step splits every
+   Platonic solids, the stacked tetrahedron or the latitude-longitude grid; the octahedron to start with. Each resolution step splits every
    triangle into four, so it multiplies the mesh by four (see
    [Resolution](#resolution)).
 2. **Subdivide.** The solid's faces (squares and pentagons are first split
@@ -69,8 +69,7 @@ world is built from the settings at the moment you pressed Generate.
 
 ## Using the app
 
-The app opens to the start panel. Start a **Platonic Solid** or **Projection**
-world, open a saved one, or pick one from the **Recent** list of worlds you've
+The app opens to the start panel. Start a world **From maps**, open a saved one, or pick one from the **Recent** list of worlds you've
 opened or saved. Each world is a tab; **+** opens a new tab with the same
 panel, and each tab's **×** closes it (File > Close tab, Ctrl+W, does the
 same). With every tab closed, the start panel comes back.
@@ -102,7 +101,9 @@ In a world tab:
   ground or the deepest water and black is sea level; unchecked, the reverse.
   Bright is high starts checked and Bright is deep unchecked: white is high
   ground and black deep water, as in most elevation maps.
-- **Platonic Base:** which solid to subdivide.
+- **Base:** the shape the mesh is built on: a Platonic solid or the stacked
+  tetrahedron, subdivided, or the latitude-longitude grid. A new world starts on
+  the octahedron.
 - **Ellipsoid:** the world's shape at sea level. The presets are WGS84,
   GRS80, International 1924, Clarke 1866, a sphere of the Earth's mean radius,
   the Moon and Mars. Choosing one sets its three semi-axes (**a** and **b** in

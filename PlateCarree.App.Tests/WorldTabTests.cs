@@ -79,7 +79,7 @@ namespace PlateCarree.ViewModelTests
             CollectionAssert.AreEqual(new[]
             {
                 "IsDirty", "Resolution", "ResolutionWarning", "HasResolutionWarning", // The first change is unsaved.
-                "Geometry", "GeometryName", "IsPlatonicGeometry", "PreviewMesh", "ResolutionWarning", "HasResolutionWarning",
+                "Geometry", "GeometryName", "PreviewMesh", "ResolutionWarning", "HasResolutionWarning",
             }, changed);
         }
 
@@ -116,10 +116,10 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
-        public void GeometryName_SelectsTheSolid()
+        public void GeometryName_SelectsTheBase()
         {
             WorldTab tab = new WorldTab(Geometry.Tetrahedron);
-            CollectionAssert.AreEqual(new[] { "Tetrahedron", "Stacked tetrahedron", "Cube", "Octahedron", "Dodecahedron", "Icosahedron" }, tab.PlatonicGeometries);
+            CollectionAssert.AreEqual(new[] { "Tetrahedron", "Stacked tetrahedron", "Cube", "Octahedron", "Dodecahedron", "Icosahedron", "Latitude-longitude grid" }, tab.BaseGeometries);
 
             tab.GeometryName = "Cube";
             Assert.AreEqual(Geometry.Cube, tab.Geometry);
@@ -132,15 +132,12 @@ namespace PlateCarree.ViewModelTests
 
             tab.GeometryName = "Torus"; // Not a geometry: ignored.
             Assert.AreEqual(Geometry.StackedTetrahedron, tab.Geometry);
-            tab.GeometryName = "Projection"; // Not a solid: ignored.
+            tab.GeometryName = "Projection"; // Not a shown name: ignored.
             Assert.AreEqual(Geometry.StackedTetrahedron, tab.Geometry);
-        }
 
-        [TestMethod]
-        public void IsPlatonicGeometry()
-        {
-            Assert.IsTrue(new WorldTab(Geometry.Octahedron).IsPlatonicGeometry);
-            Assert.IsFalse(new WorldTab(Geometry.Projection).IsPlatonicGeometry);
+            tab.GeometryName = "Latitude-longitude grid"; // A world from maps can use the grid.
+            Assert.AreEqual(Geometry.Projection, tab.Geometry);
+            Assert.AreEqual("Latitude-longitude grid", tab.GeometryName);
         }
 
         [TestMethod]

@@ -127,24 +127,15 @@ namespace PlateCarree.ViewModelTests
             Assert.IsTrue(chooser.IsActive);
             Assert.IsFalse(main.SaveTab.CanExecute(null), "nothing to save on the New tab");
 
-            chooser.NewPlatonicSolid.Execute();
+            chooser.NewFromMaps.Execute();
 
             WorldTab world = (WorldTab)main.ActiveTab;
-            Assert.AreEqual(Geometry.Tetrahedron, world.Geometry);
+            Assert.AreEqual(Geometry.Octahedron, world.Geometry, "a world from maps starts on the octahedron");
             Assert.HasCount(1, main.OpenTabs, "the New tab is replaced, not added to");
             Assert.IsTrue(world.IsActive);
             Assert.IsTrue(main.SaveTab.CanExecute(null));
             Assert.IsTrue(main.SaveTabAs.CanExecute(null));
             Assert.IsFalse(main.ExportTab.CanExecute(null), "nothing generated yet");
-        }
-
-        [TestMethod]
-        public void Main_NewProjection()
-        {
-            Main main = new Main();
-            main.NewTab.Execute();
-            ((NewTab)main.ActiveTab).NewProjection.Execute();
-            Assert.AreEqual(Geometry.Projection, ((WorldTab)main.ActiveTab).Geometry);
         }
 
         [TestMethod]
