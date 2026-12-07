@@ -2556,6 +2556,103 @@ then Americas, Atlantic, Europe and Africa, North America, Asia and Australia, a
   globe has its SVG and icon.
 - In the app, with a scratch data folder: the submenu lists the seven icons with the logo ticked. Choosing
   Atlantic changed the title bar's logo and the window's own icon, and saved `AppIcon=Atlantic`.
+### 53. The broader vision: the plan (item 8)
+
+Four pieces: a reworked start page, SVG maps, export for game engines, and worlds generated from scratch.
+Nothing here is built yet.
+
+**1. The start page**
+- **From maps** replaces *Projection*: a world built from topography, bathymetry and vegetation images. Its
+  **Base** list has the five Platonic solids, the stacked tetrahedron and today's latitude-longitude grid,
+  and starts on the **octahedron**. This is today's world tab with a different default; worlds already saved
+  open as they are.
+- **Procedural** replaces *Platonic Solid*: a new kind of tab that makes a world from a seed and a few
+  settings (part 4). It uses the same base solids, the same view and the same Generate.
+- **Open file...** stays.
+
+**2. SVG maps** (File > Export ▸ SVG map...)
+- **What's drawn**, each layer an SVG group so it can be restyled or hidden in an editor:
+  - the coastline;
+  - contour lines above and below sea level, at a chosen interval (500 m by default), with every fifth one
+    heavier;
+  - the graticule (every 15° by default);
+  - the map's outline.
+- **Projections:** plate carrée, sinusoidal, Hammer and Mollweide, which the app already has, and a new
+  **orthographic** (the globe as seen from space), centred on any latitude and longitude. Each map can be
+  centred on any longitude.
+- **Where the lines come from:** the generated world's mesh, by marching triangles. Each triangle's three
+  heights give the stretch of a contour that crosses it, and the stretches join into lines. Working on the
+  mesh, not the maps:
+  - it draws exactly the world you see;
+  - it works on every base solid;
+  - it works for procedural worlds, which have no maps.
+- **Then the lines are projected.** They're split where they cross the date line (or the edge of an
+  orthographic view), and simplified to about a tenth of a pixel at the chosen size, so the file stays
+  small.
+- **Tests:** a cone's contours are circles of the right radii; lines join without gaps; lines crossing the
+  date line split cleanly; the SVG parses.
+
+**3. Export for game engines** (File > Export ▸ glTF...)
+- **glTF 2.0 binary (.glb).** Godot, Unity (with its glTF package), Unreal and Blender all import it, and it
+  carries everything in one file:
+  - positions, normals, and 32-bit indices;
+  - the vegetation map as a texture, with texture coordinates (the seam copies the textured view already
+    makes);
+  - or vertex colours when there's no vegetation map.
+- **Units and axes:** metres, Y up, as glTF asks; this app works in kilometres with Z up.
+- **Optional extra files** for engines that displace a smooth sphere instead: the height as a 16-bit plate
+  carrée PNG, and a normal map.
+- OBJ stays as it is.
+
+**4. Worlds from scratch**
+
+This is the largest piece, and it's built in stages. Each stage works end to end, and each later one makes
+the worlds more realistic.
+- **a. Noise.** Heights from fractal noise sampled in 3D on the sphere, so there's no seam or pole pinch.
+  Sea level is set so a chosen share of the surface is land (29% by default, like Earth). Below it, a
+  continental shelf, slope and abyssal plain. Vegetation is coloured by height and latitude.
+- **b. Plates.** The sphere is split into 10 to 20 tectonic plates, each continental or oceanic, with a
+  drift.
+  - Where plates meet, the drift decides the landform:
+    - colliding continents raise mountain ranges;
+    - an ocean plate meeting a continent makes a trench and a coastal range;
+    - plates pulling apart make mid-ocean ridges and rifts.
+  - Noise then adds the detail. This is what makes land look like continents, with ranges along their
+    edges, rather than noise blobs.
+- **c. Climate.**
+  - **Temperature** from latitude, axial tilt and height.
+  - **Rain** from prevailing winds by latitude band (trade winds, westerlies, polar easterlies) carrying
+    moisture inland from the sea, with rain shadows behind mountains.
+  - **Vegetation colour** from a biome table of temperature and rain (Whittaker's): ice, tundra, taiga,
+    temperate forest, grassland, desert, savanna, rainforest.
+- **d. Erosion.** Rain carries soil downhill over the mesh. Valleys cut in, ridges sharpen, and sediment
+  fills basins. Each pass costs time, so the number of passes is a setting.
+- **e. Bake to maps.** The world is written out as three plate carrée maps: 16-bit topography and
+  bathymetry, and colour vegetation. They can be edited elsewhere and opened with From maps.
+
+**Saving:** a procedural world saves its seed and settings (a new `<Procedural>` element in the .xtw), not its
+heights. The same seed and settings always make the same world, on any machine.
+
+**The panel:** seed (with a button for a random one), the number of plates, land share, highest mountains,
+roughness, axial tilt, erosion passes, and the base solid and resolution as today. A low-resolution preview
+updates as settings change, and Generate builds the full world.
+
+**Order of work:**
+1. The start page.
+2. SVG maps, with orthographic.
+3. glTF export.
+4. Procedural, stage by stage: 4a, then 4e (so its worlds can be checked as maps from the start), then 4b,
+   4c and 4d.
+
+**Decisions for you:**
+- **SVG source:** the mesh (above), or the original maps? The maps can be finer than the mesh, but only
+  imported worlds have them. I'd use the mesh, for one way that works for every world.
+- **Engine format:** glTF as above, or do you have a target engine that wants something else (FBX, USD,
+  Unreal heightmaps)?
+- **Realism for procedural:** is plates plus climate (stages a to d) the target, or would noise plus biomes
+  (stage a) be enough for a first version you can try?
+- **From maps' base list:** keep the latitude-longitude grid there, or drop it now that the solids do better
+  near the poles?
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since
