@@ -4,6 +4,19 @@ using System.Numerics;
 
 namespace PlateCarree.Model.Export
 {
+    /// <summary>
+    /// Hashes an edge key (one vertex index in the high 32 bits, the other in the low) by mixing all its bits:
+    /// long's own hash is the halves XORed, which for neighbouring vertices collides almost every time.
+    /// </summary>
+    internal sealed class EdgeKeyComparer : IEqualityComparer<long>
+    {
+        public static readonly EdgeKeyComparer Instance = new EdgeKeyComparer();
+
+        public bool Equals(long x, long y) => x == y;
+
+        public int GetHashCode(long key) => (int)((ulong)key * 0x9E3779B97F4A7C15UL >> 32);
+    }
+
     /// <summary>A line on the globe: points on the unit sphere, in order, and whether it closes back on its start.</summary>
     public sealed record GlobeLine(IReadOnlyList<Vector3> Points, bool IsClosed);
 
@@ -30,7 +43,7 @@ namespace PlateCarree.Model.Export
                 throw new ArgumentException("There must be a direction for each height.");
 
             // Each crossed edge, keyed by its two vertices, gets a point; each crossing triangle a stretch between two.
-            Dictionary<long, int> pointOfEdge = new Dictionary<long, int>();
+            Dictionary<long, int> pointOfEdge = new Dictionary<long, int>(EdgeKeyComparer.Instance);
             List<Vector3> points = new List<Vector3>();
             List<(int A, int B)> stretches = new List<(int, int)>();
             Span<int> corner = stackalloc int[3];

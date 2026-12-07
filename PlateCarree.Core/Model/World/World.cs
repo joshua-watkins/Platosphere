@@ -194,6 +194,27 @@ namespace PlateCarree.Model.World
         /// </remarks>
         /// <exception cref="InvalidOperationException">Maps have already been applied to this world.</exception>
         public void ApplyMaps(Geoid geoid, Func<float, float, float> topoPicker, Func<float, float, float> bathPicker, Func<float, float, int, float> vegiPicker)
+            // bathPicker returns signed depth (negative below sea level), so it is added, not subtracted.
+            => Apply(geoid, (i, lon, lat) => topoPicker(lon, lat) + bathPicker(lon, lat),
+                (i, lon, lat) => new Vertex() { X = vegiPicker(lon, lat, 2), Y = vegiPicker(lon, lat, 1), Z = vegiPicker(lon, lat, 0) });
+
+        /// <summary>
+        /// Moves each vertex onto the geoid, raised by its own height, and gives it its own colour: for worlds made
+        /// vertex by vertex (procedural ones), as <see cref="ApplyMaps"/> does from maps. Also only once.
+        /// </summary>
+        /// <param name="elevations">Each vertex's height above sea level (negative below), in the order of <see cref="GetVertexBuffer"/>.</param>
+        /// <param name="colors">r, g, b from 0 to 1 per vertex.</param>
+        public void ApplyHeights(Geoid geoid, float[] elevations, float[] colors)
+        {
+            ArgumentNullException.ThrowIfNull(elevations);
+            ArgumentNullException.ThrowIfNull(colors);
+            if (elevations.Length != VertexList.Count || colors.Length != 3 * VertexList.Count)
+                throw new ArgumentException("There must be a height and a colour for each vertex.");
+            Apply(geoid, (i, lon, lat) => elevations[i], (i, lon, lat) => new Vertex() { X = colors[3 * i], Y = colors[3 * i + 1], Z = colors[3 * i + 2] });
+        }
+
+        /// <summary>Places each vertex at its height along the geoid's normal, and colours it. Takes vertex, longitude and latitude.</summary>
+        private void Apply(Geoid geoid, Func<int, float, float, float> elevationOf, Func<int, float, float, Vertex> colorOf)
         {
             if (mapsApplied)
                 throw new InvalidOperationException("Maps have already been applied to this world. Create a new world to apply others.");
@@ -224,16 +245,9 @@ namespace PlateCarree.Model.World
                     Y = ellipsoid.Y / (geoid.B * geoid.B),
                     Z = ellipsoid.Z / (geoid.C * geoid.C)
                 }.Normalize();
-                // bathPicker returns signed depth (negative below sea level), so it is added, not subtracted.
-                elevations[i] = topoPicker(longitude, latitude) + bathPicker(longitude, latitude);
+                elevations[i] = elevationOf(i, longitude, latitude);
                 VertexList[i] = ellipsoid + normal * elevations[i];
-
-                Colors.Add(new Vertex()
-                {
-                    X = vegiPicker(longitude, latitude, 2),
-                    Y = vegiPicker(longitude, latitude, 1),
-                    Z = vegiPicker(longitude, latitude, 0)
-                });
+                Colors.Add(colorOf(i, longitude, latitude));
             }
             Geoid = geoid;
         }

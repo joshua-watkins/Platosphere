@@ -80,7 +80,12 @@ namespace PlateCarree.Model
         /// </summary>
         public float? ViewDistance { get; set; }
 
-        /// <summary>A copy that can be changed without affecting this one (every property is a value or a string).</summary>
+        /// <summary>
+        /// For a procedural world, its seed, settings and stages (it has no maps); null for a world from maps.
+        /// </summary>
+        public Procedural.ProceduralSettings Procedural { get; set; }
+
+        /// <summary>A copy that can be changed without affecting this one (every property is a value, a string or an immutable record).</summary>
         public WorldSetup Clone()
         {
             WorldSetup copy = (WorldSetup)MemberwiseClone();
@@ -107,12 +112,52 @@ namespace PlateCarree.Model
                     new XAttribute("a", Axes.A), new XAttribute("b", Axes.B), new XAttribute("c", Axes.C)),
                 new XElement("Heights", new XAttribute("highest", Highest), new XAttribute("deepest", Deepest)),
                 ViewElement(),
+                ProceduralElement(),
                 new XElement("Maps",
                     MapElement("Topography", TopographyPath, TopographyProjection, IsTopographySplit, TopographyTiles, baseDirectory, new XAttribute("brightIsHigh", IsTopographyBrightHigh)),
                     MapElement("Bathymetry", BathymetryPath, BathymetryProjection, IsBathymetrySplit, BathymetryTiles, baseDirectory, new XAttribute("brightIsDeep", IsBathymetryBrightDeep)),
                     MapElement("Vegetation", VegetationPath, VegetationProjection, IsVegetationSplit, VegetationTiles, baseDirectory)));
 
             new XDocument(root).Save(stream);
+        }
+
+        /// <summary>A procedural world's settings, or nothing for a world from maps.</summary>
+        private XElement ProceduralElement()
+        {
+            if (Procedural is not Procedural.ProceduralSettings p)
+                return null;
+            return new XElement("Procedural",
+                new XAttribute("seed", p.Seed),
+                new XAttribute("landShare", p.LandShare), new XAttribute("plates", p.PlateCount),
+                new XAttribute("roughness", p.Roughness), new XAttribute("erosionPasses", p.ErosionPasses),
+                new XElement("Stages",
+                    new XAttribute("noise", p.Noise), new XAttribute("plates", p.Plates), new XAttribute("climate", p.Climate),
+                    new XAttribute("erosion", p.Erosion), new XAttribute("bake", p.Bake)));
+        }
+
+        /// <summary>Reads a procedural world's settings; a value that's missing takes the default.</summary>
+        private static Procedural.ProceduralSettings ParseProcedural(XElement element)
+        {
+            if (element == null)
+                return null;
+            Procedural.ProceduralSettings defaults = new Procedural.ProceduralSettings();
+            XElement stages = element.Element("Stages");
+            Procedural.ProceduralSettings p = new Procedural.ProceduralSettings
+            {
+                Seed = element.Attribute("seed") is XAttribute seed ? ParseInt(seed.Value, "seed") : defaults.Seed,
+                LandShare = element.Attribute("landShare") != null ? ParseFloat(element, "landShare") : defaults.LandShare,
+                PlateCount = element.Attribute("plates") is XAttribute plates ? ParseInt(plates.Value, "plate count") : defaults.PlateCount,
+                Roughness = element.Attribute("roughness") != null ? ParseFloat(element, "roughness") : defaults.Roughness,
+                ErosionPasses = element.Attribute("erosionPasses") is XAttribute passes ? ParseInt(passes.Value, "erosion passes") : defaults.ErosionPasses,
+                Noise = (bool?)stages?.Attribute("noise") ?? defaults.Noise,
+                Plates = (bool?)stages?.Attribute("plates") ?? defaults.Plates,
+                Climate = (bool?)stages?.Attribute("climate") ?? defaults.Climate,
+                Erosion = (bool?)stages?.Attribute("erosion") ?? defaults.Erosion,
+                Bake = (bool?)stages?.Attribute("bake") ?? defaults.Bake,
+            };
+            if (p.Validate() is string error)
+                throw new InvalidDataException(error);
+            return p;
         }
 
         private XElement ViewElement()
@@ -233,6 +278,9 @@ namespace PlateCarree.Model
             }
 
             ParseView(root.Element("View"), setup);
+            setup.Procedural = ParseProcedural(root.Element("Procedural"));
+            if (setup.Procedural != null && setup.Geometry == Geometry.Projection)
+                throw new InvalidDataException("A procedural world is built on a solid, not the latitude-longitude grid.");
 
             XElement maps = root.Element("Maps");
 
