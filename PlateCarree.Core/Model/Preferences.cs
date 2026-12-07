@@ -12,8 +12,11 @@ namespace PlateCarree.Model
     /// </summary>
     public sealed class Preferences
     {
-        /// <summary>The app icons there are: the logo, then the six views of the Earth (see Assets\Globes).</summary>
-        public static IReadOnlyList<string> AppIcons { get; } = new[] { "Logo", "Americas", "Atlantic", "EuropeAfrica", "NorthAmerica", "Asia", "Pacific" };
+        /// <summary>The app icons there are: the logo, the six views of the Earth, then three line drawings of it (see Assets\Globes).</summary>
+        public static IReadOnlyList<string> AppIcons { get; } = new[]
+        {
+            "Logo", "Americas", "Atlantic", "EuropeAfrica", "NorthAmerica", "Asia", "Pacific", "LinesCoarse", "LinesMedium", "LinesFine",
+        };
 
         public const string DefaultAppIcon = "Logo";
 

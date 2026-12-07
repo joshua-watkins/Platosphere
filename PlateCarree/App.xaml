@@ -34,11 +34,13 @@
             <Style TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
                 <Setter Property="Foreground" Value="{ThemeResource CheckBoxForegroundUnchecked}"/>
             </Style>
-            <Style TargetType="ContentDialog" BasedOn="{StaticResource DefaultContentDialogStyle}">
+            <!-- Keyed as well, for dialogs of their own class (such as AboutDialog), which an implicit style doesn't reach. -->
+            <Style x:Key="AppContentDialogStyle" TargetType="ContentDialog" BasedOn="{StaticResource DefaultContentDialogStyle}">
                 <Setter Property="Foreground" Value="{ThemeResource ContentDialogForeground}"/>
                 <Setter Property="Background" Value="{ThemeResource ContentDialogBackground}"/>
                 <Setter Property="BorderBrush" Value="{ThemeResource ContentDialogBorderBrush}"/>
             </Style>
+            <Style TargetType="ContentDialog" BasedOn="{StaticResource AppContentDialogStyle}"/>
             <Style TargetType="DatePicker" BasedOn="{StaticResource DefaultDatePickerStyle}">
                 <Setter Property="Background" Value="{ThemeResource DatePickerButtonBackground}"/>
                 <Setter Property="Foreground" Value="{ThemeResource DatePickerButtonForeground}"/>

@@ -2653,6 +2653,26 @@ updates as settings change, and Generate builds the full world.
   (stage a) be enough for a first version you can try?
 - **From maps' base list:** keep the latitude-longitude grid there, or drop it now that the solids do better
   near the poles?
+
+### 54. Three fixes from your review
+
+- **The About dialog follows the Solarized theme.** It's a class of its own (`AboutDialog : ContentDialog`),
+  and XAML's implicit styles apply only to the exact type they name, so it never got the app's
+  `ContentDialog` style; it had named WinUI's default. That style now has a key as well,
+  `AppContentDialogStyle`, and the About dialog uses it. The implicit style is now based on it, so the
+  save prompts look the same as before.
+- **A split map's tile buttons look like buttons until their tile is loaded**, as the single map's button
+  does: an ordinary button, then the transparent one over the tile's preview with outlined text. Two
+  `x:Bind` functions, `ShowUnloadedTile` and `ShowLoadedTile`, decide which button shows for each tile.
+  Only the shown one is in the UI Automation tree, so a tile still has one button named "Bathymetry tile C2".
+- **The three line drawings can be chosen as the app icon** to see how they look: View › App icon ›
+  *Line drawing, coarse / medium / fine*, after a second separator. Their SVGs (`LinesCoarse`,
+  `LinesMedium` and `LinesFine` in Assets\Globes) are made from the set's last three shapes in the same way
+  as the six globes, and tools\Make-GlobeIcons.ps1 makes their icons. The other icons came out the same.
+
+I checked all three in the app with screenshots: the dialog in dark Solarized, the eight empty
+bathymetry tiles as buttons, and the window icon and title-bar globe changing to the fine line drawing.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

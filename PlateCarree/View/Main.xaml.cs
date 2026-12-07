@@ -139,9 +139,10 @@ namespace PlateCarree.View
         }
         /// <summary>The names View > App icon shows for <see cref="Model.Preferences.AppIcons"/>, in the same order.</summary>
         private static readonly string[] AppIconNames =
-            { "Plate Carrée logo", "Americas", "Atlantic", "Europe and Africa", "North America", "Asia and Australia", "Pacific" };
+            { "Plate Carrée logo", "Americas", "Atlantic", "Europe and Africa", "North America", "Asia and Australia", "Pacific",
+              "Line drawing, coarse", "Line drawing, medium", "Line drawing, fine" };
 
-        /// <summary>View > App icon: the logo or one of six views of the Earth, kept as a preference.</summary>
+        /// <summary>View > App icon: the logo, one of six views of the Earth or one of three line drawings of it, kept as a preference.</summary>
         private void FillAppIconMenu()
         {
             for (int i = 0; i < Model.Preferences.AppIcons.Count; i++)
@@ -154,7 +155,7 @@ namespace PlateCarree.View
                     IsChecked = name == App.Preferences.AppIcon,
                 };
                 item.Click += (sender, e) => App.Preferences.AppIcon = name;
-                if (i == 1)
+                if (i == 1 || name == "LinesCoarse")
                     AppIconMenu.Items.Add(new MenuFlyoutSeparator());
                 AppIconMenu.Items.Add(item);
             }

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace PlateCarree.View
@@ -30,6 +31,10 @@ namespace PlateCarree.View
 
         /// <summary>What a tile's button reads as: "Topography tile A1".</summary>
         private string TileName(string tile) => $"{char.ToUpperInvariant(MapType[0])}{MapType[1..]} tile {tile}";
+
+        /// <summary>A tile's ordinary button shows until the tile has a preview; then the one over the preview does.</summary>
+        private Visibility ShowUnloadedTile(bool split, object preview) => split && preview == null ? Visibility.Visible : Visibility.Collapsed;
+        private Visibility ShowLoadedTile(bool split, object preview) => split && preview != null ? Visibility.Visible : Visibility.Collapsed;
 
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged(string propName)
