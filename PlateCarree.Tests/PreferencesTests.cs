@@ -1,0 +1,88 @@
+using System;
+using System.IO;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PlateCarree.Model;
+
+namespace PlateCarree.Tests
+{
+    [TestClass]
+    public class PreferencesTests
+    {
+        private string folder;
+
+        [TestInitialize]
+        public void CreateFolder()
+        {
+            folder = Path.Combine(Path.GetTempPath(), "PlateCarree.Tests", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+        }
+
+        [TestCleanup]
+        public void DeleteFolder() => Directory.Delete(folder, recursive: true);
+
+        private string PreferencesFile => Path.Combine(folder, "settings", "preferences.txt");
+
+        [TestMethod]
+        public void TheAppIcon_IsTheLogo_UntilChosen_AndIsKept()
+        {
+            Preferences preferences = new Preferences(PreferencesFile);
+            Assert.AreEqual("Logo", preferences.AppIcon);
+            int changes = 0;
+            preferences.Changed += (sender, e) => changes++;
+
+            preferences.AppIcon = "Atlantic";
+            preferences.AppIcon = "Atlantic";
+
+            Assert.AreEqual(1, changes, "only a change is announced");
+            Assert.AreEqual("Atlantic", new Preferences(PreferencesFile).AppIcon);
+        }
+
+        [TestMethod]
+        public void AnUnknownIcon_IsIgnored_AndReadsAsTheLogo()
+        {
+            Preferences preferences = new Preferences(PreferencesFile);
+            preferences.AppIcon = "Mars";
+            Assert.AreEqual("Logo", preferences.AppIcon);
+
+            Directory.CreateDirectory(Path.GetDirectoryName(PreferencesFile));
+            File.WriteAllLines(PreferencesFile, new[] { "AppIcon=Saturn", "Future=kept" });
+            Assert.AreEqual("Logo", new Preferences(PreferencesFile).AppIcon, "from a newer copy of the app");
+        }
+
+        [TestMethod]
+        public void LinesItDoesntKnow_AreKept()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(PreferencesFile));
+            File.WriteAllLines(PreferencesFile, new[] { "Theme=Light", "not a setting", "" });
+
+            new Preferences(PreferencesFile).AppIcon = "Pacific";
+
+            CollectionAssert.AreEquivalent(new[] { "Theme=Light", "AppIcon=Pacific" }, File.ReadAllLines(PreferencesFile));
+        }
+
+        [TestMethod]
+        public void EveryIcon_HasItsFiles()
+        {
+            string assets = FindAssets();
+            foreach (string name in Preferences.AppIcons)
+            {
+                if (name == Preferences.DefaultAppIcon)
+                    continue;
+                Assert.IsTrue(File.Exists(Path.Combine(assets, "Globes", name + ".svg")), name + ".svg");
+                Assert.IsTrue(File.Exists(Path.Combine(assets, "Globes", name + ".ico")), name + ".ico");
+            }
+        }
+
+        /// <summary>PlateCarree\Assets, found by walking up from the test's folder to the repository.</summary>
+        private static string FindAssets()
+        {
+            for (DirectoryInfo dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            {
+                string candidate = Path.Combine(dir.FullName, "PlateCarree", "Assets");
+                if (Directory.Exists(Path.Combine(candidate, "Globes")))
+                    return candidate;
+            }
+            throw new AssertFailedException("PlateCarree\\Assets not found");
+        }
+    }
+}

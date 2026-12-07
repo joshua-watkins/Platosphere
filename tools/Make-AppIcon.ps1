@@ -16,19 +16,25 @@
     stored as a PNG inside the icon, which Windows has read since Vista.
 
     Run it again after changing the logo:  pwsh tools\Make-AppIcon.ps1
+    Make-GlobeIcons.ps1 uses it for the alternative icons, with -SvgFile, -Icon, -Xaml '' and -OutlineUpTo 0.
 #>
 [CmdletBinding()]
 param(
     [string] $Assets = (Join-Path $PSScriptRoot '..\PlateCarree\Assets'),
+    # The drawing to make the icon from, and where to write it.
+    [string] $SvgFile = (Join-Path $Assets 'Logo.svg'),
+    [string] $Icon = (Join-Path $Assets 'PlateCarree.ico'),
     # Where to write the logo's XAML control; empty to skip it.
     [string] $Xaml = (Join-Path $PSScriptRoot '..\PlateCarree\View\Logo.xaml'),
-    [int[]] $Sizes = @(16, 20, 24, 32, 40, 48, 64, 256)
+    [int[]] $Sizes = @(16, 20, 24, 32, 40, 48, 64, 256),
+    # The largest size whose lines are outlined so they don't fade; 0 for solid shapes, which don't need it.
+    [int] $OutlineUpTo = 64
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Read-Logo.ps1')
 $culture = [Globalization.CultureInfo]::InvariantCulture
 
-$logo = Read-Logo (Join-Path $Assets 'Logo.svg')
+$logo = Read-Logo $SvgFile
 $svg = $logo.Svg
 $viewBox = $logo.ViewBox
 # Each layer: its colour and its outline as a GraphicsPath, in the SVG's own units.
@@ -54,7 +60,7 @@ function ConvertTo-PngBytes([int] $size) {
             $brush.Dispose()
             # At small sizes the lines are thinner than a pixel and fade to nothing; an outline a fraction of a
             # pixel wide keeps them visible without filling the grid in (and adds nothing noticeable above 64).
-            if ($size -le 64) {
+            if ($size -le $OutlineUpTo) {
                 $pen = New-Object System.Drawing.Pen $layer.Colour, ([float](0.4 * $supersample / $scale))
                 $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
                 $graphics.DrawPath($pen, $layer.Path)
@@ -102,9 +108,8 @@ for ($n = 0; $n -lt $Sizes.Count; $n++) {
 foreach ($image in $images) { $writer.Write([byte[]] $image) }
 $writer.Flush()
 
-$icon = Join-Path $Assets 'PlateCarree.ico'
-[IO.File]::WriteAllBytes($icon, $output.ToArray())
-Write-Host "Wrote $icon ($($Sizes -join ', ') pixels)."
+[IO.File]::WriteAllBytes($Icon, $output.ToArray())
+Write-Host "Wrote $Icon ($($Sizes -join ', ') pixels)."
 
 # The app draws the logo itself, in the theme's colours: View\Logo.xaml gets the same paths.
 if ($Xaml) {

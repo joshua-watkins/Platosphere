@@ -16,7 +16,10 @@
         </Grid.RowDefinitions>
         <!-- The whole row drags the window; the menu bar is let through (see UpdateTitleBarRegions). -->
         <Grid Grid.Row="0" Background="{ThemeResource SecondaryBackgroundBrush}" x:Name="TitleBarArea">
-            <v:Logo HorizontalAlignment="Left" VerticalAlignment="Center" Width="20" Height="20" Margin="6,0" IsHitTestVisible="False"/>
+            <!-- The logo, or the globe chosen in View > App icon. -->
+            <v:Logo x:Name="TitleLogo" HorizontalAlignment="Left" VerticalAlignment="Center" Width="20" Height="20" Margin="6,0" IsHitTestVisible="False"/>
+            <Path x:Name="TitleGlobe" HorizontalAlignment="Left" VerticalAlignment="Center" Width="20" Height="20" Margin="6,0" IsHitTestVisible="False"
+                  Stretch="Uniform" Fill="{ThemeResource AccentBlueBrush}" Visibility="Collapsed"/>
             <TextBlock x:Name="WindowTitle" Text="Plate Carrée" HorizontalAlignment="Center" VerticalAlignment="Center"
                        Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource PrimaryContentBrush}" IsHitTestVisible="False"/>
         </Grid>
@@ -97,6 +100,7 @@
                 <ToggleMenuFlyoutItem Text="Show as texture" IsEnabled="{x:Bind Path=VM.HasActiveWorld, Mode=OneWay}"
                                       IsChecked="{x:Bind Path=VM.ActiveWorld.IsTextured, Mode=TwoWay, FallbackValue=False}"/>
                 <MenuFlyoutSeparator/>
+                <MenuFlyoutSubItem x:Name="AppIconMenu" Text="App icon"/>
                 <ToggleMenuFlyoutItem x:Name="FullScreenItem" Text="Full screen" Click="ToggleFullScreen">
                     <ToggleMenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="F11"/>

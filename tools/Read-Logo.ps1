@@ -5,7 +5,8 @@
 
 .DESCRIPTION
     Logo.svg is the logo as vector paths: the globe's back lines (id "back"), then its front lines (id "front"),
-    each one <path> with a fill colour, an optional fill-opacity and nonzero path data in absolute M, L, C and Z
+    each one <path> with a fill colour, an optional fill-opacity, an optional fill-rule (nonzero unless it's
+    evenodd, as the alternative globe icons' are) and path data in absolute M, L, C and Z
     commands (the form it was converted to; this reads only that).
 
     Read-Logo returns the SVG document, its view box (x, y, width, height) and its layers, back first: each a
@@ -19,7 +20,8 @@ function Read-Logo([string] $SvgFile) {
     $viewBox = $svg.svg.viewBox -split '\s+' | ForEach-Object { [double]::Parse($_, $culture) }
 
     $layers = foreach ($element in $svg.svg.path) {
-        $path = New-Object System.Drawing.Drawing2D.GraphicsPath ([System.Drawing.Drawing2D.FillMode]::Winding)
+        $fillMode = if ($element.'fill-rule' -eq 'evenodd') { [System.Drawing.Drawing2D.FillMode]::Alternate } else { [System.Drawing.Drawing2D.FillMode]::Winding }
+        $path = New-Object System.Drawing.Drawing2D.GraphicsPath ($fillMode)
         $tokens = [regex]::Matches($element.d, '[MLCZ]|-?[\d.]+') | ForEach-Object Value
         # The position in the tokens, in a hashtable so Next-Point (a scope of its own) can move it on.
         $at = @{ i = 0 }; $command = ''; $start = $null; $point = $null

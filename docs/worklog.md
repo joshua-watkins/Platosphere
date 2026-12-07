@@ -2516,6 +2516,46 @@ isn't a change (section 30), and neither is generating.
 - In the app: two arrow-key presses on Tilt undid as one step; Ctrl+Z undid Resolution then Tilt, Ctrl+Y
   redid; in the Name box, Ctrl+Z undid the typing and left the world as it was.
 
+### 52. The alternative icons (item 7)
+
+**The set:** nine globes in one PDF drawing. The top six show the Earth's continents
+from six sides; the bottom three are wireframes, with coarse, medium and fine grids. Each is a single
+even-odd shape: the rim and land filled, the sea cut out.
+
+**Are the line drawings better than the current logo?** I drew all nine and the logo at 16, 20, 32, 48 and
+256 pixels on the dark and light themes, and compared them.
+- **At 256 pixels the current logo is the better picture.** Its blue front lines over grey back lines give it
+  depth and colour, and the flat line drawings look generic beside it.
+- **At icon sizes (16 to 32 pixels) the coarse line globe (bottom left) beats it.** It stays a crisp globe
+  with a readable grid. The logo's fine blue and faint grey lines blur into a speckled disc, especially on
+  the dark theme, even with the outlining it gets at small sizes (section 39). The two finer line globes
+  blur the same way.
+- **The continent globes read best of all when small.** They're the most recognisable, as solid shapes, but
+  they say "Earth", where the app makes any world.
+- **My suggestion:** keep the logo, but give its small sizes fewer, bolder lines, like the coarse line globe:
+  the 16 to 32 pixel images in the .ico can be drawn differently from the large one. I haven't changed the
+  logo; that's your call.
+
+**The six continent globes as app icons:** View > **App icon ▸** offers the Plate Carrée logo (the default),
+then Americas, Atlantic, Europe and Africa, North America, Asia and Australia, and Pacific.
+- **What changes:** the window's icon (title bar, taskbar, Alt+Tab) and the logo at the title bar's left,
+  drawn from the globe's own vector in the theme's blue. The .exe's own icon (Explorer, pinned shortcuts,
+  Start) is fixed when it's built, so it stays the logo.
+- **Kept as a preference** in `%LOCALAPPDATA%\PlateCarree\preferences.txt` (`AppIcon=Atlantic`). This is the
+  app's first preference: a small name=value file, as forgiving of damage as the recent list, and it keeps
+  lines it doesn't know.
+- **The artwork in the repository:** as with the logo (section 39), only what's drawn from it is committed:
+  `PlateCarree\Assets\Globes\*.svg`, one path each in Solarized blue, cut from the PDF into a square around
+  each globe, and the `.ico` files made from them. The zip, PDF, AI, EPS and JPEG aren't committed.
+- **Icons:** a new `tools\Make-GlobeIcons.ps1` makes the six `.ico` files with `Make-AppIcon.ps1`, which now
+  takes the drawing and icon as parameters (`-SvgFile`, `-Icon`; the logo by default). Read-Logo now honours
+  an even-odd `fill-rule`. The logo's icon and Logo.xaml come out byte for byte the same as before.
+
+**Checked:**
+- Tests: the preference's default, saving, ignoring unknown icons, keeping unknown lines, and that every
+  globe has its SVG and icon.
+- In the app, with a scratch data folder: the submenu lists the seven icons with the logo ticked. Choosing
+  Atlantic changed the title bar's logo and the window's own icon, and saved `AppIcon=Atlantic`.
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

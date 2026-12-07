@@ -12,8 +12,10 @@ namespace PlateCarree
         public MainWindow()
         {
             InitializeComponent();
-            // The taskbar and Alt+Tab show the window's icon, which isn't taken from the .exe's by itself.
-            AppWindow.SetIcon(System.IO.Path.Combine(System.AppContext.BaseDirectory, "Assets", "PlateCarree.ico"));
+            // The taskbar and Alt+Tab show the window's icon, which isn't taken from the .exe's by itself. It's the
+            // one chosen in View > App icon; the .exe's own, which Explorer and shortcuts show, is always the logo.
+            ShowAppIcon();
+            App.Preferences.Changed += (sender, e) => ShowAppIcon();
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(Page.TitleBar);
             AppWindow.Closing += ConfirmClose;
@@ -42,6 +44,12 @@ namespace PlateCarree
             titleBar.ButtonHoverForegroundColor = emphasized;
             titleBar.ButtonPressedBackgroundColor = pressed;
             titleBar.ButtonPressedForegroundColor = emphasized;
+        }
+
+        private void ShowAppIcon()
+        {
+            AppWindow.SetIcon(App.AppIconFile(App.Preferences.AppIcon));
+            Page.ShowAppIcon(App.Preferences.AppIcon);
         }
 
         public View.Main MainPage => Page;

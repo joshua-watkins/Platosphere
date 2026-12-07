@@ -57,6 +57,19 @@ namespace PlateCarree
         public static Model.RecentWorlds RecentWorlds
             => recentWorlds ??= new Model.RecentWorlds(System.IO.Path.Combine(DataFolder, "recent.txt"));
 
+        private static Model.Preferences preferences;
+        /// <summary>The app's own settings, such as its icon, kept between runs.</summary>
+        public static Model.Preferences Preferences
+            => preferences ??= new Model.Preferences(System.IO.Path.Combine(DataFolder, "preferences.txt"));
+
+        /// <summary>
+        /// The icon file for one of <see cref="Model.Preferences.AppIcons"/>: the logo's, or a globe's from
+        /// Assets\Globes.
+        /// </summary>
+        public static string AppIconFile(string name) => name == Model.Preferences.DefaultAppIcon
+            ? System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "PlateCarree.ico")
+            : System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Globes", name + ".ico");
+
         /// <summary>
         /// Invoked when the application is launched.
         /// </summary>

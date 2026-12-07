@@ -2,6 +2,7 @@ using System;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using PlateCarree.ViewModel;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
@@ -28,6 +29,7 @@ namespace PlateCarree.View
                 foreach (VirtualKey key in keys)
                     item.KeyboardAccelerators.Add(new KeyboardAccelerator { Modifiers = VirtualKeyModifiers.Control, Key = key });
             VM.RecentWorlds.CollectionChanged += (sender, e) => FillOpenRecent();
+            FillAppIconMenu();
             FocusManager.GotFocus += TrackEditTarget;
             FillOpenRecent();
             Loaded += (sender, e) =>
@@ -135,6 +137,44 @@ namespace PlateCarree.View
             command(box);
             box.Focus(FocusState.Programmatic);
         }
+        /// <summary>The names View > App icon shows for <see cref="Model.Preferences.AppIcons"/>, in the same order.</summary>
+        private static readonly string[] AppIconNames =
+            { "Plate Carrée logo", "Americas", "Atlantic", "Europe and Africa", "North America", "Asia and Australia", "Pacific" };
+
+        /// <summary>View > App icon: the logo or one of six views of the Earth, kept as a preference.</summary>
+        private void FillAppIconMenu()
+        {
+            for (int i = 0; i < Model.Preferences.AppIcons.Count; i++)
+            {
+                string name = Model.Preferences.AppIcons[i];
+                RadioMenuFlyoutItem item = new RadioMenuFlyoutItem
+                {
+                    Text = AppIconNames[i],
+                    GroupName = "AppIcon",
+                    IsChecked = name == App.Preferences.AppIcon,
+                };
+                item.Click += (sender, e) => App.Preferences.AppIcon = name;
+                if (i == 1)
+                    AppIconMenu.Items.Add(new MenuFlyoutSeparator());
+                AppIconMenu.Items.Add(item);
+            }
+        }
+
+        /// <summary>Shows the chosen icon at the title bar's left: the logo, or a globe drawn from its SVG.</summary>
+        public void ShowAppIcon(string name)
+        {
+            bool isLogo = name == Model.Preferences.DefaultAppIcon;
+            if (!isLogo)
+            {
+                System.Xml.Linq.XElement svg = System.Xml.Linq.XElement.Load(Path.ChangeExtension(App.AppIconFile(name), ".svg"));
+                string data = (string)svg.Elements().First(e => e.Name.LocalName == "path").Attribute("d");
+                TitleGlobe.Data = (Microsoft.UI.Xaml.Media.Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper.ConvertValue(
+                    typeof(Microsoft.UI.Xaml.Media.Geometry), "F0 " + data); // F0: even-odd, as the SVG's fill-rule.
+            }
+            TitleLogo.Visibility = isLogo ? Visibility.Visible : Visibility.Collapsed;
+            TitleGlobe.Visibility = isLogo ? Visibility.Collapsed : Visibility.Visible;
+        }
+
         /// <summary>File > Exit: closes the window, which first offers to save any changes.</summary>
         private void Exit(object sender, RoutedEventArgs e) => App.MainWindow.Close();
 
