@@ -21,6 +21,8 @@
                 </Grid.ColumnDefinitions>
                 <Button x:Name="FirstButton" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="From maps"
                         ToolTipService.ToolTip="A new world built from topography, bathymetry and vegetation maps" Command="{x:Bind Path=VM.NewFromMaps}"/>
+                <Button Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="Procedural"
+                        ToolTipService.ToolTip="A new world made from scratch: noise, tectonic plates, climate and erosion, from a seed" Command="{x:Bind Path=VM.NewProcedural}"/>
                 <Button Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="Open file..."
                         ToolTipService.ToolTip="Open a saved world (.xtw or .ptw)" Command="{x:Bind Path=VM.OpenFile}"/>
             </Grid>

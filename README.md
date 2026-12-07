@@ -65,12 +65,30 @@ points instead of four.
    writes it for other programs: glTF for game engines, OBJ, an SVG map or an
    Unreal heightmap (see [Files](#files)).
 
+A **procedural** world skips the maps in step 3: the heights and colours come
+from stages run on the mesh, each of which can be turned off:
+
+- **a. Noise:** fractal noise, for rough ground everywhere.
+- **b. Plates:** tectonic plates, for continents, and for mountain ranges,
+  rifts, trenches and ridges where the plates meet.
+- **c. Climate:** temperature from latitude, tilt and height, and rain from
+  the winds and the sea, which colour the ground by biome.
+- **d. Erosion:** rain wears the ground down, cutting valleys and filling
+  basins.
+- **e. Bake:** the world is drawn into plate carrée maps, for shaded relief, a
+  texture, heightmaps and exporting the world as maps.
+
+Sea level is set so the chosen share of the surface is land, and the land and
+sea floor are scaled to the highest and deepest points. The same seed and
+settings always make the same world.
+
 Generating runs in the background, so the window stays responsive, and each
 world is built from the settings at the moment you pressed Generate.
 
 ## Using the app
 
-The app opens to the start panel. Start a world **From maps**, open a saved one, or pick one from the **Recent** list of worlds you've
+The app opens to the start panel. Start a world **From maps** or
+**Procedural** (from a random seed), open a saved one, or pick one from the **Recent** list of worlds you've
 opened or saved. Each world is a tab; **+** opens a new tab with the same
 panel, and each tab's **×** closes it (File > Close tab, Ctrl+W, does the
 same). With every tab closed, the start panel comes back.
@@ -149,6 +167,15 @@ a format and its options, then where to write it:
   plate carrée, sinusoidal, Hammer, Mollweide or orthographic, centred on any
   longitude (and, for orthographic, latitude).
 - **Unreal heightmap:** a 16-bit PNG or raw `.r16`, with a note of the scale.
+- **Maps** (procedural worlds only): the baked topography, bathymetry and
+  vegetation maps as PNGs, with an `.xtw` that opens them as a world from maps.
+
+A procedural world's panel has its seed (with a button for a random one), a
+checkbox for each stage, the share of land, the number of plates, the noise's
+roughness and the number of erosion passes. Its Base list leaves out the
+latitude-longitude grid, and it starts at Earth's tilt and resolution 8.
+Without stage e, shaded relief, the texture, heightmaps and Maps aren't
+available.
 
 ### Resolution
 
@@ -184,7 +211,7 @@ within the usual range.
 
 | Extension | What it is |
 | --- | --- |
-| `.xtw` | **Extensible Terminus World.** The world's settings as XML: name, geometry, resolution, tilt, the ellipsoid and heights, the bright-is-high and bright-is-deep settings and the paths of its maps. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
+| `.xtw` | **Extensible Terminus World.** The world's settings as XML: name, geometry, resolution, tilt, the ellipsoid and heights, the bright-is-high and bright-is-deep settings and the paths of its maps, or a procedural world's seed, stages and settings. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
 | `.ptw` | **Packaged Terminus World.** One file holding the settings and copies of the maps: a zip with `world.xtw` and a `maps` folder. Use it to share or archive a world. A package may hold at most 1 GB once extracted; for larger maps, save an `.xtw`. |
 | `.glb`, `.gltf` | **Export.** The generated mesh as glTF 2.0, as game engines expect it: metres, +Y to the north pole, normals, and the vegetation map as its texture (or, without one, vertex colours). A `.gltf` refers to a `.bin` and a `.png` of the same name beside it; a `.glb` holds everything. |
 | `.obj` | **Export.** The generated mesh as Wavefront OBJ: vertices in kilometres with +Z pointing to the north pole, each vertex's colour as three extra values after its position, and triangles wound counter-clockwise seen from outside. |
@@ -289,7 +316,8 @@ change.
 
 ## Status
 
-The generator works end to end: maps in, a world out, viewed and exported.
+The generator works end to end: maps in, or a procedural world from a seed, and
+a world out, viewed and exported. The procedural stages are a first tuning.
 Some things are not done yet:
 
 - **The rest of the menu plan** in the work log (section 44), such as

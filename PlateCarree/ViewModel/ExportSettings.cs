@@ -16,6 +16,7 @@ namespace PlateCarree.ViewModel
         Svg,
         UnrealPng,
         UnrealRaw,
+        Maps,
     }
 
     /// <summary>
@@ -33,9 +34,17 @@ namespace PlateCarree.ViewModel
             (ExportFormat.Svg, "SVG map (.svg)", "SVG map", ".svg"),
             (ExportFormat.UnrealPng, "Unreal heightmap, 16-bit PNG (.png)", "Unreal heightmap (16-bit PNG)", ".png"),
             (ExportFormat.UnrealRaw, "Unreal heightmap, raw 16-bit (.r16)", "Unreal heightmap (raw 16-bit)", ".r16"),
+            (ExportFormat.Maps, "Maps (.xtw with its topography, bathymetry and vegetation PNGs)", "World from maps", ".xtw"),
         };
 
-        public List<string> FormatNames { get; } = Formats.Select(f => f.Name).ToList();
+        /// <param name="includeMaps">
+        /// True to offer <see cref="ExportFormat.Maps"/>: only a procedural world has maps of its own to write.
+        /// </param>
+        public ExportSettings(bool includeMaps = false)
+            => FormatNames = Formats.Where(f => includeMaps || f.Format != ExportFormat.Maps).Select(f => f.Name).ToList();
+
+        /// <summary>The formats offered, by their shown names.</summary>
+        public List<string> FormatNames { get; }
 
         private ExportFormat format = ExportFormat.Glb;
         public ExportFormat Format
@@ -61,7 +70,7 @@ namespace PlateCarree.ViewModel
             set
             {
                 foreach (var f in Formats)
-                    if (f.Name == value)
+                    if (f.Name == value && FormatNames.Contains(value))
                         Format = f.Format;
             }
         }

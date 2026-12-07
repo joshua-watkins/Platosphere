@@ -1,4 +1,5 @@
-﻿using System.Collections.ObjectModel;
+﻿using System;
+using System.Collections.ObjectModel;
 
 namespace PlateCarree.ViewModel
 {
@@ -15,6 +16,7 @@ namespace PlateCarree.ViewModel
             Main = main;
 
             NewFromMaps = new RelayCommand(() => main.Replace(this, new WorldTab(Bases.Default)));
+            NewProcedural = new RelayCommand(() => main.Replace(this, new WorldTab(Bases.Default, new Model.Procedural.ProceduralSettings { Seed = Random.Shared.Next() })));
             OpenFile = new AsyncRelayCommand(async () =>
             {
                 string path = await Main.PickWorldFileAsync();
@@ -33,6 +35,9 @@ namespace PlateCarree.ViewModel
 
         /// <summary>A world built from topography, bathymetry and vegetation maps, on the octahedron to start with.</summary>
         public RelayCommand NewFromMaps { get; private set; }
+
+        /// <summary>A world made from scratch by the procedural stages, from a random seed, on the octahedron to start with.</summary>
+        public RelayCommand NewProcedural { get; private set; }
 
         /// <summary>Asks for a world file and opens it.</summary>
         public AsyncRelayCommand OpenFile { get; private set; }

@@ -100,6 +100,99 @@
                                ToolTipService.ToolTip="Depth below sea level of the bathymetry map's deepest value"
                                Minimum="0" Maximum="{x:Bind Path=VM.MaximumHeight}" Value="{x:Bind Path=VM.Deepest, Mode=TwoWay}"/>
                 </Grid>
+                <!-- A procedural world: its seed, which stages run, and their settings. -->
+                <StackPanel Spacing="4" Visibility="{x:Bind Path=VM.IsProcedural}">
+                    <TextBlock Margin="12,0" Text="Seed"/>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <NumberBox x:Name="SeedBox" AutomationProperties.AutomationId="Seed" AutomationProperties.Name="Seed"
+                                   ToolTipService.ToolTip="Every random choice follows the seed: the same settings always make the same world"
+                                   Minimum="-2147483648" Maximum="2147483647" Value="{x:Bind Path=VM.Seed, Mode=TwoWay}"/>
+                        <Button Grid.Column="1" AutomationProperties.AutomationId="RandomSeed" AutomationProperties.Name="Random seed"
+                                ToolTipService.ToolTip="Choose a new seed at random" Command="{x:Bind Path=VM.RandomSeed}">
+                            <FontIcon Glyph="&#xE8B1;" FontSize="16"/>
+                        </Button>
+                    </Grid>
+                    <TextBlock Margin="12,4,12,0" Text="Stages"/>
+                    <CheckBox Margin="12,0,0,0" Content="a. Noise" AutomationProperties.AutomationId="StageNoise"
+                              ToolTipService.ToolTip="Fractal noise: hills, basins and rough ground everywhere, on land and the sea floor"
+                              IsChecked="{x:Bind Path=VM.RunsNoise, Mode=TwoWay}"/>
+                    <CheckBox Margin="12,0,0,0" Content="b. Plates" AutomationProperties.AutomationId="StagePlates"
+                              ToolTipService.ToolTip="Tectonic plates: continents, and mountain ranges, rifts, trenches and ridges where the plates meet"
+                              IsChecked="{x:Bind Path=VM.RunsPlates, Mode=TwoWay}"/>
+                    <CheckBox Margin="12,0,0,0" Content="c. Climate" AutomationProperties.AutomationId="StageClimate"
+                              ToolTipService.ToolTip="Temperature from latitude, tilt and height, and rain from the winds and the sea, which colour the ground by biome"
+                              IsChecked="{x:Bind Path=VM.RunsClimate, Mode=TwoWay}"/>
+                    <CheckBox Margin="12,0,0,0" Content="d. Erosion" AutomationProperties.AutomationId="StageErosion"
+                              ToolTipService.ToolTip="Rain carries the ground downhill, cutting valleys and filling basins"
+                              IsChecked="{x:Bind Path=VM.RunsErosion, Mode=TwoWay}"/>
+                    <CheckBox Margin="12,0,0,0" Content="e. Bake" AutomationProperties.AutomationId="StageBake"
+                              ToolTipService.ToolTip="Draw the world into plate carrée maps, for shaded relief, a texture, heightmaps and exporting it as maps"
+                              IsChecked="{x:Bind Path=VM.RunsBake, Mode=TwoWay}"/>
+                    <TextBlock Margin="12,4,12,0" Text="Land (%)"/>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <NumberBox x:Name="LandShareBox" Width="{StaticResource ValueBoxWidth}" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="LandShareValue" AutomationProperties.Name="Land share"
+                                   Minimum="{x:Bind Path=VM.MinLandSharePercent}" Maximum="{x:Bind Path=VM.MaxLandSharePercent}" Value="{x:Bind Path=VM.LandSharePercent, Mode=TwoWay}"/>
+                        <Slider Grid.Column="1" AutomationProperties.AutomationId="LandShare" AutomationProperties.Name="Land share"
+                                ToolTipService.ToolTip="The share of the surface above sea level"
+                                Minimum="{x:Bind Path=VM.MinLandSharePercent}" Maximum="{x:Bind Path=VM.MaxLandSharePercent}" Value="{x:Bind Path=VM.LandSharePercent, Mode=TwoWay}"/>
+                    </Grid>
+                    <TextBlock Margin="12,0" Text="Plates"/>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <NumberBox x:Name="PlatesBox" Width="{StaticResource ValueBoxWidth}" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="PlateCountValue" AutomationProperties.Name="Plates"
+                                   Minimum="{x:Bind Path=VM.MinPlates}" Maximum="{x:Bind Path=VM.MaxPlates}"
+                                   IsEnabled="{x:Bind Path=VM.RunsPlates, Mode=OneWay}" Value="{x:Bind Path=VM.PlateCount, Mode=TwoWay}"/>
+                        <Slider Grid.Column="1" AutomationProperties.AutomationId="PlateCount" AutomationProperties.Name="Plates"
+                                ToolTipService.ToolTip="How many tectonic plates the surface is split into"
+                                Minimum="{x:Bind Path=VM.MinPlates}" Maximum="{x:Bind Path=VM.MaxPlates}"
+                                IsEnabled="{x:Bind Path=VM.RunsPlates, Mode=OneWay}" Value="{x:Bind Path=VM.PlateCount, Mode=TwoWay}"/>
+                    </Grid>
+                    <TextBlock Margin="12,0" Text="Roughness"/>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <NumberBox x:Name="RoughnessBox" Width="{StaticResource ValueBoxWidth}" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="RoughnessValue" AutomationProperties.Name="Roughness"
+                                   Minimum="0" Maximum="1" SmallChange="0.05"
+                                   IsEnabled="{x:Bind Path=VM.RunsNoise, Mode=OneWay}" Value="{x:Bind Path=VM.Roughness, Mode=TwoWay}"/>
+                        <Slider Grid.Column="1" AutomationProperties.AutomationId="Roughness" AutomationProperties.Name="Roughness"
+                                ToolTipService.ToolTip="How rugged the noise is, from smooth to rough"
+                                Minimum="0" Maximum="1" StepFrequency="0.05" SmallChange="0.05"
+                                IsEnabled="{x:Bind Path=VM.RunsNoise, Mode=OneWay}" Value="{x:Bind Path=VM.Roughness, Mode=TwoWay}"/>
+                    </Grid>
+                    <TextBlock Margin="12,0" Text="Erosion passes"/>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <NumberBox x:Name="ErosionBox" Width="{StaticResource ValueBoxWidth}" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="ErosionPassesValue" AutomationProperties.Name="Erosion passes"
+                                   Minimum="0" Maximum="{x:Bind Path=VM.MaxErosionPasses}"
+                                   IsEnabled="{x:Bind Path=VM.RunsErosion, Mode=OneWay}" Value="{x:Bind Path=VM.ErosionPasses, Mode=TwoWay}"/>
+                        <Slider Grid.Column="1" AutomationProperties.AutomationId="ErosionPasses" AutomationProperties.Name="Erosion passes"
+                                ToolTipService.ToolTip="How many times erosion runs over the whole world: more cuts deeper valleys, and takes longer"
+                                Minimum="0" Maximum="{x:Bind Path=VM.MaxErosionPasses}"
+                                IsEnabled="{x:Bind Path=VM.RunsErosion, Mode=OneWay}" Value="{x:Bind Path=VM.ErosionPasses, Mode=TwoWay}"/>
+                    </Grid>
+                </StackPanel>
+                <!-- A world from maps: the three maps, how each is drawn, and what its brightness means. -->
+                <StackPanel Spacing="4" Visibility="{x:Bind Path=VM.IsFromMaps}">
                 <v:ProjectionPicker Height="128" MapType="topography" VM="{x:Bind Path=VM.TopographyPicker}"/>
                 <TextBlock Margin="12,0" AutomationProperties.AutomationId="TopographyMissingTiles" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{x:Bind Path=VM.TopographyPicker.MissingTilesMessage, Mode=OneWay}" Visibility="{x:Bind Path=VM.TopographyPicker.HasMissingTilesMessage, Mode=OneWay}"/>
                 <Grid ColumnSpacing="8">
@@ -172,6 +265,7 @@
                               ToolTipService.ToolTip="The projection the vegetation map is drawn in"
                               ItemsSource="{x:Bind Path=VM.VegetationPicker.ProjectionNames}" SelectedItem="{x:Bind Path=VM.VegetationPicker.ProjectionName, Mode=TwoWay}"/>
                 </Grid>
+                </StackPanel>
                 <Grid Height="20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="12"/>
@@ -181,8 +275,8 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="1" Text="Shade relief"/>
                     <CheckBox Grid.Column="3" AutomationProperties.AutomationId="Relief" AutomationProperties.Name="Shade relief"
-                              ToolTipService.ToolTip="Shade the ground by its slope, from the topography and bathymetry maps at their full detail, as on a shaded relief map"
-                              IsChecked="{x:Bind Path=VM.IsReliefShaded, Mode=TwoWay}"/>
+                              ToolTipService.ToolTip="Shade the ground by its slope, from the height maps at their full detail, as on a shaded relief map"
+                              IsEnabled="{x:Bind Path=VM.CanShadeRelief, Mode=OneWay}" IsChecked="{x:Bind Path=VM.IsReliefShaded, Mode=TwoWay}"/>
                 </Grid>
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
@@ -207,8 +301,8 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="1" Text="Show as texture"/>
                     <CheckBox Grid.Column="3" AutomationProperties.AutomationId="Textured" AutomationProperties.Name="Show as texture"
-                              ToolTipService.ToolTip="Draw the vegetation map over the world at its full detail, instead of one colour per vertex"
-                              IsEnabled="{x:Bind Path=VM.IsVegetationLoaded, Mode=OneWay}" IsChecked="{x:Bind Path=VM.IsTextured, Mode=TwoWay}"/>
+                              ToolTipService.ToolTip="Draw the vegetation map (or a procedural world's baked map) over the world at its full detail, instead of one colour per vertex"
+                              IsEnabled="{x:Bind Path=VM.CanShowTexture, Mode=OneWay}" IsChecked="{x:Bind Path=VM.IsTextured, Mode=TwoWay}"/>
                 </Grid>
                 <Grid Height="20">
                     <Grid.ColumnDefinitions>
@@ -219,8 +313,8 @@
                         <ColumnDefinition Width="20"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="1" Text="Resolution"/>
-                    <TextBlock Grid.Column="2" TextAlignment="Right" Text="auto"/>
-                    <CheckBox Grid.Column="4" AutomationProperties.AutomationId="AutoResolution" ToolTipService.ToolTip="Choose the resolution from the maps' detail" IsChecked="{x:Bind Path=VM.IsAutoResolution, Mode=TwoWay}"/>
+                    <TextBlock Grid.Column="2" TextAlignment="Right" Text="auto" Visibility="{x:Bind Path=VM.IsFromMaps}"/>
+                    <CheckBox Grid.Column="4" AutomationProperties.AutomationId="AutoResolution" ToolTipService.ToolTip="Choose the resolution from the maps' detail" Visibility="{x:Bind Path=VM.IsFromMaps}" IsChecked="{x:Bind Path=VM.IsAutoResolution, Mode=TwoWay}"/>
                 </Grid>
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>

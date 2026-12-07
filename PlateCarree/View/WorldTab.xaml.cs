@@ -21,7 +21,10 @@ namespace PlateCarree.View
             // Shown rounded; a typed value is kept as typed.
             LatitudeBox.NumberFormatter = LongitudeBox.NumberFormatter = TiltBox.NumberFormatter = Format(new IncrementNumberRounder() { Increment = 0.01 });
             ReliefBox.NumberFormatter = Format(new IncrementNumberRounder() { Increment = 0.1 });
-            ResolutionBox.NumberFormatter = Format(new IncrementNumberRounder() { Increment = 1 });
+            ResolutionBox.NumberFormatter = PlatesBox.NumberFormatter = ErosionBox.NumberFormatter = Format(new IncrementNumberRounder() { Increment = 1 });
+            SeedBox.NumberFormatter = Format(new IncrementNumberRounder() { Increment = 1 }, grouped: false);
+            LandShareBox.NumberFormatter = Format(new IncrementNumberRounder() { Increment = 0.1 });
+            RoughnessBox.NumberFormatter = Format(new IncrementNumberRounder() { Increment = 0.01 });
             // Kilometres for a world, but a few units for the preview, which is on the unit sphere.
             DistanceBox.NumberFormatter = Format(new SignificantDigitsNumberRounder() { SignificantDigits = 4 });
             // To the metre. Ungrouped, as three axes share the panel's width.

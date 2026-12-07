@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 
 using PlateCarree.Model;
+using PlateCarree.Model.Procedural;
 using PlateCarree.Model.World;
 using Geometry = PlateCarree.Model.World.Geometry;
 
@@ -31,7 +32,10 @@ namespace PlateCarree.ViewModel
             VegetationPicker.PropertyChanged += (sender, e) =>
             {
                 if (e.PropertyName == nameof(ProjectionPicker.IsComplete))
+                {
                     OnPropertyChanged(nameof(IsVegetationLoaded));
+                    OnPropertyChanged(nameof(CanShowTexture));
+                }
             };
             // Any map can add detail, so automatic resolution follows all three.
             foreach (ProjectionPicker picker in new[] { TopographyPicker, BathymetryPicker, VegetationPicker })
@@ -54,6 +58,7 @@ namespace PlateCarree.ViewModel
                     RecordStep(e.PropertyName);
                 }
             };
+            RandomSeed = new RelayCommand(() => Seed = Random.Shared.Next());
             Undo = new RelayCommand(() => Step(undo, redo), () => CanUndo);
             Redo = new RelayCommand(() => Step(redo, undo), () => CanRedo);
         }
@@ -160,6 +165,7 @@ namespace PlateCarree.ViewModel
                 BathymetryPicker.Restore(state.Bathymetry);
                 VegetationPicker.Restore(state.Vegetation);
                 SavedState s = state.Settings;
+                Procedural = s.Procedural;
                 Geometry = s.Geometry;
                 IsAutoResolution = s.IsAutoResolution;
                 Resolution = s.Resolution;
@@ -207,7 +213,8 @@ namespace PlateCarree.ViewModel
         /// <summary>Everything a saved world records, to tell whether the tab has changed since it was saved.</summary>
         private sealed record SavedState(string Name, Geometry Geometry, int Resolution, bool IsAutoResolution, float Tilt,
             bool IsTopographyBrightHigh, bool IsBathymetryBrightDeep, string Ellipsoid, Geoid Axes, float Highest, float Deepest,
-            MapState Topography, MapState Bathymetry, MapState Vegetation, bool IsTextured, bool IsReliefShaded, float ReliefExaggeration);
+            MapState Topography, MapState Bathymetry, MapState Vegetation, bool IsTextured, bool IsReliefShaded, float ReliefExaggeration,
+            ProceduralSettings Procedural);
 
         /// <summary>What a saved world records of one map. The tiles' paths are joined, so the record compares them by value.</summary>
         private sealed record MapState(string Path, Model.Projection.Projection Projection, bool IsSplit, string Tiles)
@@ -218,7 +225,8 @@ namespace PlateCarree.ViewModel
 
         private SavedState CurrentState() => new SavedState(string.IsNullOrEmpty(Name) ? null : Name, Geometry, Resolution,
             IsAutoResolution, Tilt, IsTopographyBrightHigh, IsBathymetryBrightDeep, EllipsoidName, Axes, Highest, Deepest,
-            MapState.Of(TopographyPicker), MapState.Of(BathymetryPicker), MapState.Of(VegetationPicker), IsTextured, IsReliefShaded, ReliefExaggeration);
+            MapState.Of(TopographyPicker), MapState.Of(BathymetryPicker), MapState.Of(VegetationPicker), IsTextured, IsReliefShaded, ReliefExaggeration,
+            Procedural);
 
         /// <summary>The state when the tab was last saved, opened or created.</summary>
         private SavedState savedState;
@@ -267,7 +275,9 @@ namespace PlateCarree.ViewModel
 
         /// <summary>
         /// Builds the mesh on a background thread, so the window stays responsive, then hands it to the renderer.
-        /// Topography is required; bathymetry defaults to sea level and vegetation to white when not loaded.
+        /// From maps, topography is required; bathymetry defaults to sea level and vegetation to white when not
+        /// loaded. A procedural world runs its chosen stages instead; its relief and texture come from the baked maps,
+        /// so without stage e it has neither.
         /// </summary>
         private async Task Generate(Rendering.MeshRenderer renderer)
         {
@@ -277,31 +287,53 @@ namespace PlateCarree.ViewModel
             Map topography = TopographyPicker.Map, bathymetry = BathymetryPicker.Map, vegetation = VegetationPicker.Map;
             bool brightIsHigh = IsTopographyBrightHigh, brightIsDeep = IsBathymetryBrightDeep, textured = IsTextured, shaded = IsReliefShaded;
             Geoid geoid = Axes;
-            float highest = Highest, deepest = Deepest;
-            if (topography == null)
+            float highest = Highest, deepest = Deepest, tilt = Tilt;
+            ProceduralSettings procedural = Procedural;
+            WorldSetup setup = ToSetup();
+            if (procedural == null && topography == null)
                 return;
-            Func<float, float, float> topographyHeight = (lon, lat) => highest * Level(topography, brightIsHigh, lon, lat);
-            Func<float, float, float> bathymetryHeight = (lon, lat) => bathymetry == null ? 0f : -deepest * Level(bathymetry, brightIsDeep, lon, lat);
-            GeneratedHeights heights = new GeneratedHeights((lon, lat) => topographyHeight(lon, lat) + bathymetryHeight(lon, lat),
-                Math.Max(topography.Width, bathymetry?.Width ?? 0), geoid, highest, deepest);
-            // The vertices are sampled from the maps at their full detail; the texture is the vegetation map shrunk to
-            // what a graphics card holds, made once, when it's first shown.
-            Lazy<Texture> texture = vegetation == null ? null : new Lazy<Texture>(() => new Texture(vegetation.ToPlateCarreeTexture(Rendering.Mesh.MaxTextureSize)));
 
             World world;
             Rendering.Mesh mesh;
             Rendering.Relief relief;
+            GeneratedHeights heights;
+            Lazy<Texture> texture;
+            BakedMaps maps;
             int generation = ++generationCount;
             SetBusy(true);
             try
             {
-                (world, relief, mesh) = await Task.Run(() =>
+                (world, heights, texture, maps, relief, mesh) = await Task.Run(() =>
                 {
                     World world = World.Create(geometry, resolution);
-                    world.ApplyMaps(geoid, topographyHeight, bathymetryHeight,
-                        (lon, lat, channel) => vegetation == null ? 1f : vegetation.GetChannel(lon, lat, channel));
-                    Rendering.Relief relief = shaded ? heights.ToRelief() : null;
-                    return (world, relief, BuildMesh(world, textured ? texture : null, relief));
+                    GeneratedHeights heights = null;
+                    Lazy<Texture> texture = null;
+                    BakedMaps maps = null;
+                    if (procedural != null)
+                    {
+                        ProceduralWorld made = Generator.Generate(world, procedural, (geoid.A + geoid.B + geoid.C) / 3, highest, deepest, tilt);
+                        world.ApplyHeights(geoid, made.Elevations, made.Colours);
+                        maps = made.Maps;
+                        if (maps != null)
+                        {
+                            heights = new GeneratedHeights(maps.Elevation, maps.Width, geoid, highest, deepest);
+                            texture = new Lazy<Texture>(() => new Texture(maps.Bgra, maps.Width, maps.Height));
+                        }
+                    }
+                    else
+                    {
+                        Func<float, float, float> topographyHeight = (lon, lat) => highest * Level(topography, brightIsHigh, lon, lat);
+                        Func<float, float, float> bathymetryHeight = (lon, lat) => bathymetry == null ? 0f : -deepest * Level(bathymetry, brightIsDeep, lon, lat);
+                        heights = new GeneratedHeights((lon, lat) => topographyHeight(lon, lat) + bathymetryHeight(lon, lat),
+                            Math.Max(topography.Width, bathymetry?.Width ?? 0), geoid, highest, deepest);
+                        // The vertices are sampled from the maps at their full detail; the texture is the vegetation map
+                        // shrunk to what a graphics card holds, made once, when it's first shown.
+                        texture = vegetation == null ? null : new Lazy<Texture>(() => new Texture(vegetation.ToPlateCarreeTexture(Rendering.Mesh.MaxTextureSize)));
+                        world.ApplyMaps(geoid, topographyHeight, bathymetryHeight,
+                            (lon, lat, channel) => vegetation == null ? 1f : vegetation.GetChannel(lon, lat, channel));
+                    }
+                    Rendering.Relief relief = shaded && heights != null ? heights.ToRelief() : null;
+                    return (world, heights, texture, maps, relief, BuildMesh(world, textured ? texture : null, relief));
                 });
             }
             finally
@@ -316,6 +348,8 @@ namespace PlateCarree.ViewModel
             generatedTexture = texture;
             generatedHeights = heights;
             generatedRelief = relief;
+            generatedMaps = maps;
+            generatedSetup = setup;
             meshRenderer = renderer;
             ++meshBuild; // Any redraw still running is of the old world.
             renderer.Mesh = mesh; // Also keeps the camera above the world's highest point.
@@ -409,6 +443,9 @@ namespace PlateCarree.ViewModel
         private Lazy<Texture> generatedTexture;
         private GeneratedHeights generatedHeights;
         private Rendering.Relief generatedRelief;
+        /// <summary>A procedural world's baked maps (null from maps, or without stage e), and the setup it was generated with.</summary>
+        private BakedMaps generatedMaps;
+        private WorldSetup generatedSetup;
         /// <summary>
         /// Count Generates and mesh builds, so a slow one that finishes after a newer one started doesn't replace
         /// its result.
@@ -436,7 +473,7 @@ namespace PlateCarree.ViewModel
                 Rendering.Mesh mesh;
                 (relief, mesh) = await Task.Run(() =>
                 {
-                    Rendering.Relief shown = shaded ? relief ?? heights.ToRelief() : null;
+                    Rendering.Relief shown = shaded ? relief ?? heights?.ToRelief() : null;
                     return (shown ?? relief, BuildMesh(world, texture, shown));
                 });
                 if (world == GeneratedWorld && !IsClosed)
@@ -532,13 +569,136 @@ namespace PlateCarree.ViewModel
             }
         }
 
-        public WorldTab(Geometry geometry) : this()
+        /// <summary>
+        /// A new world: from maps, or, given <paramref name="procedural"/> settings, made from scratch. A procedural
+        /// world can't be on the latitude-longitude grid, so it's put on the default solid instead.
+        /// </summary>
+        public WorldTab(Geometry geometry, ProceduralSettings procedural = null) : this()
         {
             defaultTitle = "World" + ++newCount;
             Title = defaultTitle;
+            this.procedural = procedural;
+            BaseGeometries = Bases.Names(includeGrid: !IsProcedural);
+            ExportSettings = new ExportSettings(includeMaps: IsProcedural);
+            if (IsProcedural)
+            {
+                if (geometry == Geometry.Projection)
+                    geometry = Bases.Default;
+                Tilt = EarthTilt; // Its climate needs seasons; a world from maps is shown upright.
+                IsTextured = true; // The baked maps are more detailed than the vertices.
+                Resolution = ProceduralResolution;
+            }
             Geometry = geometry;
             MarkSaved(); // A new world has nothing to lose until it's changed.
         }
+
+        /// <summary>The tilt a new procedural world starts with: Earth's, in degrees.</summary>
+        public const float EarthTilt = 23.44f;
+
+        /// <summary>
+        /// The resolution a new procedural world starts at: below it, coastlines show the mesh's triangles as steps.
+        /// On the octahedron its stages take about 1.5 s.
+        /// </summary>
+        public const int ProceduralResolution = 8;
+
+        #region Procedural
+
+        private ProceduralSettings procedural;
+        /// <summary>
+        /// The settings a procedural world is made from, or null for a world from maps. Which kind a tab is is fixed
+        /// when it's made; settings that aren't valid, or that would change the kind, are ignored.
+        /// </summary>
+        public ProceduralSettings Procedural
+        {
+            get => procedural;
+            set
+            {
+                if (procedural == null || value == null || value == procedural || value.Validate() != null)
+                    return;
+                procedural = value;
+                OnPropertyChanged(nameof(Procedural));
+                foreach (string name in new[] { nameof(Seed), nameof(LandSharePercent), nameof(PlateCount), nameof(Roughness), nameof(ErosionPasses),
+                    nameof(RunsNoise), nameof(RunsPlates), nameof(RunsClimate), nameof(RunsErosion), nameof(RunsBake), nameof(CanShowTexture), nameof(CanShadeRelief) })
+                    OnPropertyChanged(name);
+            }
+        }
+
+        /// <summary>True for a world made from scratch; false for one from maps.</summary>
+        public bool IsProcedural => procedural != null;
+        public bool IsFromMaps => procedural == null;
+
+        private void ChangeProcedural(Func<ProceduralSettings, ProceduralSettings> change)
+        {
+            if (procedural != null)
+                Procedural = change(procedural);
+        }
+
+        /// <summary>The seed every random choice follows: the same settings always make the same world.</summary>
+        public int Seed
+        {
+            get => procedural?.Seed ?? 0;
+            set => ChangeProcedural(p => p with { Seed = value });
+        }
+
+        /// <summary>Procedural: a new seed, chosen at random.</summary>
+        public RelayCommand RandomSeed { get; }
+
+        /// <summary>The share of the surface above sea level, in percent, from 5 to 95. An empty box (NaN) changes nothing.</summary>
+        public double LandSharePercent
+        {
+            get => Math.Round((procedural?.LandShare ?? 0) * 100.0, 1);
+            set
+            {
+                if (!double.IsNaN(value))
+                    ChangeProcedural(p => p with { LandShare = (float)Math.Clamp(value / 100, ProceduralSettings.MinLandShare, ProceduralSettings.MaxLandShare) });
+            }
+        }
+        public double MinLandSharePercent => ProceduralSettings.MinLandShare * 100.0;
+        public double MaxLandSharePercent => ProceduralSettings.MaxLandShare * 100.0;
+
+        /// <summary>How many tectonic plates stage b splits the surface into.</summary>
+        public int PlateCount
+        {
+            get => procedural?.PlateCount ?? 0;
+            set => ChangeProcedural(p => p with { PlateCount = Math.Clamp(value, ProceduralSettings.MinPlates, ProceduralSettings.MaxPlates) });
+        }
+        public int MinPlates => ProceduralSettings.MinPlates;
+        public int MaxPlates => ProceduralSettings.MaxPlates;
+
+        /// <summary>How rugged stage a's noise is, from 0 (smooth) to 1 (rough).</summary>
+        public double Roughness
+        {
+            get => Math.Round(procedural?.Roughness ?? 0, 2);
+            set
+            {
+                if (!double.IsNaN(value))
+                    ChangeProcedural(p => p with { Roughness = (float)Math.Clamp(value, 0, 1) });
+            }
+        }
+
+        /// <summary>How many times stage d's erosion runs over the whole world.</summary>
+        public int ErosionPasses
+        {
+            get => procedural?.ErosionPasses ?? 0;
+            set => ChangeProcedural(p => p with { ErosionPasses = Math.Clamp(value, 0, ProceduralSettings.MaxErosionPasses) });
+        }
+        public int MaxErosionPasses => ProceduralSettings.MaxErosionPasses;
+
+        /// <summary>Which stages run: a, noise; b, plates; c, climate; d, erosion; e, bake.</summary>
+        public bool RunsNoise { get => procedural?.Noise ?? false; set => ChangeProcedural(p => p with { Noise = value }); }
+        public bool RunsPlates { get => procedural?.Plates ?? false; set => ChangeProcedural(p => p with { Plates = value }); }
+        public bool RunsClimate { get => procedural?.Climate ?? false; set => ChangeProcedural(p => p with { Climate = value }); }
+        public bool RunsErosion { get => procedural?.Erosion ?? false; set => ChangeProcedural(p => p with { Erosion = value }); }
+        public bool RunsBake { get => procedural?.Bake ?? false; set => ChangeProcedural(p => p with { Bake = value }); }
+
+        /// <summary>
+        /// A texture needs a vegetation map, or a procedural world's baked maps; relief shading needs the heights
+        /// between the vertices, which a procedural world only has baked.
+        /// </summary>
+        public bool CanShowTexture => IsProcedural ? RunsBake : IsVegetationLoaded;
+        public bool CanShadeRelief => IsFromMaps || RunsBake;
+
+        #endregion
 
         /// <summary>The range of the Resolution slider: every level World accepts.</summary>
         public int MinResolution => World.MinResolution;
@@ -576,7 +736,7 @@ namespace PlateCarree.ViewModel
         }
 
         /// <summary>Generate needs a topography map and a mesh size that can actually be built.</summary>
-        private bool CanGenerate => IsTopographyLoaded && World.GetResolutionError(Geometry, Resolution) == null;
+        private bool CanGenerate => (IsProcedural || IsTopographyLoaded) && World.GetResolutionError(Geometry, Resolution) == null;
 
         /// <summary>The file this tab was opened from or last saved to, or null if it has never been saved.</summary>
         public string SaveFilePath { get; private set; }
@@ -623,8 +783,11 @@ namespace PlateCarree.ViewModel
                 }
             }
         }
-        /// <summary>The Base list: the solids, then the latitude-longitude grid. A world from maps starts on the octahedron.</summary>
-        public List<string> BaseGeometries { get; } = Bases.Names(includeGrid: true);
+        /// <summary>
+        /// The Base list: the solids, then, for a world from maps, the latitude-longitude grid. A new world starts on
+        /// the octahedron.
+        /// </summary>
+        public List<string> BaseGeometries { get; }
 
         /// <summary>The base by its shown name, for the Base list. A name that isn't one of <see cref="BaseGeometries"/> is ignored.</summary>
         public string GeometryName
@@ -632,7 +795,7 @@ namespace PlateCarree.ViewModel
             get => Bases.DisplayName(Geometry);
             set
             {
-                if (Bases.Find(value, includeGrid: true) is Geometry chosen)
+                if (Bases.Find(value, includeGrid: IsFromMaps) is Geometry chosen)
                     Geometry = chosen;
             }
         }
@@ -653,7 +816,7 @@ namespace PlateCarree.ViewModel
                     : WorldSetup.Load(stream, Path.GetDirectoryName(path));
             });
 
-            WorldTab tab = new WorldTab(setup.Geometry)
+            WorldTab tab = new WorldTab(setup.Geometry, setup.Procedural)
             {
                 packageFolder = extractTo,
                 SaveFilePath = path,
@@ -733,6 +896,8 @@ namespace PlateCarree.ViewModel
             generatedTexture = null;
             generatedHeights = null;
             generatedRelief = null;
+            generatedMaps = null;
+            generatedSetup = null;
             meshRenderer = null;
             App.PackageWorkspace.Release(packageFolder);
             packageFolder = null;
@@ -767,6 +932,7 @@ namespace PlateCarree.ViewModel
             IsTextured = IsTextured,
             IsReliefShaded = IsReliefShaded,
             ReliefExaggeration = ReliefExaggeration,
+            Procedural = Procedural,
             ViewLatitude = Camera?.Latitude ?? pendingView?.Latitude ?? 0,
             ViewLongitude = Camera?.Longitude ?? pendingView?.Longitude ?? 0,
             // A distance from before the world was generated is the preview's, not this world's.
@@ -882,7 +1048,7 @@ namespace PlateCarree.ViewModel
         }
 
         /// <summary>What File > Export... last wrote from this tab, and its options.</summary>
-        public ExportSettings ExportSettings { get; } = new ExportSettings();
+        public ExportSettings ExportSettings { get; }
 
         /// <summary>
         /// Writes the generated world in a format of <see cref="ExportSettings"/>. Some formats write files beside
@@ -930,7 +1096,8 @@ namespace PlateCarree.ViewModel
 
                 case ExportFormat.UnrealPng:
                 case ExportFormat.UnrealRaw:
-                    GeneratedHeights heights = generatedHeights;
+                    GeneratedHeights heights = generatedHeights
+                        ?? throw new InvalidOperationException("A heightmap needs the heights between the vertices, which a procedural world only has when stage e, bake, runs. Turn it on and generate the world again.");
                     (int width, int height) = settings.Size;
                     float range = heights.Range;
                     ushort[] values = await Task.Run(() => Model.Export.UnrealHeightmap.Sample(heights.Elevation, width, height, range));
@@ -942,6 +1109,14 @@ namespace PlateCarree.ViewModel
                     string text = Model.Export.UnrealHeightmap.Notes(name, width, height, range, world.Geoid.A);
                     await WriteFileAsync(notes, stream => stream.Write(System.Text.Encoding.UTF8.GetBytes(text)));
                     written.Add(notes);
+                    break;
+
+                case ExportFormat.Maps:
+                    BakedMaps maps = generatedMaps
+                        ?? throw new InvalidOperationException("Only a procedural world baked by stage e can be exported as maps. Turn it on and generate the world again.");
+                    // As generated: its heights give the maps' scale, whatever has been changed since.
+                    WorldSetup setup = generatedSetup;
+                    written = (await Task.Run(() => maps.WriteWorld(path, setup))).ToList();
                     break;
             }
             ExportSettings.Format = settings.Format;

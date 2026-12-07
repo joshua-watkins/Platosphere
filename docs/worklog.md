@@ -2762,6 +2762,61 @@ so a copy gets its vertex's normal.
 **For your review:** the SVG has no filled land yet, only lines over a filled ocean. Filling land needs each
 cut coastline closed along the map's edge, which is fiddly at the poles; I'll add it if you want it.
 
+### 57. Procedural worlds: stages a to e (item 8, part 1)
+
+The start panel's middle button, **Procedural**, makes a world from scratch with a random seed. Its tab
+swaps the three map pickers for a seed (with a random button), a checkbox per stage, and each stage's
+settings. Every stage can be turned off, so they can be judged one at a time. Nothing is a new dependency.
+
+**The stages** (`Model.Procedural`), run in order on the mesh's vertices:
+- **a. Noise:** seeded Perlin fractal noise, domain-warped so it doesn't look gridded. *Roughness* sets how
+  much the fine octaves count.
+- **b. Plates:** random plate centres grown over the mesh with a wobble, so borders aren't straight. Some
+  plates are continents, chosen until they cover most of the land share. Each plate moves; where two meet,
+  how fast they close (smoothed along the border) raises ranges and trenches, or opens rifts and ridges.
+  With noise on, noise is the detail on the plates.
+- **Shaping:** sea level is put where the *land share* of the surface (by area) is above it. Vertices are
+  ranked by height, so a plate's flat top that sits exactly at sea level still splits the right way. Land is
+  scaled so the highest point is *Highest*; the sea floor gets a shelf, a slope and an abyss down to
+  *Deepest*. With neither a nor b, the world is an even sea floor 4 km down.
+- **c. Climate:** temperature at sea level from latitude and the tilt (an annual mean from North's
+  formula: 27 °C at Earth's equator, −25 °C at its poles), 6.5 °C colder per km up. Rain comes from
+  latitude bands, times moisture carried inland from the sea, which fades with distance, more against the
+  wind and uphill. The ground is coloured by Whittaker biome; ice below −8 °C, sea ice below −20 °C.
+  Without climate, colours follow height and latitude.
+- **d. Erosion:** stream-power erosion, with flow from rain (or even rain without climate), sediment laid
+  down where it slows, basins filled and steep slopes slumped. *Erosion passes* sets how long. The climate
+  runs again afterwards, since the heights changed.
+- **e. Bake:** the mesh drawn into plate carrée maps (1024 to 8192 wide, from the mesh's detail). They give
+  the texture, the relief shading and the Unreal heightmap, and Export's new **Maps** format writes them as
+  16-bit topography and bathymetry PNGs and a vegetation PNG, with an `.xtw` that opens them as a world from
+  maps.
+
+**Decisions:**
+- A procedural world can't be on the latitude-longitude grid, so its Base list leaves the grid out.
+- It starts at Earth's tilt, 23.44°, as its climate needs seasons. A world from maps still starts upright.
+- It starts with **Show as texture** on: the baked maps hold more detail than the vertices.
+- It starts at **resolution 8**, not 6. At 6, coastlines show the mesh's triangles as steps. At 8 (262,146
+  vertices on the octahedron) the stages take about 1.5 s here: noise 0.3, plates 0.2, climate 0.15,
+  erosion 0.75 and baking 0.1.
+- Without stage e there are no maps, so relief and the texture are greyed out, and a heightmap or Maps export
+  says to turn stage e on. glTF, OBJ and SVG come from the mesh and work either way.
+- The `.xtw` keeps the settings, not the heights, in a `<Procedural>` element; the same settings make the
+  same world on any machine (our own SplitMix64 generator, not `System.Random`).
+- The Maps export uses the settings the world was generated with, so the maps' scale matches even if
+  *Highest* changed since.
+
+**Tests:** core: the same seed gives the same world and another seed another, the land share holds with
+each mix of a and b, only the chosen stages run, erosion lowers the land, temperature and biomes, the mesh's
+neighbours, baking fills every pixel and agrees with the vertices, the written maps reopen as a world from
+maps, and the settings save. App: the start panel's button, the Base list, settings kept in range, the
+random seed with undo, generating, the Maps export, and the clear errors without stage e. I generated a world
+in the app.
+
+**For your review:** this is a first tuning, meant to be adjusted:
+- Erosion is mild at 30 passes and its numbers are rough.
+- Plate borders can still look straight in places.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since
