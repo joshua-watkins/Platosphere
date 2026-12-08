@@ -182,6 +182,55 @@ namespace PlateCarree.Model.Procedural
             }
         }
 
+        /// <summary>
+        /// Marks a disc <paramref name="radius"/> pixels round a direction in <paramref name="cover"/> (one byte a
+        /// pixel), with a soft edge; where discs overlap the pixel keeps the most any gave it, so a line drawn as many
+        /// discs is even.
+        /// </summary>
+        internal void Stamp(byte[] cover, Vector3 p, float radius)
+        {
+            float fx = (MathF.Atan2(p.Y, p.X) / MathF.PI + 1) / 2 * Width - 0.5f;
+            float fy = (0.5f - MathF.Asin(Math.Clamp(p.Z, -1f, 1f)) / MathF.PI) * Height - 0.5f;
+            int reach = (int)MathF.Ceiling(radius + 0.5f);
+            for (int dy = -reach; dy <= reach; dy++)
+            {
+                int row = (int)MathF.Round(fy) + dy;
+                if (row < 0 || row >= Height)
+                    continue;
+                for (int dx = -reach; dx <= reach; dx++)
+                {
+                    int column = (int)MathF.Round(fx) + dx;
+                    float distance = MathF.Sqrt((column - fx) * (column - fx) + (row - fy) * (row - fy));
+                    byte value = (byte)MathF.Round(Math.Clamp(radius + 0.5f - distance, 0, 1) * 255);
+                    int pixel = row * Width + ((column % Width) + Width) % Width;
+                    if (value > cover[pixel])
+                        cover[pixel] = value;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Draws water over the land where <paramref name="cover"/> marks it, and, if <paramref name="carve"/>, cuts a
+        /// channel a few tens of metres deep into the heights there, so the shading follows the river.
+        /// </summary>
+        internal void ApplyWater(byte[] cover, Vector3 colour, bool carve)
+        {
+            System.Threading.Tasks.Parallel.For(0, Height, row =>
+            {
+                for (int pixel = row * Width; pixel < (row + 1) * Width; pixel++)
+                {
+                    if (cover[pixel] == 0 || Heights[pixel] <= 0)
+                        continue;
+                    float amount = cover[pixel] / 255f;
+                    Blend(4 * pixel, colour.Z, amount);
+                    Blend(4 * pixel + 1, colour.Y, amount);
+                    Blend(4 * pixel + 2, colour.X, amount);
+                    if (carve)
+                        Heights[pixel] = Math.Max(Heights[pixel] - 0.04f * amount, Math.Min(Heights[pixel], 0.0005f));
+                }
+            });
+        }
+
         private void Blend(int index, float value, float cover)
             => Bgra[index] = (byte)Math.Clamp(MathF.Round(Bgra[index] + (value * 255 - Bgra[index]) * cover), 0, 255);
 

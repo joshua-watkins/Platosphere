@@ -48,12 +48,19 @@ namespace PlateCarree.Model.Procedural
         public float[] Winter { get; set; }
         public float[] Rain { get; set; }
 
-        /// <summary>Which vertices are lakes: basins that erosion found no way out of. Null until erosion runs.</summary>
+        /// <summary>The share of the sky clouds cover in a typical year, 0 to 1; null until climate runs.</summary>
+        public float[] Cloud { get; set; }
+
+        /// <summary>The ocean's currents and the warmth they carry; null until climate runs.</summary>
+        public Ocean Ocean { get; set; }
+
+        /// <summary>Which vertices are lakes: basins with no way out that water fills. Null until erosion or hydrology runs.</summary>
         public bool[] Lake { get; set; }
 
         /// <summary>
-        /// Where each land vertex's water goes (−1 for the sea), and how much water passes through it, in km² of
-        /// catchment times m of rain a year. Null until erosion runs.
+        /// Where each land vertex's water goes (−1 for the sea), and how much water passes through it: during erosion
+        /// in km² of catchment times m of rain a year; after hydrology, the river's mean flow in m³/s. Null until
+        /// erosion or hydrology runs.
         /// </summary>
         public int[] Receiver { get; set; }
         public float[] Flow { get; set; }

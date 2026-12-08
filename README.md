@@ -71,13 +71,19 @@ from stages run on the mesh, each of which can be turned off:
 - **a. Noise:** fractal noise, for rough ground everywhere.
 - **b. Plates:** tectonic plates, for continents, and for mountain ranges,
   rifts, trenches and ridges where the plates meet.
-- **c. Climate:** a yearly mean temperature from latitude, tilt and height;
-  summers and winters from the tilt, strong inland and mild by the sea; and
-  rain from the winds and the sea. The ground is coloured by Köppen climate:
-  ice cap, tundra, taiga, temperate and tropical forests, savanna, steppe and
-  desert.
+- **c. Climate:** ocean currents, turned into gyres by the winds, carry
+  warmth poleward along the west of each ocean and cold towards the equator
+  along its east. Each place gets a yearly mean temperature from latitude,
+  tilt, height and the sea upwind; summers and winters from the tilt, strong
+  inland and mild by the sea; rain from the winds, the warmth of the sea they
+  cross and the summer monsoon; and a typical year's cloud. The ground is
+  coloured by Köppen climate: ice cap, tundra, taiga, temperate and tropical
+  forests, savanna, steppe and desert.
 - **d. Erosion:** water is routed to the sea, cutting valleys that branch
-  into the hills; deep basins become lakes, and the bigger rivers are drawn.
+  into the hills; deep basins become lakes.
+- **Rivers** (with a or b): the rain that doesn't evaporate runs off and
+  gathers into rivers, which lose water crossing dry land; the bigger ones
+  are drawn, curving and meandering rather than following the mesh.
 - **e. Bake:** the world is drawn into plate carrée maps at least 4096 pixels
   wide, with detail finer than the mesh: rough ground, ridged mountains,
   ragged coasts, and snow and tree lines that follow the ridges. They give

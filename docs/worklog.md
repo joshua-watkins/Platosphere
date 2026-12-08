@@ -2909,6 +2909,92 @@ wide.
 - Large continents still have broad deserts in the subtropics, as Earth's do. Their savanna and steppe are
   close in colour to desert.
 
+### 59. Procedural worlds, third round: currents, rivers, rain and clouds
+
+You asked for ocean currents and hydrology, rivers that aren't straight lines, typical cloud cover, a
+biome map with a legend (section 60), and large deserts possible but unlikely.
+
+**Ocean currents** (`Ocean`, new). On a 1° grid, from the winds:
+- **Gyres.** The interior of each basin follows Sverdrup's balance: the stream function is the wind's curl
+  times the distance to the shore to the east. It falls to zero within about 500 km of the western shore,
+  where the water returns. That gives clockwise subtropical gyres in the north (anticlockwise in the
+  south), subpolar gyres the other way, and fast poleward currents along the west of each ocean.
+- **Drift.** On top, the water drifts with the wind, so a sea with no shore across it flows round the world.
+- **Warmth.** The water's temperature is carried along the currents and relaxes towards its latitude's,
+  solved upwind until it settles. It's cooled by up to 5 °C where the trades draw water up along a coast
+  to the east of the sea. Western boundary currents end up a few degrees warmer than their latitude, the
+  eastern sides of oceans a few degrees colder.
+- The ±3 °C noise that stood in for currents is now ±1.5 °C, for the weather.
+
+**Climate** (`ClimateStage`):
+- **Sea-level temperature** is refitted to Earth's means by latitude: 26 °C at the equator, 20 °C at
+  30°, 10 °C at 45° and −20 °C at the poles. The old curve was 17 °C at 30°, so subtropical deserts
+  counted as cold deserts.
+- **Warmth inland.** Each land vertex takes the anomaly of the sea its moisture came from, faded as the
+  moisture is. Where winds from two coasts meet, it's blended rather than changing in a step.
+- **Rain** now depends on more than latitude and distance from the sea:
+  - **Warmth of the sea upwind.** Warm water gives more rain, cold water less, so a cold current makes a
+    desert coast.
+  - **Summer monsoon**, on land only. It adds up to 1100 mm in the subtropics, centred at
+    10° + half the tilt, where moist air comes ashore. So east coasts at 20–30° are wet.
+  - **Wider rain belts.** The tropical belt is stronger and the mid-latitude one wider.
+  - **Rain recycled in the tropics.** Rain that falls on forest rises and falls again, so the tropics'
+    rain fades less inland. An equatorial continent's interior is now rainforest, not steppe.
+- **Moisture paths.** Moisture follows Dijkstra paths from the sea. Their cost now changes gradually with
+  the wind's direction (it was a step), and the result is smoothed over land. The rain map no longer
+  shows rays and creases.
+- **Clouds**: a share of the sky, from the rain, plus some over the sea. Over cold subtropical water
+  there are stratocumulus decks, as off Peru and Namibia. The field is smoothed across coasts.
+
+**Deserts.** Across six seeds at resolution 7:
+- Hot desert is 1–7% of land, cold desert 5–11%, and steppe 11–23%.
+- Large deserts still form on large subtropical continents, mainly on their west sides and in the lee of
+  ranges. Earth's figures are about 14% hot desert and 4% cold.
+- The natural colours are further apart: steppe is a pale sage, savanna a darker olive-gold, and
+  shrubland greener.
+
+**Rivers** (`HydrologyStage`, new). It runs after the climate, whether or not erosion did:
+- **Runoff.** Rain less evaporation, from Budyko's curve. Potential evaporation is 300 + 45 mm per °C of
+  the yearly mean. A dry climate loses nearly all its rain to the air.
+- **Routing.** Water is routed as erosion routes it. Basins deeper than 30 m are lakes.
+- **Losses.** A river crossing land drier than it could be loses a quarter of the deficit over each
+  vertex, and a lake in a dry climate all of it. Small rivers die out in deserts and only large ones cross
+  them, as the Nile does.
+- **Flow** is now in m³/s. Rivers are drawn from 60 m³/s, a little under the Thames.
+
+**Drawing rivers**:
+- Each river vertex is smoothed towards its main source upstream and its outlet downstream.
+- Between vertices the course is a Catmull-Rom curve.
+- The whole network is bent by a smooth field: broadly, so rivers wander, and finely in the lowlands, so
+  they meander. The same bend applies wherever rivers meet, so tributaries still join.
+- Rivers are stamped into a coverage mask: each pixel keeps the most any stamp gave it, so lines are even.
+  The mask is drawn in water colour and carves a channel up to 40 m deep into the baked heights, so the
+  shading follows the river.
+
+**Layers.** `ProceduralWorld` (now a class) can bake its map as six layers: terrain, biomes,
+temperature, rainfall, currents and clouds.
+- **Shared samples.** Every layer comes from the same per-pixel samples as the terrain, so its coasts and
+  borders match.
+- **On demand.** Each layer other than the terrain is baked when it's first asked for, in about 0.3 s.
+- **Legends.** Each layer has one. The biomes' entries give each biome's share of the land (or the sea).
+- **Without a climate**, only terrain and biomes are offered.
+
+**Timings at resolution 8:** about 3.3 s in all (it was 2.5 s). Climate went from 0.33 to about 0.8 s, run
+twice: once before erosion and once after. Rivers take 15 ms, and drawing them is part of the bake's
+0.6 s.
+
+**Tests** (5 new; 359 core tests pass):
+- **Ocean.** On a planet with one continent from pole to pole: a poleward western boundary current that
+  is warm; equatorward flow in the gyre's interior and down the eastern side, which is cold; and
+  westerlies and trades in the right directions.
+- **Rain.** The subtropical east coast gets more than twice the west coast's rain, and the equator's
+  interior is wet.
+- **Clouds.** They follow the rain, and a cold sea in the subtropics is cloudier than a warm one.
+- **Rivers.** Every drop reaches the sea or a lake without going round in circles, rivers big enough to
+  draw reach the sea, and dry climates run off less of their rain.
+- **Layers.** Each layer bakes to a full map with a legend, and a world without a climate falls back to
+  the terrain for the others.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

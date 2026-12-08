@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PlateCarree.Model;
 using PlateCarree.Model.Procedural;
@@ -85,8 +86,9 @@ namespace PlateCarree.Tests
         public void Temperature_FollowsLatitudeAndTilt()
         {
             float pole = MathF.PI / 2, siberia = 63 * MathF.PI / 180;
-            Assert.AreEqual(27, ClimateStage.SeaLevelTemperature(0, 23.44f), 0.5, "Earth's equator");
-            Assert.AreEqual(-15.6, ClimateStage.SeaLevelTemperature(pole, 23.44f), 0.5, "Earth's poles, at sea level");
+            Assert.AreEqual(26, ClimateStage.SeaLevelTemperature(0, 23.44f), 0.5, "Earth's equator");
+            Assert.AreEqual(20, ClimateStage.SeaLevelTemperature(MathF.PI / 6, 23.44f), 0.5, "Earth's subtropics");
+            Assert.AreEqual(-20, ClimateStage.SeaLevelTemperature(pole, 23.44f), 0.5, "Earth's poles, at sea level");
             Assert.IsLessThan(ClimateStage.SeaLevelTemperature(pole, 23.44f), ClimateStage.SeaLevelTemperature(pole, 0), "no tilt: colder poles");
             Assert.IsGreaterThan(ClimateStage.BandRain(25 * MathF.PI / 180), ClimateStage.BandRain(0), "the tropics are wetter than the subtropics");
 
@@ -159,6 +161,119 @@ namespace PlateCarree.Tests
                 pits += lower ? 0 : 1;
             }
             Assert.IsLessThan(planet.Count / 200, pits, "slumping can leave a few small hollows");
+        }
+
+        /// <summary>A planet with one continent from pole to pole, 40° wide, centred on longitude 0, and sea elsewhere.</summary>
+        private static Planet OneContinent(int level = 6)
+        {
+            World mesh = World.Create(Geometry.Octahedron, level);
+            Planet planet = new Planet(mesh.GetDirections(), mesh.GetIndexBuffer(), 6371);
+            for (int i = 0; i < planet.Count; i++)
+            {
+                float longitude = MathF.Atan2(planet.Directions[i].Y, planet.Directions[i].X) * 180 / MathF.PI;
+                planet.Height[i] = MathF.Abs(longitude) < 20 ? 0.3f : -4;
+            }
+            return planet;
+        }
+
+        private static (Vector2 Current, float Anomaly) OceanAt(Ocean ocean, float longitude, float latitude)
+        {
+            float lon = longitude * MathF.PI / 180, lat = latitude * MathF.PI / 180;
+            int cell = Ocean.CellOf(new Vector3(MathF.Cos(lat) * MathF.Cos(lon), MathF.Cos(lat) * MathF.Sin(lon), MathF.Sin(lat)));
+            return (ocean.Current[cell], ocean.Anomaly[cell]);
+        }
+
+        [TestMethod]
+        public void Ocean_TurnsInGyres_WarmInTheWestAndColdInTheEast()
+        {
+            Ocean ocean = Ocean.Model(OneContinent(), 23.44f);
+
+            // The basin runs east from the continent's east coast (20°) round to its west coast (−20°).
+            (Vector2 west, float warm) = OceanAt(ocean, 22, 32);
+            (Vector2 east, float cold) = OceanAt(ocean, -22, 25);
+            (Vector2 middle, _) = OceanAt(ocean, 180, 30);
+            Assert.IsGreaterThan(0, west.Y, "a western boundary current runs poleward");
+            Assert.IsLessThan(0, middle.Y, "the subtropical gyre's interior drifts towards the equator");
+            Assert.IsLessThan(0, east.Y, "and so does the current down the eastern side");
+            Assert.IsGreaterThan(1, warm, "warm water carried from the tropics");
+            Assert.IsLessThan(-1, cold, "cold water carried from higher latitudes, and welling up");
+            (Vector2 southWest, _) = OceanAt(ocean, 22, -32);
+            Assert.IsLessThan(0, southWest.Y, "in the south, the boundary current runs south");
+            Assert.IsGreaterThan(0, OceanAt(ocean, 180, 45).Current.X, "the westerlies drive water east");
+            Assert.IsLessThan(0, OceanAt(ocean, 180, 12).Current.X, "and the trade winds west");
+        }
+
+        [TestMethod]
+        public void Climate_WetsEastCoasts_AndDriesWestCoasts_InTheSubtropics()
+        {
+            Planet planet = OneContinent();
+            ClimateStage.Apply(planet, 23.44f, 1);
+            float Rain(float longitude, float latitude)
+            {
+                Vector3 p = new Vector3(MathF.Cos(latitude * MathF.PI / 180) * MathF.Cos(longitude * MathF.PI / 180), MathF.Cos(latitude * MathF.PI / 180) * MathF.Sin(longitude * MathF.PI / 180), MathF.Sin(latitude * MathF.PI / 180));
+                int nearest = Enumerable.Range(0, planet.Count).MaxBy(i => Vector3.Dot(planet.Directions[i], p));
+                return planet.Rain[nearest];
+            }
+            Assert.IsGreaterThan(2 * Rain(-18, 25), Rain(18, 25), "the trades and the summer monsoon come ashore in the east; a cold current runs down the west");
+            Assert.IsGreaterThan(1500, Rain(0, 2), "the equator's interior is wet");
+        }
+
+        [TestMethod]
+        public void Clouds_FollowRain_AndCoolSubtropicalSeas()
+        {
+            float equator = 0, subtropics = 25 * MathF.PI / 180;
+            Assert.IsGreaterThan(ClimateStage.Cloudiness(subtropics, false, 150, 0), ClimateStage.Cloudiness(equator, false, 2500, 0), "a rainforest is cloudier than a desert");
+            Assert.IsGreaterThan(ClimateStage.Cloudiness(subtropics, true, 300, 0), ClimateStage.Cloudiness(subtropics, true, 300, -4), "stratocumulus over a cold current");
+            Assert.IsLessThanOrEqualTo(0.95f, ClimateStage.Cloudiness(equator, true, 9000, -10));
+        }
+
+        [TestMethod]
+        public void Rivers_ReachTheSea_AndDryLandHasLittleRunoff()
+        {
+            Planet planet = OneContinent();
+            float[] relief = NoiseStage.Relief(planet, new ProceduralSettings { Seed = 4 });
+            for (int i = 0; i < planet.Count; i++)
+                relief[i] = planet.Height[i] > 0 ? 0.6f + relief[i] : relief[i] - 1; // The continent, with hills on it.
+            Shaping.Apply(planet, relief, 0.11f, 5, 6);
+            ClimateStage.Apply(planet, 23.44f, 4);
+            HydrologyStage.Apply(planet);
+
+            Assert.IsLessThan(HydrologyStage.Runoff(2000, 1000) / 2000, HydrologyStage.Runoff(300, 1500) / 300, "a dry climate loses most of its rain to the air");
+            int mouths = 0;
+            for (int i = 0; i < planet.Count; i++)
+            {
+                if (planet.Height[i] <= 0)
+                    continue;
+                // Every drop finds the sea (or a lake), without going round in circles.
+                int at = i, steps = 0;
+                while (planet.Receiver[at] >= 0 && planet.Height[at] > 0 && steps++ < planet.Count)
+                    at = planet.Receiver[at];
+                Assert.IsTrue(planet.Height[at] <= 0 || planet.Lake[at], "water reaches the sea");
+                if (planet.Receiver[i] >= 0 && planet.Height[planet.Receiver[i]] <= 0 && planet.Flow[i] >= Generator.RiverFlow)
+                    mouths++;
+            }
+            Assert.IsGreaterThan(3, mouths, "some rivers large enough to draw reach the sea");
+        }
+
+        [TestMethod]
+        public void EachLayer_IsBaked_WithALegend()
+        {
+            ProceduralWorld world = Make(new ProceduralSettings { Seed = 3, Erosion = false }, level: 4);
+            CollectionAssert.AreEqual(Enum.GetValues<MapLayer>(), world.Layers.ToArray());
+            Assert.AreSame(world.Maps.Bgra, world.Bake(MapLayer.Terrain));
+            foreach (MapLayer layer in new[] { MapLayer.Biomes, MapLayer.Clouds })
+            {
+                byte[] pixels = world.Bake(layer);
+                Assert.HasCount(world.Maps.Bgra.Length, pixels);
+                CollectionAssert.AreNotEqual(world.Maps.Bgra, pixels, layer.ToString());
+            }
+            foreach (MapLayer layer in world.Layers)
+                Assert.IsNotEmpty(world.Legend(layer), layer.ToString());
+            Assert.IsTrue(world.Legend(MapLayer.Biomes).Any(e => e.Label.StartsWith("Ocean", StringComparison.Ordinal)));
+
+            ProceduralWorld plain = Make(new ProceduralSettings { Seed = 3, Climate = false, Erosion = false }, level: 3);
+            Assert.IsFalse(plain.Layers.Contains(MapLayer.Clouds), "no climate, no clouds");
+            Assert.AreSame(plain.Maps.Bgra, plain.Bake(MapLayer.Clouds));
         }
 
         [TestMethod]

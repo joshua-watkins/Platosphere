@@ -312,8 +312,17 @@ namespace PlateCarree.Model.Procedural
             return Math.Max(0, q);
         }
 
-        /// <summary>The mean yearly temperature at sea level, in °C, at a latitude (radians) for an axial tilt (degrees): 27 °C at Earth's equator, −16 °C at its poles.</summary>
-        public static float SeaLevelTemperature(float latitude, float tilt) => 13 + 60 * (YearlySunlight(latitude, tilt) - 1);
+        /// <summary>
+        /// The mean yearly temperature at sea level, in °C, at a latitude (radians) for an axial tilt (degrees), from
+        /// the yearly sunlight: fitted to Earth's means by latitude, 26 °C at the equator, 20 °C at 30°, 10 °C at 45°
+        /// and −20 °C at the poles. It's flatter in the tropics than the sunlight alone, as the Hadley cells spread
+        /// the heat.
+        /// </summary>
+        public static float SeaLevelTemperature(float latitude, float tilt)
+        {
+            float x = YearlySunlight(latitude, tilt) - 1;
+            return 16.9f + 51.3f * x - 54.7f * x * x;
+        }
 
         /// <summary>
         /// How far, in °C, the warmest month's mean rises above the year's (and the coldest falls below it) deep in a
@@ -329,7 +338,7 @@ namespace PlateCarree.Model.Procedural
         public static float BandRain(float latitude)
         {
             float degrees = MathF.Abs(latitude) * 180f / MathF.PI;
-            return 2000 * MathF.Exp(-MathF.Pow(degrees / 13, 2)) + 1000 * MathF.Exp(-MathF.Pow((degrees - 52) / 13, 2)) + 120;
+            return 2600 * MathF.Exp(-MathF.Pow(degrees / 12, 2)) + 1000 * MathF.Exp(-MathF.Pow((degrees - 48) / 15, 2)) + 120;
         }
 
         public static void Apply(Planet planet, float tilt, int seed)
@@ -342,35 +351,111 @@ namespace PlateCarree.Model.Procedural
             // again, so it carries far inland) and with each km climbed;
             // against the wind it fades four times as fast. Cost is −ln(moisture), so the paths can be found by Dijkstra.
             IEnumerable<int> sea = Enumerable.Range(0, planet.Count).Where(i => planet.Height[i] <= 0);
-            (float[] cost, _) = planet.Spread(sea, (a, b) =>
+            (float[] cost, int[] source) = planet.Spread(sea, (a, b) =>
             {
                 Vector3 step = Vector3.Normalize(planet.Directions[b] - planet.Directions[a]);
-                float along = Vector3.Dot(step, wind[a]) > 0.2f ? 1 : 4;
+                float along = 2.5f - 1.5f * Vector3.Dot(step, wind[a]); // Gradually, so paths don't fan out in rays.
                 float climb = Math.Max(0, planet.Height[b] - Math.Max(0, planet.Height[a]));
                 return along * planet.Distance(a, b) / 4000f + 1.2f * climb;
             });
 
-            // Ocean currents and weather move heat about; a broad, gentle anomaly stands in for them, so isotherms
-            // (and the ice's edge) aren't circles round the pole.
-            Noise currents = new Noise(seed, 6);
-            float[] temperature = new float[planet.Count], summer = new float[planet.Count], winter = new float[planet.Count], rain = new float[planet.Count];
+            // The cheapest paths still follow the mesh's edges: smoothed over land, so moisture fades evenly.
+            cost = Smooth(planet, cost, 8, i => planet.Height[i] > 0);
+
+            // The currents warm or cool the sea, and the wind carries that inland, fading as the moisture does. Where
+            // the winds from two coasts meet, the warmth they bring is blended rather than changing in a step. A little
+            // noise stands in for the weather's own wandering.
+            Ocean ocean = planet.Ocean ??= Ocean.Model(planet, tilt);
+            float[] seaAnomaly = new float[planet.Count], upwindAnomaly = new float[planet.Count];
+            Parallel.For(0, planet.Count, i => seaAnomaly[i] = planet.Height[i] <= 0 ? ocean.AnomalyNear(planet.Directions[i]) : 0);
+            for (int i = 0; i < planet.Count; i++)
+                upwindAnomaly[i] = source[i] >= 0 ? seaAnomaly[source[i]] : 0;
+            upwindAnomaly = Smooth(planet, upwindAnomaly, 12, i => planet.Height[i] > 0);
+            Noise weather = new Noise(seed, 6);
+            float[] temperature = new float[planet.Count], summer = new float[planet.Count], winter = new float[planet.Count];
+            float[] rain = new float[planet.Count], cloud = new float[planet.Count];
             Parallel.For(0, planet.Count, i =>
             {
                 float latitude = planet.Latitude(i), h = planet.Height[i];
                 float moisture = float.IsFinite(cost[i]) ? MathF.Exp(-cost[i]) : 0;
                 // The sea's influence fades twice as fast as its moisture: maritime coasts, continental interiors.
                 float maritime = h > 0 ? moisture * moisture : 1;
-                float anomaly = 3 * currents.Fractal(planet.Directions[i] * 1.5f, 3, 0.5f);
+                float upwind = upwindAnomaly[i];
+                float anomaly = (h > 0 ? moisture * upwind : seaAnomaly[i]) + 1.5f * weather.Fractal(planet.Directions[i] * 1.5f, 3, 0.5f);
                 (summer[i], winter[i]) = Seasons(SeaLevelTemperature(latitude, tilt) + anomaly, SeasonalSwing(latitude, tilt), maritime);
                 summer[i] -= 6.5f * Math.Max(0, h);
                 winter[i] -= 6.5f * Math.Max(0, h);
                 temperature[i] = (summer[i] + winter[i]) / 2;
-                rain[i] = BandRain(latitude) * (0.25f + 0.75f * moisture);
+                // Warm water gives the air more moisture, cold water less: a cold current makes a desert coast.
+                float warmth = Math.Clamp(1 + upwind / 5, 0.2f, 1.6f);
+                // In the tropics, rain falling on forest rises again and falls further on, so it fades less inland.
+                float recycled = 0.25f + 0.45f * MathF.Exp(-MathF.Pow(latitude * 180f / MathF.PI / 14, 2));
+                rain[i] = BandRain(latitude) * (recycled + (1 - recycled) * moisture) * MathF.Sqrt(warmth)
+                    + (h > 0 ? MonsoonRain(latitude, tilt) * moisture * moisture * warmth : 0);
+                cloud[i] = Cloudiness(latitude, h <= 0, rain[i], h <= 0 ? seaAnomaly[i] : 0);
             });
             planet.Temperature = temperature;
             planet.Summer = summer;
             planet.Winter = winter;
             planet.Rain = rain;
+            // Cloud drifts across coasts: smoothed, so it doesn't change in a step at the shore.
+            planet.Cloud = Smooth(planet, cloud, 6, _ => true);
+        }
+
+        /// <summary>
+        /// A field averaged with its neighbours, <paramref name="rounds"/> times, at the vertices <paramref name="which"/>
+        /// picks (the others keep their values); infinite values are left out of the averages, and left as they are.
+        /// </summary>
+        private static float[] Smooth(Planet planet, float[] field, int rounds, Func<int, bool> which)
+        {
+            for (int round = 0; round < rounds; round++)
+            {
+                float[] smoothed = (float[])field.Clone();
+                float[] from = field;
+                Parallel.For(0, planet.Count, i =>
+                {
+                    if (!which(i) || !float.IsFinite(from[i]))
+                        return;
+                    float sum = 2 * from[i], weight = 2;
+                    for (int n = planet.NeighbourStart[i]; n < planet.NeighbourStart[i + 1]; n++)
+                        if (float.IsFinite(from[planet.Neighbours[n]]))
+                        {
+                            sum += from[planet.Neighbours[n]];
+                            weight++;
+                        }
+                    smoothed[i] = sum / weight;
+                });
+                field = smoothed;
+            }
+            return field;
+        }
+
+        /// <summary>
+        /// The summer rain the sea brings to subtropical land on the wind: the rain belt follows the sun poleward in
+        /// summer, and land heating draws moist air in, so the east sides of continents (where the trades come ashore)
+        /// are wet rather than desert. In mm a year, with full moisture; more with more tilt, as the belt swings further.
+        /// </summary>
+        public static float MonsoonRain(float latitude, float tilt)
+        {
+            float degrees = MathF.Abs(latitude) * 180f / MathF.PI, reach = 10 + 0.5f * Math.Min(MathF.Abs(tilt), 45);
+            return 1100 * MathF.Exp(-MathF.Pow((degrees - reach) / 11, 2));
+        }
+
+        /// <summary>
+        /// The share of the sky clouds cover over a year: the more rain the more cloud; more over the sea; and over cool
+        /// subtropical water, low decks of stratocumulus (off Peru, Namibia and California).
+        /// </summary>
+        public static float Cloudiness(float latitude, bool sea, float rain, float seaAnomaly)
+        {
+            float degrees = MathF.Abs(latitude) * 180f / MathF.PI;
+            float cover = 0.05f + 0.75f * (1 - MathF.Exp(-rain / 1300));
+            if (sea)
+            {
+                cover += 0.2f; // Shallow cumulus over warm water that rarely rains.
+                if (degrees > 10 && degrees < 40)
+                    cover += 0.6f * Math.Clamp(-seaAnomaly / 4, 0, 1) * MathF.Sin(MathF.PI * (degrees - 10) / 30);
+            }
+            return Math.Clamp(cover, 0.03f, 0.95f);
         }
 
         /// <summary>
@@ -379,7 +464,7 @@ namespace PlateCarree.Model.Procedural
         /// </summary>
         public static void ApplyPlain(Planet planet, float tilt)
         {
-            float[] temperature = new float[planet.Count], summer = new float[planet.Count], winter = new float[planet.Count], rain = new float[planet.Count];
+            float[] temperature = new float[planet.Count], summer = new float[planet.Count], winter = new float[planet.Count], rain = new float[planet.Count], cloud = new float[planet.Count];
             for (int i = 0; i < planet.Count; i++)
             {
                 float latitude = planet.Latitude(i);
@@ -387,8 +472,9 @@ namespace PlateCarree.Model.Procedural
                 (float warmest, float coldest) = Seasons(SeaLevelTemperature(latitude, tilt), SeasonalSwing(latitude, tilt), planet.Height[i] > 0 ? 0.5f : 1);
                 (summer[i], winter[i], rain[i]) = (warmest - lapse, coldest - lapse, 900);
                 temperature[i] = (summer[i] + winter[i]) / 2;
+                cloud[i] = Cloudiness(latitude, planet.Height[i] <= 0, rain[i], 0);
             }
-            (planet.Temperature, planet.Summer, planet.Winter, planet.Rain) = (temperature, summer, winter, rain);
+            (planet.Temperature, planet.Summer, planet.Winter, planet.Rain, planet.Cloud) = (temperature, summer, winter, rain, cloud);
         }
 
         /// <summary>Which way the wind blows: trade winds to the west and the equator, westerlies to the east and the pole, polar easterlies.</summary>
@@ -495,7 +581,7 @@ namespace PlateCarree.Model.Procedural
         /// receiver. A vertex below that neighbour is in a basin; it's filled to just above it. Returns how many
         /// land vertices there are, in <paramref name="order"/> from the sea upstream.
         /// </summary>
-        private static int Route(Planet planet, float[] h, int[] receiver, int[] order, float[] filled)
+        internal static int Route(Planet planet, float[] h, int[] receiver, int[] order, float[] filled)
         {
             const float Step = 1e-5f; // 1 cm: a filled basin still slopes towards its outlet.
             bool[] reached = new bool[planet.Count];
@@ -524,6 +610,62 @@ namespace PlateCarree.Model.Procedural
                     queue.Enqueue(j, filled[j]);
                 }
             return count;
+        }
+    }
+
+    /// <summary>
+    /// Rivers, once the climate is settled: each place's runoff is its rain less what evaporates and plants give
+    /// back to the air (after Budyko: in a dry climate nearly all of it, in a wet one nearly all the warmth can take).
+    /// Water is routed to the sea as erosion routes it; basins with no way out fill as lakes. A river crossing
+    /// land drier than it could be loses water to the air and the ground on its way, so small rivers die out in
+    /// deserts and only large ones cross them, as the Nile does.
+    /// </summary>
+    internal static class HydrologyStage
+    {
+        /// <summary>How much water could evaporate in a year, in mm, at a yearly mean temperature in °C.</summary>
+        public static float Evaporation(float annual) => Math.Max(150, 300 + 45 * annual);
+
+        /// <summary>The share of the rain (mm a year) that runs off rather than evaporating, given what could evaporate.</summary>
+        public static float Runoff(float rain, float evaporation) => rain <= 0 ? 0 : rain - rain / MathF.Sqrt(1 + MathF.Pow(rain / evaporation, 2));
+
+        /// <summary>m³/s from km²·m a year.</summary>
+        private const float PerYear = 1e6f / 31_557_600f;
+
+        public static void Apply(Planet planet)
+        {
+            float[] h = planet.Height;
+            int[] receiver = new int[planet.Count], order = new int[planet.Count];
+            float[] filled = new float[planet.Count];
+            int count = ErosionStage.Route(planet, h, receiver, order, filled);
+            if (planet.Lake == null)
+            {
+                bool[] lake = new bool[planet.Count];
+                for (int k = 0; k < count; k++)
+                    lake[order[k]] = filled[order[k]] - h[order[k]] > ErosionStage.LakeDepth;
+                planet.Lake = lake;
+            }
+
+            float[] areas = planet.Areas();
+            float sphere = 4 * MathF.PI * planet.Radius * planet.Radius;
+            float[] flow = new float[planet.Count];
+            for (int i = 0; i < planet.Count; i++)
+            {
+                if (h[i] <= 0)
+                    continue;
+                float evaporation = Evaporation(planet.Temperature[i]), area = areas[i] * sphere;
+                flow[i] = Runoff(planet.Rain[i], evaporation) / 1000 * area * PerYear;
+            }
+            for (int k = count - 1; k >= 0; k--)
+            {
+                int i = order[k];
+                float deficit = Math.Max(0, Evaporation(planet.Temperature[i]) - planet.Rain[i]) / 1000;
+                float lost = (planet.Lake[i] ? 1.0f : 0.25f) * deficit * areas[i] * sphere * PerYear; // A lake evaporates over all of it.
+                flow[i] = Math.Max(0, flow[i] - lost);
+                if (receiver[i] >= 0)
+                    flow[receiver[i]] += flow[i];
+            }
+            planet.Receiver = receiver;
+            planet.Flow = flow;
         }
     }
 
@@ -619,22 +761,71 @@ namespace PlateCarree.Model.Procedural
         internal static Vector3 Colour(Biome biome, float height) => biome switch
         {
             Biome.Ocean => Vector3.Lerp(Hex(0x2F84B0), Hex(0x0B2650), MathF.Sqrt(Math.Clamp(-height / 5f, 0, 1))),
-            Biome.Lake => Hex(0x2C6A8C),
-            Biome.SeaIce => Hex(0xDCE6EC),
-            Biome.IceCap => Hex(0xF2F5F7),
-            Biome.Tundra => Hex(0x8B8A6C),
-            Biome.Taiga => Hex(0x2F4D35),
-            Biome.ContinentalForest => Hex(0x3D6838),
-            Biome.TemperateForest => Hex(0x4A7A3A),
-            Biome.SubtropicalForest => Hex(0x587F34),
-            Biome.TemperateRainforest => Hex(0x2D6544),
-            Biome.Shrubland => Hex(0x8C8C55),
-            Biome.Steppe => Hex(0xAAA36A),
-            Biome.ColdDesert => Hex(0xB9A88A),
-            Biome.Desert => Hex(0xD9C28E),
-            Biome.Savanna => Hex(0xAE9F55),
-            Biome.MonsoonForest => Hex(0x5A8530),
-            _ => Hex(0x22582A), // Rainforest.
+            _ => Hex(Natural(biome)),
+        };
+
+        /// <summary>A biome's colour as seen from orbit (the ocean's at its shallowest), as RGB.</summary>
+        internal static int Natural(Biome biome) => biome switch
+        {
+            Biome.Ocean => 0x2F84B0,
+            Biome.Lake => WaterColour,
+            Biome.SeaIce => 0xDCE6EC,
+            Biome.IceCap => 0xF2F5F7,
+            Biome.Tundra => 0x8B8A6C,
+            Biome.Taiga => 0x2F4D35,
+            Biome.ContinentalForest => 0x3D6838,
+            Biome.TemperateForest => 0x4A7A3A,
+            Biome.SubtropicalForest => 0x587F34,
+            Biome.TemperateRainforest => 0x2D6544,
+            Biome.Shrubland => 0x7F8A4C,
+            Biome.Steppe => 0xA9A672,
+            Biome.ColdDesert => 0xB8A88C,
+            Biome.Desert => 0xD9C28E,
+            Biome.Savanna => 0x9A9345,
+            Biome.MonsoonForest => 0x5A8530,
+            _ => 0x22582A, // Rainforest.
+        };
+
+        /// <summary>Rivers' and lakes' colour, as RGB.</summary>
+        internal const int WaterColour = 0x2C6A8C;
+
+        /// <summary>A biome's colour on a biome map: as far apart as the legend needs, while still suggesting the ground.</summary>
+        internal static int OnMap(Biome biome) => biome switch
+        {
+            Biome.Ocean => 0x26507A,
+            Biome.Lake => 0x4A90C8,
+            Biome.SeaIce => 0xCFE0EA,
+            Biome.IceCap => 0xFFFFFF,
+            Biome.Tundra => 0x9FA8A3,
+            Biome.Taiga => 0x2F5D7C,
+            Biome.ContinentalForest => 0x3E8E7E,
+            Biome.TemperateForest => 0x6DBE45,
+            Biome.SubtropicalForest => 0xB2DB6E,
+            Biome.TemperateRainforest => 0x146B50,
+            Biome.Shrubland => 0xB5651D,
+            Biome.Steppe => 0xDDA45A,
+            Biome.ColdDesert => 0xBFA28A,
+            Biome.Desert => 0xF2D98A,
+            Biome.Savanna => 0xC9B23A,
+            Biome.MonsoonForest => 0x52A32E,
+            _ => 0x0A5C1A, // Rainforest.
+        };
+
+        /// <summary>A biome's name, as a legend shows it.</summary>
+        public static string Name(Biome biome) => biome switch
+        {
+            Biome.SeaIce => "Sea ice",
+            Biome.IceCap => "Ice cap",
+            Biome.ContinentalForest => "Continental forest",
+            Biome.TemperateForest => "Temperate forest",
+            Biome.SubtropicalForest => "Subtropical forest",
+            Biome.TemperateRainforest => "Temperate rainforest",
+            Biome.Shrubland => "Mediterranean shrubland",
+            Biome.ColdDesert => "Cold desert",
+            Biome.Desert => "Hot desert",
+            Biome.MonsoonForest => "Monsoon forest",
+            Biome.Rainforest => "Tropical rainforest",
+            _ => biome.ToString(),
         };
     }
 }
