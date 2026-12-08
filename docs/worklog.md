@@ -2995,6 +2995,32 @@ twice: once before erosion and once after. Rivers take 15 ms, and drawing them i
 - **Layers.** Each layer bakes to a full map with a legend, and a world without a climate falls back to
   the terrain for the others.
 
+### 60. Map layers and a legend in the app
+
+- **A Map list under Show as texture**, on procedural worlds only: Terrain, Biomes, Temperature, Rainfall,
+  Ocean currents and Clouds.
+  - It's enabled while the world is shown as a texture, since the layers are textures.
+  - Each layer is baked the first time it's chosen, off the UI thread, and kept until the next Generate.
+  - The choice is saved with the world (`layer` on the `View` element, left out for Terrain), counts as a
+    change, and can be undone.
+- **The legend** sits under the list. It lists each colour of the layer shown.
+  - For terrain and biomes, it names every biome present, with its share of the land (or the sea). Shares
+    under half a percent read "under 1%".
+  - Drawn a colour per vertex, the legend is the terrain's.
+- **Exports are unchanged.** glTF still uses the terrain texture, and the Maps export still writes the
+  three maps a world from maps needs. Writing the other layers would be a small addition.
+
+**Verified** in the running app:
+- Generated a world and switched to Biomes, Ocean currents and Clouds; each redrew in a moment.
+- Scrolled down to the legend. It lists the biomes with their swatches and shares.
+- 2 app tests: the layer redraws the mesh and changes the legend, and is saved and opened.
+- All tests pass: App 133, Core 359 and the 21 UI tests. x64 and ARM64 build.
+
+**For your review:**
+- On the Clouds layer the relief shading still comes from the ground, so mountains and trenches show
+  through the clouds. Turn off Shade relief for a cleaner view of the clouds.
+- Rivers are drawn on the Terrain and Biomes layers, not on the others.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

@@ -2,7 +2,8 @@
     x:Class="PlateCarree.View.WorldTab"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:v="using:PlateCarree.View">
+    xmlns:v="using:PlateCarree.View"
+    xmlns:vm="using:PlateCarree.ViewModel">
     <UserControl.Resources>
         <!-- The boxes for typing a slider's value. -->
         <x:Double x:Key="ValueBoxWidth">80</x:Double>
@@ -304,6 +305,34 @@
                               ToolTipService.ToolTip="Draw the vegetation map (or a procedural world's baked map) over the world at its full detail, instead of one colour per vertex"
                               IsEnabled="{x:Bind Path=VM.CanShowTexture, Mode=OneWay}" IsChecked="{x:Bind Path=VM.IsTextured, Mode=TwoWay}"/>
                 </Grid>
+                <!-- A procedural world's map can show other layers than the ground, each with a legend. -->
+                <StackPanel Spacing="8" Visibility="{x:Bind Path=VM.IsProcedural}">
+                    <TextBlock Margin="12,0" Text="Map"/>
+                    <ComboBox HorizontalAlignment="Stretch" AutomationProperties.AutomationId="MapLayer" AutomationProperties.Name="Map"
+                              ToolTipService.ToolTip="What the baked map shows: the terrain, the biomes, the climate, the ocean's currents or a typical year's cloud"
+                              ItemsSource="{x:Bind Path=VM.MapLayerNames}" SelectedIndex="{x:Bind Path=VM.MapLayerIndex, Mode=TwoWay}"
+                              IsEnabled="{x:Bind Path=VM.CanChooseMapLayer, Mode=OneWay}"/>
+                    <ItemsControl Margin="12,0,0,0" AutomationProperties.AutomationId="Legend" AutomationProperties.Name="Legend"
+                                  ItemsSource="{x:Bind Path=VM.Legend}" Visibility="{x:Bind Path=VM.HasLegend, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LegendItem">
+                                <Grid ColumnSpacing="8" Padding="0,1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="14"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="14" Height="14" CornerRadius="2" VerticalAlignment="Center"
+                                            BorderThickness="1" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
+                                        <Border.Background>
+                                            <SolidColorBrush Color="{x:Bind Color}"/>
+                                        </Border.Background>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Label}" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
                 <Grid Height="20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="12"/>

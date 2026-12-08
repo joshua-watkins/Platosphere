@@ -181,6 +181,7 @@ namespace PlateCarree.ViewModel
                 IsTextured = s.IsTextured;
                 IsReliefShaded = s.IsReliefShaded;
                 ReliefExaggeration = s.ReliefExaggeration;
+                MapLayer = s.MapLayer;
             }
             finally
             {
@@ -214,7 +215,7 @@ namespace PlateCarree.ViewModel
         private sealed record SavedState(string Name, Geometry Geometry, int Resolution, bool IsAutoResolution, float Tilt,
             bool IsTopographyBrightHigh, bool IsBathymetryBrightDeep, string Ellipsoid, Geoid Axes, float Highest, float Deepest,
             MapState Topography, MapState Bathymetry, MapState Vegetation, bool IsTextured, bool IsReliefShaded, float ReliefExaggeration,
-            ProceduralSettings Procedural);
+            ProceduralSettings Procedural, MapLayer MapLayer);
 
         /// <summary>What a saved world records of one map. The tiles' paths are joined, so the record compares them by value.</summary>
         private sealed record MapState(string Path, Model.Projection.Projection Projection, bool IsSplit, string Tiles)
@@ -226,7 +227,7 @@ namespace PlateCarree.ViewModel
         private SavedState CurrentState() => new SavedState(string.IsNullOrEmpty(Name) ? null : Name, Geometry, Resolution,
             IsAutoResolution, Tilt, IsTopographyBrightHigh, IsBathymetryBrightDeep, EllipsoidName, Axes, Highest, Deepest,
             MapState.Of(TopographyPicker), MapState.Of(BathymetryPicker), MapState.Of(VegetationPicker), IsTextured, IsReliefShaded, ReliefExaggeration,
-            Procedural);
+            Procedural, MapLayer);
 
         /// <summary>The state when the tab was last saved, opened or created.</summary>
         private SavedState savedState;
@@ -286,6 +287,7 @@ namespace PlateCarree.ViewModel
             int resolution = Resolution;
             Map topography = TopographyPicker.Map, bathymetry = BathymetryPicker.Map, vegetation = VegetationPicker.Map;
             bool brightIsHigh = IsTopographyBrightHigh, brightIsDeep = IsBathymetryBrightDeep, textured = IsTextured, shaded = IsReliefShaded;
+            MapLayer layer = MapLayer;
             Geoid geoid = Axes;
             float highest = Highest, deepest = Deepest, tilt = Tilt;
             ProceduralSettings procedural = Procedural;
@@ -299,25 +301,33 @@ namespace PlateCarree.ViewModel
             GeneratedHeights heights;
             Lazy<Texture> texture;
             BakedMaps maps;
+            ProceduralWorld made;
+            Dictionary<MapLayer, Lazy<Texture>> layers;
             int generation = ++generationCount;
             SetBusy(true);
             try
             {
-                (world, heights, texture, maps, relief, mesh) = await Task.Run(() =>
+                (world, heights, texture, maps, made, layers, relief, mesh) = await Task.Run(() =>
                 {
                     World world = World.Create(geometry, resolution);
                     GeneratedHeights heights = null;
-                    Lazy<Texture> texture = null;
+                    Lazy<Texture> texture = null, shown = null;
                     BakedMaps maps = null;
+                    ProceduralWorld made = null;
+                    Dictionary<MapLayer, Lazy<Texture>> layers = null;
                     if (procedural != null)
                     {
-                        ProceduralWorld made = Generator.Generate(world, procedural, (geoid.A + geoid.B + geoid.C) / 3, highest, deepest, tilt);
+                        made = Generator.Generate(world, procedural, (geoid.A + geoid.B + geoid.C) / 3, highest, deepest, tilt);
                         world.ApplyHeights(geoid, made.Elevations, made.Colours);
                         maps = made.Maps;
                         if (maps != null)
                         {
                             heights = new GeneratedHeights(maps.Elevation, maps.Width, geoid, highest, deepest);
-                            texture = new Lazy<Texture>(() => new Texture(maps.Bgra, maps.Width, maps.Height));
+                            // Each layer is baked the first time it's shown.
+                            ProceduralWorld baked = made;
+                            layers = made.Layers.ToDictionary(l => l, l => new Lazy<Texture>(() => new Texture(baked.Bake(l), maps.Width, maps.Height)));
+                            texture = layers[MapLayer.Terrain];
+                            shown = layers.GetValueOrDefault(layer) ?? texture;
                         }
                     }
                     else
@@ -328,12 +338,12 @@ namespace PlateCarree.ViewModel
                             Math.Max(topography.Width, bathymetry?.Width ?? 0), geoid, highest, deepest);
                         // The vertices are sampled from the maps at their full detail; the texture is the vegetation map
                         // shrunk to what a graphics card holds, made once, when it's first shown.
-                        texture = vegetation == null ? null : new Lazy<Texture>(() => new Texture(vegetation.ToPlateCarreeTexture(Rendering.Mesh.MaxTextureSize)));
+                        texture = shown = vegetation == null ? null : new Lazy<Texture>(() => new Texture(vegetation.ToPlateCarreeTexture(Rendering.Mesh.MaxTextureSize)));
                         world.ApplyMaps(geoid, topographyHeight, bathymetryHeight,
                             (lon, lat, channel) => vegetation == null ? 1f : vegetation.GetChannel(lon, lat, channel));
                     }
                     Rendering.Relief relief = shaded && heights != null ? heights.ToRelief() : null;
-                    return (world, heights, texture, maps, relief, BuildMesh(world, textured ? texture : null, relief));
+                    return (world, heights, texture, maps, made, layers, relief, BuildMesh(world, textured ? shown : null, relief));
                 });
             }
             finally
@@ -350,13 +360,16 @@ namespace PlateCarree.ViewModel
             generatedRelief = relief;
             generatedMaps = maps;
             generatedSetup = setup;
+            generatedProcedural = made;
+            generatedLayers = layers;
+            UpdateLegend();
             meshRenderer = renderer;
             ++meshBuild; // Any redraw still running is of the old world.
             renderer.Mesh = mesh; // Also keeps the camera above the world's highest point.
             // Fully zoomed out, to see the whole world, unless the file opened had a distance of its own.
             renderer.Camera.Radius = pendingViewDistance ?? renderer.Camera.MaxRadius;
             pendingViewDistance = null;
-            if (textured != IsTextured || shaded != IsReliefShaded) // Changed while generating.
+            if (textured != IsTextured || shaded != IsReliefShaded || layer != MapLayer) // Changed while generating.
                 await RedrawAsync();
         }
 
@@ -446,6 +459,9 @@ namespace PlateCarree.ViewModel
         /// <summary>A procedural world's baked maps (null from maps, or without stage e), and the setup it was generated with.</summary>
         private BakedMaps generatedMaps;
         private WorldSetup generatedSetup;
+        /// <summary>A procedural world as generated, and its map's layers as textures, each baked when first shown; null from maps.</summary>
+        private ProceduralWorld generatedProcedural;
+        private Dictionary<MapLayer, Lazy<Texture>> generatedLayers;
         /// <summary>
         /// Count Generates and mesh builds, so a slow one that finishes after a newer one started doesn't replace
         /// its result.
@@ -462,7 +478,7 @@ namespace PlateCarree.ViewModel
             Rendering.MeshRenderer renderer = meshRenderer;
             if (world == null || renderer == null)
                 return;
-            Lazy<Texture> texture = IsTextured ? generatedTexture : null;
+            Lazy<Texture> texture = !IsTextured ? null : generatedLayers?.GetValueOrDefault(MapLayer) ?? generatedTexture;
             bool shaded = IsReliefShaded;
             Rendering.Relief relief = generatedRelief;
             GeneratedHeights heights = generatedHeights;
@@ -501,6 +517,8 @@ namespace PlateCarree.ViewModel
                 {
                     isTextured = value;
                     OnPropertyChanged(nameof(IsTextured));
+                    OnPropertyChanged(nameof(CanChooseMapLayer));
+                    UpdateLegend();
                     Redrawing = RedrawReportingErrorsAsync();
                 }
             }
@@ -618,7 +636,8 @@ namespace PlateCarree.ViewModel
                 procedural = value;
                 OnPropertyChanged(nameof(Procedural));
                 foreach (string name in new[] { nameof(Seed), nameof(LandSharePercent), nameof(PlateCount), nameof(Roughness), nameof(ErosionPasses),
-                    nameof(RunsNoise), nameof(RunsPlates), nameof(RunsClimate), nameof(RunsErosion), nameof(RunsBake), nameof(CanShowTexture), nameof(CanShadeRelief) })
+                    nameof(RunsNoise), nameof(RunsPlates), nameof(RunsClimate), nameof(RunsErosion), nameof(RunsBake), nameof(CanShowTexture), nameof(CanShadeRelief),
+                    nameof(CanChooseMapLayer) })
                     OnPropertyChanged(name);
             }
         }
@@ -697,6 +716,64 @@ namespace PlateCarree.ViewModel
         /// </summary>
         public bool CanShowTexture => IsProcedural ? RunsBake : IsVegetationLoaded;
         public bool CanShadeRelief => IsFromMaps || RunsBake;
+
+        /// <summary>The layers a procedural world's map can show, in <see cref="Model.Procedural.MapLayer"/>'s order, as the list names them.</summary>
+        public IReadOnlyList<string> MapLayerNames { get; } = new[] { "Terrain", "Biomes", "Temperature", "Rainfall", "Ocean currents", "Clouds" };
+
+        private MapLayer mapLayer;
+        /// <summary>
+        /// Which layer of a procedural world's baked map is drawn as its texture. Each is baked the first time it's
+        /// shown; without stage c, only the terrain and biomes differ. Changing it redraws straight away.
+        /// </summary>
+        public MapLayer MapLayer
+        {
+            get => mapLayer;
+            set
+            {
+                if (value != mapLayer && Enum.IsDefined(value))
+                {
+                    mapLayer = value;
+                    OnPropertyChanged(nameof(MapLayer));
+                    OnPropertyChanged(nameof(MapLayerIndex));
+                    UpdateLegend();
+                    Redrawing = RedrawReportingErrorsAsync();
+                }
+            }
+        }
+
+        /// <summary><see cref="MapLayer"/> as a position in <see cref="MapLayerNames"/>, for the list.</summary>
+        public int MapLayerIndex
+        {
+            get => (int)MapLayer;
+            set
+            {
+                if (value >= 0)
+                    MapLayer = (MapLayer)value;
+            }
+        }
+
+        /// <summary>The map's layer can be chosen for a procedural world that's baked, while it's shown as a texture.</summary>
+        public bool CanChooseMapLayer => IsProcedural && RunsBake && IsTextured;
+
+        /// <summary>
+        /// What the colours of the generated procedural world stand for: the layer shown, or the terrain's biomes when
+        /// it's drawn a colour per vertex. Empty from maps, and until a procedural world is generated.
+        /// </summary>
+        public System.Collections.ObjectModel.ObservableCollection<LegendItem> Legend { get; } = new System.Collections.ObjectModel.ObservableCollection<LegendItem>();
+
+        public bool HasLegend => Legend.Count > 0;
+
+        private void UpdateLegend()
+        {
+            Legend.Clear();
+            if (generatedProcedural != null)
+            {
+                MapLayer shown = IsTextured && generatedProcedural.Maps != null && generatedProcedural.Layers.Contains(MapLayer) ? MapLayer : MapLayer.Terrain;
+                foreach (LegendEntry entry in generatedProcedural.Legend(shown))
+                    Legend.Add(new LegendItem(entry.Label, Windows.UI.Color.FromArgb(255, entry.Red, entry.Green, entry.Blue)));
+            }
+            OnPropertyChanged(nameof(HasLegend));
+        }
 
         #endregion
 
@@ -833,6 +910,7 @@ namespace PlateCarree.ViewModel
                 IsTextured = setup.IsTextured,
                 IsReliefShaded = setup.IsReliefShaded,
                 ReliefExaggeration = setup.ReliefExaggeration,
+                MapLayer = setup.MapLayer,
                 pendingView = (setup.ViewLatitude, setup.ViewLongitude),
                 pendingViewDistance = setup.ViewDistance,
             };
@@ -898,6 +976,8 @@ namespace PlateCarree.ViewModel
             generatedRelief = null;
             generatedMaps = null;
             generatedSetup = null;
+            generatedProcedural = null;
+            generatedLayers = null;
             meshRenderer = null;
             App.PackageWorkspace.Release(packageFolder);
             packageFolder = null;
@@ -932,6 +1012,7 @@ namespace PlateCarree.ViewModel
             IsTextured = IsTextured,
             IsReliefShaded = IsReliefShaded,
             ReliefExaggeration = ReliefExaggeration,
+            MapLayer = MapLayer,
             Procedural = Procedural,
             ViewLatitude = Camera?.Latitude ?? pendingView?.Latitude ?? 0,
             ViewLongitude = Camera?.Longitude ?? pendingView?.Longitude ?? 0,
@@ -1390,4 +1471,7 @@ namespace PlateCarree.ViewModel
             }
         }
     }
+
+    /// <summary>One line of a world's legend: a colour and what it stands for.</summary>
+    public sealed record LegendItem(string Label, Windows.UI.Color Color);
 }

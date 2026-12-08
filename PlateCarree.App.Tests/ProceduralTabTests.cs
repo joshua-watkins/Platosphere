@@ -136,6 +136,46 @@ namespace PlateCarree.ViewModelTests
         }
 
         [TestMethod]
+        public async Task TheMapLayer_ChangesTheTextureAndTheLegend()
+        {
+            WorldTab tab = NewProcedural();
+            Assert.IsFalse(tab.HasLegend, "nothing generated yet");
+            Assert.IsTrue(tab.CanChooseMapLayer, "a new procedural world is shown as a texture");
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+            Assert.IsTrue(tab.HasLegend);
+            Assert.IsTrue(tab.Legend.Any(item => item.Label.StartsWith("Ocean", StringComparison.Ordinal)), "the terrain's legend names its biomes");
+            Mesh terrain = renderer.Mesh;
+
+            tab.MapLayerIndex = tab.MapLayerNames.ToList().IndexOf("Rainfall");
+            await tab.Redrawing;
+
+            Assert.AreEqual(MapLayer.Rainfall, tab.MapLayer);
+            Assert.AreNotSame(terrain, renderer.Mesh, "redrawn with the rainfall map");
+            Assert.IsTrue(tab.Legend.Any(item => item.Label.Contains("mm", StringComparison.Ordinal)));
+            Assert.IsTrue(tab.IsDirty, "the layer is saved with the world");
+
+            tab.IsTextured = false;
+            Assert.IsFalse(tab.CanChooseMapLayer, "only the texture has layers");
+            Assert.IsTrue(tab.Legend.Any(item => item.Label.StartsWith("Ocean", StringComparison.Ordinal)), "a colour per vertex shows the terrain");
+            Assert.IsFalse(new WorldTab(Geometry.Cube).CanChooseMapLayer, "a world from maps has its own vegetation map");
+        }
+
+        [TestMethod]
+        public async Task TheMapLayer_IsSavedWithTheWorld()
+        {
+            WorldTab tab = NewProcedural();
+            tab.MapLayer = MapLayer.Biomes;
+            await tab.SaveAsync(PathOf("biomes.xtw"));
+
+            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("biomes.xtw"));
+
+            Assert.AreEqual(MapLayer.Biomes, opened.MapLayer);
+            Assert.AreEqual((int)MapLayer.Biomes, opened.MapLayerIndex);
+            Assert.HasCount(Enum.GetValues<MapLayer>().Length, opened.MapLayerNames);
+        }
+
+        [TestMethod]
         public void OnlyAProceduralWorld_OffersToExportMaps()
         {
             string maps = ExportSettings.Formats.Single(f => f.Format == ExportFormat.Maps).Name;

@@ -444,7 +444,9 @@ namespace PlateCarree.Model.Procedural
                     return order.Where(b => shares.GetValueOrDefault(b) > 0)
                         .Select(b =>
                         {
-                            string label = string.Format(culture, "{0} · {1:0}% of {2}", Colouring.Name(b), 100 * shares[b], b is Biome.Ocean or Biome.SeaIce ? "sea" : "land");
+                            float percent = 100 * shares[b];
+                            string share = percent < 0.5f ? "under 1%" : string.Format(culture, "{0:0}%", percent);
+                            string label = string.Format(culture, "{0} · {1} of {2}", Colouring.Name(b), share, b is Biome.Ocean or Biome.SeaIce ? "sea" : "land");
                             return layer == MapLayer.Biomes ? LegendEntry.Of(label, Colouring.OnMap(b)) : LegendEntry.Of(label, Colouring.Natural(b));
                         }).ToArray();
                 case MapLayer.Temperature:

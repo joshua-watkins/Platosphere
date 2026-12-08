@@ -5,6 +5,8 @@ using System.Linq;
 using System.Xml.Linq;
 using PlateCarree.Model.World;
 
+using MapLayer = PlateCarree.Model.Procedural.MapLayer;
+
 namespace PlateCarree.Model
 {
     /// <summary>
@@ -65,6 +67,9 @@ namespace PlateCarree.Model
         public bool IsTextured { get; set; }
         /// <summary>True to shade the relief between the vertices.</summary>
         public bool IsReliefShaded { get; set; } = true;
+
+        /// <summary>Which layer of a procedural world's baked map is shown as its texture.</summary>
+        public MapLayer MapLayer { get; set; }
 
         /// <summary>The range of <see cref="ReliefExaggeration"/>.</summary>
         public const float MinReliefExaggeration = 1, MaxReliefExaggeration = 50;
@@ -166,6 +171,8 @@ namespace PlateCarree.Model
                 new XAttribute("latitude", ViewLatitude), new XAttribute("longitude", ViewLongitude),
                 new XAttribute("textured", IsTextured), new XAttribute("relief", IsReliefShaded),
                 new XAttribute("exaggeration", ReliefExaggeration));
+            if (MapLayer != MapLayer.Terrain)
+                view.Add(new XAttribute("layer", MapLayer));
             if (ViewDistance is float distance)
                 view.Add(new XAttribute("distance", distance));
             return view;
@@ -186,6 +193,9 @@ namespace PlateCarree.Model
                 setup.ViewLongitude = ParseFloat(view, "longitude");
             if (view.Attribute("distance") != null)
                 setup.ViewDistance = ParseFloat(view, "distance");
+            if (view.Attribute("layer") is XAttribute layer)
+                setup.MapLayer = Enum.TryParse(layer.Value, out MapLayer value) && Enum.IsDefined(value)
+                    ? value : throw new InvalidDataException($"There's no map layer called \"{layer.Value}\".");
 
             if (setup.ReliefExaggeration < MinReliefExaggeration || setup.ReliefExaggeration > MaxReliefExaggeration)
                 throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture,

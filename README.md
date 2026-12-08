@@ -188,6 +188,12 @@ latitude-longitude grid, and it starts at Earth's tilt and resolution 8.
 Without stage e, shaded relief, the texture, heightmaps and Maps aren't
 available.
 
+Shown as a texture, a procedural world's **Map** list picks what the map
+shows: the terrain, the biomes, the yearly mean temperature, rainfall, the
+ocean's currents (warm or cold for their latitude, with arrows) or a typical
+year's clouds. Below it a legend explains the colours. For the terrain and
+biomes it names each biome with its share of the land.
+
 ### Resolution
 
 Levels go from 1 to 15. The usual range is **5 to 11**; outside it the app
