@@ -1,4 +1,4 @@
-﻿namespace PlateCarree.Model.Projection
+﻿namespace Tellurion.Model.Projection
 {
     /// <summary>
     /// Equirectangular projection: longitude and latitude map linearly to x and y.

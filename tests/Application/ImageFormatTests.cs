@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.ViewModel;
+using Tellurion.ViewModel;
 
-namespace PlateCarree.ViewModelTests
+namespace Tellurion.Application.Tests
 {
     [TestClass]
     public class ImageFormatTests

@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Automation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace PlateCarree.UITests
+namespace Tellurion.Gui.Tests
 {
     /// <summary>
     /// A running copy of the app, driven through UI Automation. Disposing it closes the app, killing it if it
@@ -41,7 +41,7 @@ namespace PlateCarree.UITests
         public static AppSession Launch(string dataFolder, string file = null)
         {
             ProcessStartInfo start = new ProcessStartInfo(ExePath) { UseShellExecute = false };
-            start.Environment["PLATECARREE_DATA_FOLDER"] = dataFolder;
+            start.Environment["TELLURION_DATA_FOLDER"] = dataFolder;
             if (file != null)
                 start.ArgumentList.Add(file);
             Process process = Process.Start(start);

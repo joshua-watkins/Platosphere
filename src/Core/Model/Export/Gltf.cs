@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
-namespace PlateCarree.Model.Export
+namespace Tellurion.Model.Export
 {
     /// <summary>
     /// A generated world as glTF 2.0, the format game engines and Blender import: one mesh with positions, normals,
@@ -155,7 +155,7 @@ namespace PlateCarree.Model.Export
                 w.WriteStartObject();
                 w.WriteStartObject("asset");
                 w.WriteString("version", "2.0");
-                w.WriteString("generator", "Plate Carrée");
+                w.WriteString("generator", "Tellurion");
                 w.WriteEndObject();
                 w.WriteNumber("scene", 0);
                 w.WriteStartArray("scenes");

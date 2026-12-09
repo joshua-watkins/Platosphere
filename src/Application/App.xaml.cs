@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace PlateCarree
+namespace Tellurion
 {
     /// <summary>
     /// Provides application-specific behavior to supplement the default Application class.
@@ -35,20 +35,52 @@ namespace PlateCarree
 
         /// <summary>Where packaged worlds' maps are extracted while they're open.</summary>
         public static State.PackageWorkspace PackageWorkspace { get; } =
-            new State.PackageWorkspace(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "PlateCarree", "Packages"));
+            new State.PackageWorkspace(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Tellurion", "Packages"));
 
         /// <summary>
-        /// Where the app keeps its own files, such as the recent worlds list: %LOCALAPPDATA%\PlateCarree, or the
-        /// folder the PLATECARREE_DATA_FOLDER environment variable names (the tests use it to keep their own).
+        /// Where the app keeps its own files, such as the recent worlds list: %LOCALAPPDATA%\Tellurion, or the
+        /// folder the TELLURION_DATA_FOLDER environment variable names (the tests use it to keep their own).
         /// </summary>
         public static string DataFolder
         {
             get
             {
-                string folder = Environment.GetEnvironmentVariable("PLATECARREE_DATA_FOLDER");
-                return string.IsNullOrEmpty(folder)
-                    ? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PlateCarree")
-                    : folder;
+                string folder = Environment.GetEnvironmentVariable("TELLURION_DATA_FOLDER");
+                if (!string.IsNullOrEmpty(folder))
+                    return folder;
+                string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                folder = System.IO.Path.Combine(local, "Tellurion");
+                CopyDataFolder(System.IO.Path.Combine(local, "PlateCarree"), folder);
+                return folder;
+            }
+        }
+
+        /// <summary>
+        /// The app was called Plate Carrée before it was Tellurion, and kept its files in a folder of that name. The
+        /// first time Tellurion looks for its own folder and there isn't one, the old folder's files are copied
+        /// into it, so the recent worlds and preferences carry over. They're copied, not moved, so nothing is lost
+        /// if the copy fails partway; a file that can't be copied is left behind.
+        /// </summary>
+        public static void CopyDataFolder(string oldFolder, string newFolder)
+        {
+            if (System.IO.Directory.Exists(newFolder) || !System.IO.Directory.Exists(oldFolder))
+                return;
+            try
+            {
+                System.IO.Directory.CreateDirectory(newFolder);
+                foreach (string file in System.IO.Directory.GetFiles(oldFolder))
+                {
+                    try
+                    {
+                        System.IO.File.Copy(file, System.IO.Path.Combine(newFolder, System.IO.Path.GetFileName(file)));
+                    }
+                    catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+                    {
+                    }
+                }
+            }
+            catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+            {
             }
         }
 
@@ -67,7 +99,7 @@ namespace PlateCarree
         /// Assets\Globes.
         /// </summary>
         public static string AppIconFile(string name) => name == State.Preferences.DefaultAppIcon
-            ? System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "PlateCarree.ico")
+            ? System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Tellurion.ico")
             : System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Globes", name + ".ico");
 
         /// <summary>

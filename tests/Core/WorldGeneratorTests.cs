@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
-using PlateCarree.Model.Export;
-using PlateCarree.Model.Procedural;
-using PlateCarree.Model.Projection;
-using PlateCarree.Model.World;
+using Tellurion.Model;
+using Tellurion.Model.Export;
+using Tellurion.Model.Procedural;
+using Tellurion.Model.Projection;
+using Tellurion.Model.World;
 
-namespace PlateCarree.Tests
+namespace Tellurion.Core.Tests
 {
     [TestClass]
     public class WorldGeneratorTests

@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFrameworks>net10.0;net8.0</TargetFrameworks>
     <AssemblyName>$(SolutionName).Core.Tests</AssemblyName>
-    <RootNamespace>$(SolutionName).Tests</RootNamespace>
+    <RootNamespace>$(SolutionName).Core.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <Nullable>disable</Nullable>

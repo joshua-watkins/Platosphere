@@ -1,9 +1,9 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
-using PlateCarree.Model.Projection;
+using Tellurion.Model;
+using Tellurion.Model.Projection;
 
-namespace PlateCarree.Tests
+namespace Tellurion.Core.Tests
 {
     [TestClass]
     public class MapImageTests

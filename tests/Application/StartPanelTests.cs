@@ -1,13 +1,14 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
-using PlateCarree.Model.World;
-using PlateCarree.State;
-using PlateCarree.ViewModel;
+using Tellurion.Model;
+using Tellurion.Model.World;
+using Tellurion.State;
+using Tellurion.ViewModel;
 
-namespace PlateCarree.ViewModelTests
+namespace Tellurion.Application.Tests
 {
     /// <summary>The start panel, shown with no tabs open and in New tabs, and its recent worlds.</summary>
     [TestClass]
@@ -113,6 +114,35 @@ namespace PlateCarree.ViewModelTests
 
         [TestMethod]
         public void TheAppsOwnList_IsInItsDataFolder()
-            => StringAssert.StartsWith(PlateCarree.App.DataFolder, TestData.Folder, "the tests never touch the user's own list");
+            => StringAssert.StartsWith(Tellurion.App.DataFolder, TestData.Folder, "the tests never touch the user's own list");
+
+        [TestMethod]
+        public void TheOldNamesFolder_IsCopiedOnce_IntoANewFolder()
+        {
+            string root = Path.Combine(TestData.Folder, "rename-" + Guid.NewGuid().ToString("N"));
+            string old = Path.Combine(root, "PlateCarree"), renamed = Path.Combine(root, "Tellurion");
+            Directory.CreateDirectory(old);
+            File.WriteAllText(Path.Combine(old, "recent.txt"), "a.xtw");
+            File.WriteAllText(Path.Combine(old, "preferences.txt"), "AppIcon=Pacific");
+
+            Tellurion.App.CopyDataFolder(old, renamed);
+
+            Assert.AreEqual("a.xtw", File.ReadAllText(Path.Combine(renamed, "recent.txt")));
+            Assert.AreEqual("AppIcon=Pacific", File.ReadAllText(Path.Combine(renamed, "preferences.txt")));
+            Assert.IsTrue(File.Exists(Path.Combine(old, "recent.txt")), "copied, not moved");
+
+            // Once the new folder exists, it's the app's own: later changes to the old one aren't copied over it.
+            File.WriteAllText(Path.Combine(old, "recent.txt"), "b.xtw");
+            Tellurion.App.CopyDataFolder(old, renamed);
+            Assert.AreEqual("a.xtw", File.ReadAllText(Path.Combine(renamed, "recent.txt")));
+        }
+
+        [TestMethod]
+        public void WithoutAnOldFolder_NothingIsMade()
+        {
+            string root = Path.Combine(TestData.Folder, "rename-" + Guid.NewGuid().ToString("N"));
+            Tellurion.App.CopyDataFolder(Path.Combine(root, "PlateCarree"), Path.Combine(root, "Tellurion"));
+            Assert.IsFalse(Directory.Exists(Path.Combine(root, "Tellurion")), "the app makes its folder when it first saves");
+        }
     }
 }

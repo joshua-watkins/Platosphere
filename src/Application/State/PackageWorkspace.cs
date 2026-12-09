@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace PlateCarree.State
+namespace Tellurion.State
 {
     /// <summary>
     /// Folders that packaged worlds' maps are extracted into while they're open, one per package, under a root

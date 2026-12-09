@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace PlateCarree.ViewModel
+namespace Tellurion.ViewModel
 {
     /// <summary>One world on the start panel's recent list.</summary>
     public sealed class RecentWorld

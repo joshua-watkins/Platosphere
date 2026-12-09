@@ -3,10 +3,11 @@
     The app's version is its .exe's file version. It's 1.0.0 until the app project sets a Version, so every build
     is the same version: MajorUpgrade allows that, and replaces the installed copy rather than adding another.
   -->
-  <Package Id="PlateCarree.WorldGenerator"
+  <Package Id="Tellurion.WorldGenerator"
+           UpgradeCode="{340CB335-5D2D-5A93-991F-547B9BD6DD6D}"
            Name="!(loc.ProductName)"
            Manufacturer="!(loc.Manufacturer)"
-           Version="!(bind.FileVersion.PlateCarreeExe)"
+           Version="!(bind.FileVersion.TellurionExe)"
            InstallerVersion="500"
            Scope="perMachine">
     <SummaryInformation Description="!(loc.Description)" />
@@ -18,11 +19,11 @@
       The app's icon, for the Start menu shortcut, the world files and Installed apps. Advertised shortcuts and
       file types take their icon from here, not from the .exe, so without it they'd show Windows' default icon.
     -->
-    <Icon Id="PlateCarree.ico" SourceFile="!(bindpath.Application)Assets\PlateCarree.ico" />
-    <Property Id="ARPPRODUCTICON" Value="PlateCarree.ico" />
+    <Icon Id="Tellurion.ico" SourceFile="!(bindpath.Application)Assets\Tellurion.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Tellurion.ico" />
 
     <!-- The installer's pages (UI.wxs). -->
-    <UIRef Id="PlateCarreeUI" />
+    <UIRef Id="TellurionUI" />
 
     <Feature Id="Main">
       <ComponentGroupRef Id="AppComponents" />

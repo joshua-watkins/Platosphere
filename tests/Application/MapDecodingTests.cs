@@ -3,17 +3,17 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
-using PlateCarree.Model.Export;
-using PlateCarree.Model.Import;
-using PlateCarree.Model.Projection;
-using PlateCarree.ViewModel;
+using Tellurion.Model;
+using Tellurion.Model.Export;
+using Tellurion.Model.Import;
+using Tellurion.Model.Projection;
+using Tellurion.ViewModel;
 using Windows.Foundation;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.Storage.Streams;
 
-namespace PlateCarree.ViewModelTests
+namespace Tellurion.Application.Tests
 {
     /// <summary>
     /// The app reads PNG maps with Core's reader, as a program using Core does, and other formats with Windows'

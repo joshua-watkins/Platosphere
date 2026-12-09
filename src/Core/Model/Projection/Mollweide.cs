@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace PlateCarree.Model.Projection
+namespace Tellurion.Model.Projection
 {
     /// <summary>
     /// Mollweide equal-area projection. The map is a 2:1 ellipse;

@@ -4,10 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Windows.Automation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
-using PlateCarree.Model.World;
+using Tellurion.Model;
+using Tellurion.Model.World;
 
-namespace PlateCarree.UITests
+namespace Tellurion.Gui.Tests
 {
     /// <summary>
     /// The app as the user sees it: started from its .exe, driven through UI Automation. File dialogs can't be
@@ -24,7 +24,7 @@ namespace PlateCarree.UITests
         [TestInitialize]
         public void CreateFolder()
         {
-            folder = Path.Combine(Path.GetTempPath(), "PlateCarree.UITests", Guid.NewGuid().ToString("N"));
+            folder = Path.Combine(Path.GetTempPath(), "Tellurion.Gui.Tests", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             foreach (string map in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "TestData")))
                 File.Copy(map, Path.Combine(folder, Path.GetFileName(map)));
@@ -116,7 +116,7 @@ namespace PlateCarree.UITests
         {
             app = AppSession.Launch(DataFolder);
 
-            app.WaitForName("Plate Carrée World Generator");
+            app.WaitForName("Tellurion World Generator");
             Assert.IsTrue(app.IsEnabled("From maps"));
             Assert.IsTrue(app.IsEnabled("Open file..."));
         }
@@ -261,12 +261,12 @@ namespace PlateCarree.UITests
         private bool GenerateIsRunning() => !app.IsEnabled("Generate World");
 
         /// <summary>
-        /// Saves a capture for a person to look at, when the PLATECARREE_UITEST_CAPTURES environment variable names
+        /// Saves a capture for a person to look at, when the TELLURION_UITEST_CAPTURES environment variable names
         /// a folder. Tests don't need it; it's for checking how things look.
         /// </summary>
         private void SaveCapture(Bitmap capture, string name)
         {
-            string captures = Environment.GetEnvironmentVariable("PLATECARREE_UITEST_CAPTURES");
+            string captures = Environment.GetEnvironmentVariable("TELLURION_UITEST_CAPTURES");
             if (!string.IsNullOrEmpty(captures))
             {
                 Directory.CreateDirectory(captures);
@@ -368,9 +368,10 @@ namespace PlateCarree.UITests
             app = AppSession.Launch(DataFolder, WriteSetup(bathymetry: "missing.png"));
 
             app.WaitForName("Some maps couldn't be loaded");
-            Assert.IsTrue(app.Window.FindAll(System.Windows.Automation.TreeScope.Descendants, System.Windows.Automation.Condition.TrueCondition)
+            // The dialog's title can be in the automation tree a moment before its text is, on a busy machine.
+            AppSession.Poll(() => app.Window.FindAll(System.Windows.Automation.TreeScope.Descendants, System.Windows.Automation.Condition.TrueCondition)
                 .Cast<System.Windows.Automation.AutomationElement>().Any(e => e.Current.Name.Contains(PathOf("missing.png"), StringComparison.Ordinal)),
-                "the message names the missing file");
+                named => named, "the message to name the missing file");
             app.Invoke("OK");
             app.WaitForNoName("Some maps couldn't be loaded");
 
@@ -393,7 +394,7 @@ namespace PlateCarree.UITests
             app.WaitForName("Generate World"); // The remaining tab is shown.
 
             app.CloseTab("Test world");
-            app.WaitForName("Plate Carrée World Generator");
+            app.WaitForName("Tellurion World Generator");
             Assert.IsEmpty(app.TabNames());
             Assert.IsFalse(app.HasExited);
         }
@@ -432,7 +433,7 @@ namespace PlateCarree.UITests
                 return false;
             }, shown => shown, "the prompt to show again");
             app.Invoke("Save");
-            app.WaitForName("Plate Carrée World Generator"); // Saved and closed: back to the start.
+            app.WaitForName("Tellurion World Generator"); // Saved and closed: back to the start.
             StringAssert.Contains(File.ReadAllText(setup), "<Tilt>10</Tilt>");
         }
 
@@ -475,7 +476,7 @@ namespace PlateCarree.UITests
         public void ClosingAPackagedWorldsTab_RemovesItsExtractedMaps()
         {
             string package = WritePackage();
-            string workspace = Path.Combine(Path.GetTempPath(), "PlateCarree", "Packages");
+            string workspace = Path.Combine(Path.GetTempPath(), "Tellurion", "Packages");
             string[] foldersBefore = Directory.Exists(workspace) ? Directory.GetDirectories(workspace) : [];
             app = AppSession.Launch(DataFolder, package);
             AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
@@ -509,7 +510,7 @@ namespace PlateCarree.UITests
         public void APackagedWorld_OpensFromATemporaryCopy_ThatIsRemovedOnClose()
         {
             string package = WritePackage();
-            string workspace = Path.Combine(Path.GetTempPath(), "PlateCarree", "Packages");
+            string workspace = Path.Combine(Path.GetTempPath(), "Tellurion", "Packages");
             string[] foldersBefore = Directory.Exists(workspace) ? Directory.GetDirectories(workspace) : [];
 
             app = AppSession.Launch(DataFolder, package);

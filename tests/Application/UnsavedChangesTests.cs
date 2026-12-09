@@ -2,12 +2,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
-using PlateCarree.Model.Projection;
-using PlateCarree.Model.World;
-using PlateCarree.ViewModel;
+using Tellurion.Model;
+using Tellurion.Model.Projection;
+using Tellurion.Model.World;
+using Tellurion.ViewModel;
 
-namespace PlateCarree.ViewModelTests
+namespace Tellurion.Application.Tests
 {
     [TestClass]
     public class UnsavedChangesTests : FileTests

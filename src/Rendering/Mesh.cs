@@ -1,6 +1,6 @@
 using System;
 
-namespace PlateCarree.Rendering
+namespace Tellurion.Rendering
 {
     /// <summary>
     /// GPU-ready mesh data: interleaved vertices plus a triangle index list.

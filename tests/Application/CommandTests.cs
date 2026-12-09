@@ -4,10 +4,10 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model.World;
-using PlateCarree.ViewModel;
+using Tellurion.Model.World;
+using Tellurion.ViewModel;
 
-namespace PlateCarree.ViewModelTests
+namespace Tellurion.Application.Tests
 {
     [TestClass]
     public class CommandTests : FileTests

@@ -1,4 +1,4 @@
-namespace PlateCarree.Rendering
+namespace Tellurion.Rendering
 {
     public enum MeshType
     {

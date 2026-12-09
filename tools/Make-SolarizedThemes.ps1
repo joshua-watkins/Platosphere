@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Writes the WinUI control colours in PlateCarree\SolarizedDark.xaml and SolarizedLight.xaml: every control's
+    Writes the WinUI control colours in src\Application\SolarizedDark.xaml and SolarizedLight.xaml: every control's
     brushes in Solarized's palette.
 
 .DESCRIPTION
@@ -36,7 +36,7 @@ function Write-Text([string] $path, [string] $text) {
 }
 
 if (-not $GenericXaml) {
-    [xml] $project = Get-Content -Raw (Join-Path $App 'PlateCarree.csproj')
+    [xml] $project = Get-Content -Raw (Join-Path $App 'Application.csproj')
     $version = ($project.Project.ItemGroup.PackageReference | Where-Object Include -eq 'Microsoft.WindowsAppSDK').Version
     $packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
     $GenericXaml = Get-ChildItem (Join-Path $packages "microsoft.windowsappsdk.winui\$version") -Recurse -Filter generic.xaml |

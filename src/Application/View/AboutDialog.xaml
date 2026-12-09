@@ -1,8 +1,8 @@
 ﻿<ContentDialog
-    x:Class="PlateCarree.View.AboutDialog"
+    x:Class="Tellurion.View.AboutDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:v="using:PlateCarree.View"
+    xmlns:v="using:Tellurion.View"
     Style="{StaticResource AppContentDialogStyle}"
     CloseButtonText="OK"
     DefaultButton="Close"
@@ -11,7 +11,7 @@
         <StackPanel Orientation="Horizontal" Spacing="16">
             <v:Logo Width="64" Height="64"/>
             <StackPanel VerticalAlignment="Center" Spacing="2">
-                <TextBlock Text="Plate Carrée" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                <TextBlock Text="Tellurion" Style="{StaticResource SubtitleTextBlockStyle}"/>
                 <TextBlock x:Name="VersionText" AutomationProperties.AutomationId="AboutVersion" IsTextSelectionEnabled="True"
                            Foreground="{ThemeResource SecondaryContentBrush}"/>
             </StackPanel>

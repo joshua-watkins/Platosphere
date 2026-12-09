@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 
-namespace PlateCarree.Model.Procedural
+namespace Tellurion.Model.Procedural
 {
     /// <summary>
     /// The ocean's surface currents and the warmth they carry, on a grid of one degree. The winds drive them (trade

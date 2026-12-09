@@ -4,13 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
-using PlateCarree.Model.Procedural;
-using PlateCarree.Model.World;
-using PlateCarree.Rendering;
-using PlateCarree.ViewModel;
+using Tellurion.Model;
+using Tellurion.Model.Procedural;
+using Tellurion.Model.World;
+using Tellurion.Rendering;
+using Tellurion.ViewModel;
 
-namespace PlateCarree.ViewModelTests
+namespace Tellurion.Application.Tests
 {
     /// <summary>A procedural world's tab: its settings, generating it, and what it saves and exports.</summary>
     [TestClass]

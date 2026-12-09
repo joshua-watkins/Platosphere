@@ -10,10 +10,10 @@ using Windows.Storage;
 using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
 using Microsoft.UI.Xaml.Media.Imaging;
-using PlateCarree.Model;
-using PlateCarree.Model.Import;
+using Tellurion.Model;
+using Tellurion.Model.Import;
 
-namespace PlateCarree.ViewModel
+namespace Tellurion.ViewModel
 {
     /// <summary>
     /// One of a world's maps: a single image, or (split) the eight tiles A1 to D2 of a map too large for one. Each

@@ -1,9 +1,9 @@
 using System;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.State;
+using Tellurion.State;
 
-namespace PlateCarree.ViewModelTests
+namespace Tellurion.Application.Tests
 {
     [TestClass]
     public class PreferencesTests
@@ -13,7 +13,7 @@ namespace PlateCarree.ViewModelTests
         [TestInitialize]
         public void CreateFolder()
         {
-            folder = Path.Combine(Path.GetTempPath(), "PlateCarree.Tests", Guid.NewGuid().ToString("N"));
+            folder = Path.Combine(Path.GetTempPath(), "Tellurion.Core.Tests", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
         }
 

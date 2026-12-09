@@ -1,7 +1,7 @@
 using System;
 using System.Numerics;
 
-namespace PlateCarree.Model.Procedural
+namespace Tellurion.Model.Procedural
 {
     /// <summary>
     /// Perlin's improved gradient noise in 3D, with its permutation shuffled by a seed, and fractal sums of it.

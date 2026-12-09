@@ -1,4 +1,4 @@
-﻿namespace PlateCarree.Model
+﻿namespace Tellurion.Model
 {
     internal struct Face
     {

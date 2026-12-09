@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace PlateCarree.Model.World
+namespace Tellurion.Model.World
 {
     /// <summary>
     /// A latitude/longitude grid on the unit sphere: a vertex at each pole, and rings of vertices

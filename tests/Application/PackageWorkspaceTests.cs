@@ -1,9 +1,9 @@
 using System;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.State;
+using Tellurion.State;
 
-namespace PlateCarree.ViewModelTests
+namespace Tellurion.Application.Tests
 {
     [TestClass]
     public class PackageWorkspaceTests
@@ -11,7 +11,7 @@ namespace PlateCarree.ViewModelTests
         private string root;
 
         [TestInitialize]
-        public void CreateRoot() => root = Path.Combine(Path.GetTempPath(), "PlateCarree.Tests", Guid.NewGuid().ToString("N"));
+        public void CreateRoot() => root = Path.Combine(Path.GetTempPath(), "Tellurion.Core.Tests", Guid.NewGuid().ToString("N"));
 
         [TestCleanup]
         public void DeleteRoot()

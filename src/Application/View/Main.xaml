@@ -1,9 +1,9 @@
 ﻿<Page
-    x:Class="PlateCarree.View.Main"
+    x:Class="Tellurion.View.Main"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:v="using:PlateCarree.View"
-    xmlns:vm="using:PlateCarree.ViewModel"
+    xmlns:v="using:Tellurion.View"
+    xmlns:vm="using:Tellurion.ViewModel"
     Background="{ThemeResource PrimaryBackgroundBrush}">
     <Page.Resources>
         <vm:Main x:Name="VM" x:FieldModifier="public"/>
@@ -20,7 +20,7 @@
             <v:Logo x:Name="TitleLogo" HorizontalAlignment="Left" VerticalAlignment="Center" Width="20" Height="20" Margin="6,0" IsHitTestVisible="False"/>
             <Path x:Name="TitleGlobe" HorizontalAlignment="Left" VerticalAlignment="Center" Width="20" Height="20" Margin="6,0" IsHitTestVisible="False"
                   Stretch="Uniform" Fill="{ThemeResource AccentBlueBrush}" Visibility="Collapsed"/>
-            <TextBlock x:Name="WindowTitle" Text="Plate Carrée" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <TextBlock x:Name="WindowTitle" Text="Tellurion" HorizontalAlignment="Center" VerticalAlignment="Center"
                        Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource PrimaryContentBrush}" IsHitTestVisible="False"/>
         </Grid>
         <MenuBar x:Name="Menus" Grid.Row="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="34,0,0,0"
@@ -128,7 +128,7 @@
                 <MenuFlyoutItem Text="Report a problem" Click="ReportProblem"/>
                 <MenuFlyoutItem Text="Open data folder" Click="OpenDataFolder"/>
                 <MenuFlyoutSeparator/>
-                <MenuFlyoutItem Text="About Plate Carrée" Click="ShowAbout"/>
+                <MenuFlyoutItem Text="About Tellurion" Click="ShowAbout"/>
             </MenuBarItem>        </MenuBar>
         <!-- Each tab has a close button, and + opens a New tab. Reordering is off: the tabs' order is OpenTabs'.
              TabView is top-aligned by default, which would cut the 3D view short at its content's height. -->

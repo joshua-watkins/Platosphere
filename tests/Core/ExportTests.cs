@@ -9,10 +9,10 @@ using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model.Export;
-using PlateCarree.Model.World;
+using Tellurion.Model.Export;
+using Tellurion.Model.World;
 
-namespace PlateCarree.Tests
+namespace Tellurion.Core.Tests
 {
     [TestClass]
     public class ExportTests

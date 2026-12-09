@@ -1,7 +1,7 @@
 using Microsoft.UI.Xaml.Controls;
-using PlateCarree.ViewModel;
+using Tellurion.ViewModel;
 
-namespace PlateCarree.View
+namespace Tellurion.View
 {
     /// <summary>File > Export...: the format, and its options. The choices go straight into the tab's settings.</summary>
     public sealed partial class ExportDialog : ContentDialog

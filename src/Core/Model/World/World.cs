@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace PlateCarree.Model.World
+namespace Tellurion.Model.World
 {
     /// <summary>
     /// A world's mesh: a solid (or the latitude-longitude grid) subdivided into triangles, then placed on an
@@ -272,7 +272,7 @@ namespace PlateCarree.Model.World
         public void ExportObj(Stream stream)
         {
             using Export.WavefrontObjectWriter writer = new Export.WavefrontObjectWriter(stream, leaveOpen: true);
-            writer.WriteComment(string.Create(CultureInfo.InvariantCulture, $"PlateCarree world: {Geometry}, {VertexList.Count} vertices, {Faces.Count} faces. +Z is north."));
+            writer.WriteComment(string.Create(CultureInfo.InvariantCulture, $"Tellurion world: {Geometry}, {VertexList.Count} vertices, {Faces.Count} faces. +Z is north."));
 
             bool hasColors = Colors.Count == VertexList.Count;
             for (int i = 0; i < VertexList.Count; i++)

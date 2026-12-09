@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-namespace PlateCarree.Model.Procedural
+namespace Tellurion.Model.Procedural
 {
     /// <summary>
     /// The world as the stages work on it: the mesh's vertices (as directions on the unit sphere) and which are

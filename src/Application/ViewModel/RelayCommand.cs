@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Windows.Input;
 
-namespace PlateCarree.ViewModel
+namespace Tellurion.ViewModel
 {
     public class RelayCommand : ICommand
     {

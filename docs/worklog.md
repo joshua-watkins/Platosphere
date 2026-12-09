@@ -3365,6 +3365,48 @@ app doesn't.
 
 **Verified:** builds for x64 and ARM64 with no warnings. All tests pass: Core 334 on each framework, Application 196,
 Gui 21 (`AMissingMap_IsReported_AndTheRestOfTheSetupStillOpens` failed once again and passed on rerun).
+
+## 75. Plate Carrée becomes Tellurion
+
+The app generates worlds first and reads maps second, so it's no longer named after a map projection.
+- **The name comes from one place.** `Directory.Build.props` sets `SolutionName` to Tellurion, and the solution
+  is `Tellurion.slnx`. The assemblies follow from it: `Tellurion.Core`, `Tellurion.Rendering`, `Tellurion.exe`,
+  `Tellurion-x64.msi` and `Tellurion-arm64.msi`.
+- **Every project's default namespace starts with `SolutionName`**, and the code's namespaces match:
+  - `Tellurion.Model…` in Core, `Tellurion.Rendering` and `Tellurion` (with `.View`, `.ViewModel` and `.State`)
+    in the app;
+  - the tests are `Tellurion.Core.Tests`, `Tellurion.Application.Tests` and `Tellurion.Gui.Tests`, the same as
+    their assemblies. They were `.Tests`, `.ViewModelTests` and `.UITests`.
+- **What users see:** the window title, About, the start panel ("Tellurion World Generator"), the installer and
+  its Start menu entry. Exported glTF, SVG and OBJ files name Tellurion as their maker.
+- **The projection keeps its name.** The plate carrée projection is still `Projections.PlateCarree`, and saved
+  worlds still name it "PlateCarree", so older files open as before.
+- **Upgrading works.** WiX 6 and later derive the upgrade code from the package's `Id` when it has no
+  `UpgradeCode`, so renaming the `Id` would have made Tellurion install beside Plate Carrée. The upgrade code
+  is now set explicitly to the one the old `Id` gave, `{340CB335-5D2D-5A93-991F-547B9BD6DD6D}`, read from a
+  built MSI. So Tellurion's installer replaces an installed Plate Carrée, and its folder moves to
+  `Program Files\Tellurion`.
+- **The user's files carry over.** The app now keeps them in `%LOCALAPPDATA%\Tellurion`. The first time it
+  looks there and finds nothing, it copies `%LOCALAPPDATA%\PlateCarree`'s files across (copied, not moved).
+  Extracted packages go under `%TEMP%\Tellurion`. The environment variables are `TELLURION_DATA_FOLDER` and
+  `TELLURION_UITEST_CAPTURES`.
+- **Not renamed:**
+  - the repository and its folder, and the GitHub links in About, which point at it;
+  - the `.xtw` and `.ptw` extensions, and their descriptions;
+  - this log's history.
+- **Fixed on the way:** `tools\Make-SolarizedThemes.ps1` still read `PlateCarree.csproj`, which hadn't existed
+  since the projects moved (section 69). It reads `Application.csproj` now.
+
+**The Gui test that kept failing** (`AMissingMap_IsReported_AndTheRestOfTheSetupStillOpens`) failed in every full
+run lately, but never alone. It was a race in the test: it waited for the dialog's title, then looked once for
+the message naming the missing file. While the other test projects keep the machine busy, the title reaches UI
+Automation a moment before the text does. It polls for the text now, as the rest of the tests wait for things.
+
+**Tests:** 2 new Application tests: the old data folder is copied once, into a new folder only; without an old
+folder, nothing is made.
+
+**Verified:** builds for x64 and ARM64 from clean, making `Tellurion.exe` and both MSIs. All tests pass in one
+full run: Core 334 on each framework, Application 198, Gui 21.
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model.World;
+using Tellurion.Model.World;
 
-namespace PlateCarree.Tests
+namespace Tellurion.Core.Tests
 {
     [TestClass]
     public class PlatonicSolidWorldTests

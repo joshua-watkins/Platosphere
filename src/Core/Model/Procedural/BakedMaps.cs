@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 
-namespace PlateCarree.Model.Procedural
+namespace Tellurion.Model.Procedural
 {
     /// <summary>
     /// Stage e: a world baked into plate carrée maps, each pixel's height and colour from the triangle of the mesh it

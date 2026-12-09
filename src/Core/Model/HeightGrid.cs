@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 
-namespace PlateCarree.Model
+namespace Tellurion.Model
 {
     /// <summary>
     /// A world's heights sampled on a plate carrée grid, for shading its relief in the view: 16 bits each, from a

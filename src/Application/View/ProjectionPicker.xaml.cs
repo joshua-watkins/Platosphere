@@ -2,7 +2,7 @@ using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace PlateCarree.View
+namespace Tellurion.View
 {
     public sealed partial class ProjectionPicker : UserControl, INotifyPropertyChanged
     {

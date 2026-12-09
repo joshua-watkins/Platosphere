@@ -1,8 +1,8 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
+using Tellurion.Model;
 
-namespace PlateCarree.Tests
+namespace Tellurion.Core.Tests
 {
     [TestClass]
     public class HeightGridTests

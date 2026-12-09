@@ -6,10 +6,10 @@ using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model.Export;
-using PlateCarree.Model.World;
+using Tellurion.Model.Export;
+using Tellurion.Model.World;
 
-namespace PlateCarree.Tests
+namespace Tellurion.Core.Tests
 {
     [TestClass]
     public class WavefrontTests

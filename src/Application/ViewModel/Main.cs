@@ -7,10 +7,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using Windows.Storage;
 using Windows.Storage.Pickers;
-using PlateCarree.Model;
-using PlateCarree.State;
+using Tellurion.Model;
+using Tellurion.State;
 
-namespace PlateCarree.ViewModel
+namespace Tellurion.ViewModel
 {
     public class Main : INotifyPropertyChanged
     {

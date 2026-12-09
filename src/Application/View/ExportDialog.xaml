@@ -1,5 +1,5 @@
 <ContentDialog
-    x:Class="PlateCarree.View.ExportDialog"
+    x:Class="Tellurion.View.ExportDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Style="{StaticResource AppContentDialogStyle}"

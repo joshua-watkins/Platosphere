@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace PlateCarree.Model.Projection
+namespace Tellurion.Model.Projection
 {
     /// <summary>
     /// Maps between geographic coordinates and normalized image coordinates.

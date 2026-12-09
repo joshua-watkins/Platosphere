@@ -1,9 +1,9 @@
 ﻿<UserControl
-    x:Class="PlateCarree.View.WorldTab"
+    x:Class="Tellurion.View.WorldTab"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:v="using:PlateCarree.View"
-    xmlns:vm="using:PlateCarree.ViewModel">
+    xmlns:v="using:Tellurion.View"
+    xmlns:vm="using:Tellurion.ViewModel">
     <UserControl.Resources>
         <!-- The boxes for typing a slider's value. -->
         <x:Double x:Key="ValueBoxWidth">80</x:Double>

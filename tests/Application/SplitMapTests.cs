@@ -3,15 +3,15 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
-using PlateCarree.Model.Projection;
-using PlateCarree.Model.World;
-using PlateCarree.ViewModel;
+using Tellurion.Model;
+using Tellurion.Model.Projection;
+using Tellurion.Model.World;
+using Tellurion.ViewModel;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.Storage.Streams;
 
-namespace PlateCarree.ViewModelTests
+namespace Tellurion.Application.Tests
 {
     [TestClass]
     public class SplitMapTests : FileTests

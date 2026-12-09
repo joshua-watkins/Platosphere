@@ -4,11 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
-using PlateCarree.Model.Procedural;
-using PlateCarree.Model.World;
+using Tellurion.Model;
+using Tellurion.Model.Procedural;
+using Tellurion.Model.World;
 
-namespace PlateCarree.Tests
+namespace Tellurion.Core.Tests
 {
     [TestClass]
     public class ProceduralTests
@@ -394,7 +394,7 @@ namespace PlateCarree.Tests
         [TestMethod]
         public void BakedMaps_WriteAWorldFromMaps()
         {
-            string folder = Path.Combine(Path.GetTempPath(), "PlateCarree.Tests", Guid.NewGuid().ToString("N"));
+            string folder = Path.Combine(Path.GetTempPath(), "Tellurion.Core.Tests", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             try
             {

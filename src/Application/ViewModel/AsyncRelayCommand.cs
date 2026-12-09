@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
 
-namespace PlateCarree.ViewModel
+namespace Tellurion.ViewModel
 {
     /// <summary>
     /// A command whose work is asynchronous. Unlike an <c>async</c> lambda passed to <see cref="RelayCommand"/>

@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace PlateCarree.Model
+namespace Tellurion.Model
 {
     internal struct Vertex : IEquatable<Vertex>
     {

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PlateCarree.Model.World
+namespace Tellurion.Model.World
 {
     /// <summary>
     /// A named shape for a world at sea level, in kilometres, with how high its highest ground and how deep its

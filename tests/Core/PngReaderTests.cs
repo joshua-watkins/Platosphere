@@ -5,12 +5,12 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
-using PlateCarree.Model.Export;
-using PlateCarree.Model.Import;
-using PlateCarree.Model.Projection;
+using Tellurion.Model;
+using Tellurion.Model.Export;
+using Tellurion.Model.Import;
+using Tellurion.Model.Projection;
 
-namespace PlateCarree.Tests
+namespace Tellurion.Core.Tests
 {
     [TestClass]
     public class PngReaderTests

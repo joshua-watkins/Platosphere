@@ -1,7 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace PlateCarree.View
+namespace Tellurion.View
 {
     public class TabTemplateSelector : DataTemplateSelector
     {

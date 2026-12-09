@@ -2,7 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.Globalization;
 
-namespace PlateCarree.Model
+namespace Tellurion.Model
 {
     /// <summary>How a <see cref="MapImage"/>'s pixels are stored.</summary>
     public enum MapPixelFormat

@@ -1,4 +1,4 @@
-﻿namespace PlateCarree.Model.World
+﻿namespace Tellurion.Model.World
 {
     /// <summary>An ellipsoid's three semi-axes, in kilometres: A and B in the equator's plane (A through 0° longitude), C to the north pole.</summary>
     public struct Geoid

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
-using PlateCarree.Model.World;
+using Tellurion.Model.World;
 
-namespace PlateCarree.ViewModel
+namespace Tellurion.ViewModel
 {
     /// <summary>
     /// The shapes a world's mesh can be built on, by the names the Base lists show. WinUI 3 can't display boxed .NET

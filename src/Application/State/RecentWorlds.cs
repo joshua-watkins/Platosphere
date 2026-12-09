@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace PlateCarree.State
+namespace Tellurion.State
 {
     /// <summary>
     /// The worlds opened or saved most recently, newest first, kept in a text file (one full path per line) so the

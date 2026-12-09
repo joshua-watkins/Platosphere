@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
-namespace PlateCarree.Model.World
+namespace Tellurion.Model.World
 {
     /// <summary>
     /// The five Platonic solids, and the stacked tetrahedron, inscribed in the unit sphere.

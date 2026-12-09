@@ -1,7 +1,7 @@
 using System;
 using System.Numerics;
 
-namespace PlateCarree.Rendering
+namespace Tellurion.Rendering
 {
     /// <summary>
     /// The heights of a world's surface in plate carrée, for shading the relief between a mesh's vertices: each

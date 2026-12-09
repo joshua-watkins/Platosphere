@@ -3,13 +3,13 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
-using PlateCarree.Model.Projection;
-using PlateCarree.Model.World;
-using PlateCarree.Rendering;
-using PlateCarree.ViewModel;
+using Tellurion.Model;
+using Tellurion.Model.Projection;
+using Tellurion.Model.World;
+using Tellurion.Rendering;
+using Tellurion.ViewModel;
 
-namespace PlateCarree.ViewModelTests
+namespace Tellurion.Application.Tests
 {
     /// <summary>Generate and Export, with maps decoded in memory (decoding files needs the UI thread) and WARP rendering.</summary>
     [TestClass]

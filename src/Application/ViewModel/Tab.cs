@@ -1,7 +1,7 @@
 ﻿using System;
 using System.ComponentModel;
 
-namespace PlateCarree.ViewModel
+namespace Tellurion.ViewModel
 {
     public abstract class Tab : INotifyPropertyChanged
     {

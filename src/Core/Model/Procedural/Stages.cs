@@ -4,7 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 
-namespace PlateCarree.Model.Procedural
+namespace Tellurion.Model.Procedural
 {
     /// <summary>Stage a: relief from fractal noise, warped so coasts wander rather than follow the noise's grid.</summary>
     internal static class NoiseStage

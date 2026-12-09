@@ -3,7 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace PlateCarree.Model.Export
+namespace Tellurion.Model.Export
 {
     /// <summary>
     /// Writes Wavefront OBJ statements, one per line. Numbers are always written with the invariant culture

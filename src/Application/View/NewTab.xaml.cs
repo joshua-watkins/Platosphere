@@ -1,8 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using PlateCarree.ViewModel;
+using Tellurion.ViewModel;
 
-namespace PlateCarree.View
+namespace Tellurion.View
 {
     /// <summary>The start panel; see <see cref="ViewModel.NewTab"/>.</summary>
     public sealed partial class NewTab : UserControl

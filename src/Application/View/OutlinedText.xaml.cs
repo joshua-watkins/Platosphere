@@ -1,7 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace PlateCarree.View
+namespace Tellurion.View
 {
     /// <summary>
     /// Text outlined in the background colour, to stay readable over a picture: the map previews under the map

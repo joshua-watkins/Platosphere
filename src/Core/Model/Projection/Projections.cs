@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PlateCarree.Model.Projection
+namespace Tellurion.Model.Projection
 {
     /// <summary>The projections a map can be drawn in.</summary>
     public static class Projections

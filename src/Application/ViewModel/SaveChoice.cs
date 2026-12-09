@@ -1,4 +1,4 @@
-namespace PlateCarree.ViewModel
+namespace Tellurion.ViewModel
 {
     /// <summary>The answer to "Save changes?" before a tab with unsaved changes closes.</summary>
     public enum SaveChoice
