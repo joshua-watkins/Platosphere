@@ -285,6 +285,22 @@ choice of folder, and a last page that can start the app. It's built with **WiX 
 accepting WiX's Open Source Maintenance Fee EULA, which the project does with
 `AcceptEula`. See [wixtoolset.org/osmf](https://wixtoolset.org/osmf/).
 
+## The library
+
+`src\Core` is also a NuGet package, **Tellurion.Core**, for making worlds from
+your own program on .NET 8 or 10, on any platform:
+
+```csharp
+GeneratedWorld world = WorldGenerator.FromSeed(new ProceduralSettings { Seed = 42 });
+```
+
+Its own README, [src\Core\README.md](src/Core/README.md), shows more: from
+maps, from a saved world, and the exports. To make the package:
+
+```powershell
+dotnet pack src\Core\Core.csproj -c Release -o pub\packages
+```
+
 ## Testing
 
 ```powershell
@@ -318,7 +334,7 @@ where the app kept them under its old name.
 | Project | What's in it |
 | --- | --- |
 | `src\Application` | The WinUI 3 app: views, view models, file dialogs. |
-| `src\Core` | The model, with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation (`WorldGenerator`: from a seed or from maps, in one call), reading PNG maps (`PngReader`), the `.xtw` and `.ptw` formats, and the exports (glTF, OBJ, SVG and heightmaps). |
+| `src\Core` | The library, Tellurion.Core (a NuGet package), with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation (`WorldGenerator`: from a seed or from maps, in one call), reading PNG maps (`PngReader`), the `.xtw` and `.ptw` formats, and the exports (glTF, OBJ, SVG and heightmaps). |
 | `src\Rendering` | The Direct3D 11 renderer (through Vortice), with no UI: it draws to a swap chain the app attaches to its window, or to an image. |
 | `pub` | The WiX installer, `Setup.wixproj`. |
 | `tests\Core`, `tests\Application`, `tests\Gui` | The tests above. |
@@ -352,3 +368,7 @@ Some things are not done yet:
 
 - **The rest of the menu plan** in the work log (section 44), such as
   renaming and duplicating worlds.
+
+## Licence
+
+MIT: see [LICENSE.md](LICENSE.md).

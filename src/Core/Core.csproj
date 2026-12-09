@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Platform-independent model code: geometry, projections and map sampling. No UI or WinRT dependencies, so it can be unit-tested directly. -->
+  <!--
+    The library: world generation, from a seed or from maps, with no UI or platform code. It's the NuGet package
+    SolutionName.Core (dotnet pack), for .NET 10 and .NET 8.
+  -->
   <PropertyGroup>
     <TargetFrameworks>net10.0;net8.0</TargetFrameworks>
     <AssemblyName>$(SolutionName).Core</AssemblyName>
@@ -11,6 +14,27 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1573</NoWarn>
   </PropertyGroup>
+
+  <!-- The package. Its version is 0.x until the API settles: a minor version can still change it. -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>$(SolutionName).Core</PackageId>
+    <Version>0.1.0</Version>
+    <Title>$(SolutionName) world generator</Title>
+    <Description>Generates 3D worlds from a seed (tectonic plates, climate, erosion, rivers and biomes) or from topography, bathymetry and vegetation maps, and exports their meshes, heightmaps and maps. No UI or platform code.</Description>
+    <PackageTags>world-generation;procedural-generation;terrain;planet;heightmap;worldbuilding;map-projection;mesh</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true' or '$(TF_BUILD)' == 'True'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="$(SolutionName).Core.Tests" />

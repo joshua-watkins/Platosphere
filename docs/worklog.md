@@ -3407,6 +3407,42 @@ folder, nothing is made.
 
 **Verified:** builds for x64 and ARM64 from clean, making `Tellurion.exe` and both MSIs. All tests pass in one
 full run: Core 334 on each framework, Application 198, Gui 21.
+
+## 76. Step 6: Tellurion.Core, the NuGet package
+
+- **The package is `Tellurion.Core` 0.1.0**, made by `dotnet pack src\Core\Core.csproj`:
+  - for net10.0 and net8.0, with no dependencies;
+  - with its XML documentation, its own README (`src\Core\README.md`) and the MIT licence;
+  - with a symbols package, and the repository and commit for Source Link.
+- **Its version stays 0.x** until the API settles, so a minor version can still change it.
+- **Only Core is packable.** `Directory.Build.props` makes `IsPackable` false for every project, and sets the
+  shared author, copyright and repository. Core turns `IsPackable` on.
+- **The licence is MIT:** `LICENSE.md` at the root, and `PackageLicenseExpression` in the package.
+- **The package's README is about the library:**
+  - a world from a seed, then exported as OBJ, a terrain texture and a 16-bit heightmap;
+  - a world from maps;
+  - a saved world;
+  - progress.
+  The root README gains a short "The library" section and the licence.
+- **Not in it yet:**
+  - **An icon.** NuGet wants a PNG, and the logo is an SVG and an .ico. A 128-pixel PNG from
+    `tools\Make-AppIcon.ps1` would do.
+  - **A glTF export in the library.** The app's conversion (metres, +Y up, the texture's seam) is still in the
+    view model. A program can use the mesh buffers, or write OBJ.
+- **Nothing is published.** Pushing to nuget.org is a separate decision.
+
+**Checking the README:** its four C# examples, as written, were compiled into a .NET 8 console app with
+nullable checks on. The app installed the package from a local folder, with its own package cache. No
+warnings. Run, they made:
+- from a seed: 327,680 triangles on the icosahedron at resolution 7, an OBJ, and a 4096 × 2048 texture and
+  heightmap;
+- from those PNGs as maps: 2,097,152 triangles;
+- from a saved `.xtw`: 32,768 triangles;
+- progress reported each stage.
+The whole run took 6 s.
+
+**Verified:** builds for x64 and ARM64. All tests pass in one full run: Core 334 on each framework, Application
+198, Gui 21.
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

@@ -9,4 +9,17 @@
     <SolutionName Condition="'$(SolutionName)' == '' or '$(SolutionName)' == '*Undefined*'">Tellurion</SolutionName>
   </PropertyGroup>
 
+  <!--
+    What every assembly and package says about itself. Only Core is a NuGet package (it sets IsPackable); the
+    renderer, the app and the tests aren't.
+  -->
+  <PropertyGroup>
+    <Product>$(SolutionName)</Product>
+    <Authors>Joshua Watkins</Authors>
+    <Copyright>Copyright (c) 2026 Joshua Watkins</Copyright>
+    <RepositoryUrl>https://github.com/joshua-watkins/PlateCarree</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
 </Project>
