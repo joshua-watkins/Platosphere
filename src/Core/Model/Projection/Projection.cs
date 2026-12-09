@@ -16,8 +16,18 @@ namespace PlateCarree.Model.Projection
         /// <summary>The name shown to the user.</summary>
         public abstract string DisplayName { get; }
 
+        /// <summary>Projections are only Core's own (see <see cref="Projections"/>), so a saved world can always name its maps'.</summary>
+        private protected Projection()
+        {
+        }
+
+        /// <summary>The <see cref="DisplayName"/>.</summary>
         public override string ToString() => DisplayName;
 
+        /// <summary>
+        /// Where a longitude and latitude, in degrees, fall on the map, from −1 to 1 across and up. Throws
+        /// <see cref="ArgumentOutOfRangeException"/> for a longitude or latitude out of range.
+        /// </summary>
         public abstract void CoordToImage(float longitude, float latitude, out float x, out float y);
 
         /// <summary>
@@ -35,7 +45,7 @@ namespace PlateCarree.Model.Projection
         /// </summary>
         public virtual bool WrapsHorizontally => false;
 
-        protected static void ValidateCoord(float longitude, float latitude)
+        private protected static void ValidateCoord(float longitude, float latitude)
         {
             if (!(MathF.Abs(longitude) <= 180f))
                 throw new ArgumentOutOfRangeException(nameof(longitude), "Must be between -180 and 180.");
@@ -43,7 +53,7 @@ namespace PlateCarree.Model.Projection
                 throw new ArgumentOutOfRangeException(nameof(latitude), "Must be between -90 and 90.");
         }
 
-        protected static void ValidateImage(float x, float y)
+        private protected static void ValidateImage(float x, float y)
         {
             if (!(MathF.Abs(x) <= 1f))
                 throw new ArgumentOutOfRangeException(nameof(x), "Must be between -1 and 1.");
@@ -51,7 +61,7 @@ namespace PlateCarree.Model.Projection
                 throw new ArgumentOutOfRangeException(nameof(y), "Must be between -1 and 1.");
         }
 
-        protected const double DegreesToRadians = Math.PI / 180.0;
-        protected const double RadiansToDegrees = 180.0 / Math.PI;
+        private protected const double DegreesToRadians = Math.PI / 180.0;
+        private protected const double RadiansToDegrees = 180.0 / Math.PI;
     }
 }

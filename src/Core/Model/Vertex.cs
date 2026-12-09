@@ -2,7 +2,7 @@
 
 namespace PlateCarree.Model
 {
-    public struct Vertex : IEquatable<Vertex>
+    internal struct Vertex : IEquatable<Vertex>
     {
         // Explicit equality: the default for a struct of floats compares fields by reflection, which made
         // every dictionary lookup during mesh building slow. float.Equals treats 0 and −0 as equal, and

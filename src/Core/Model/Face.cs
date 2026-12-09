@@ -1,6 +1,6 @@
 ﻿namespace PlateCarree.Model
 {
-    public struct Face
+    internal struct Face
     {
         public int A { get; set; }
         public int B { get; set; }

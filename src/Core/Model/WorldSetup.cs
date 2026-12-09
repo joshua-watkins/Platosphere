@@ -15,13 +15,19 @@ namespace PlateCarree.Model
     /// </summary>
     public sealed class WorldSetup
     {
+        /// <summary>A saved world's file extension.</summary>
         public const string FileExtension = ".xtw";
         private const int FormatVersion = 1;
 
+        /// <summary>The world's name.</summary>
         public string Name { get; set; } = "";
+        /// <summary>What the mesh is subdivided from.</summary>
         public Geometry Geometry { get; set; } = Geometry.Tetrahedron;
+        /// <summary>How many times the mesh is subdivided (see <see cref="World.World.MeshSize"/>).</summary>
         public int Resolution { get; set; } = 6;
+        /// <summary>True when the app picks <see cref="Resolution"/> to suit the maps (see <see cref="World.World.AutoResolution"/>).</summary>
         public bool IsAutoResolution { get; set; }
+        /// <summary>Axial tilt in degrees: how far the view leans the axis, and a procedural world's seasons.</summary>
         public float Tilt { get; set; }
         /// <summary>True when bright topography pixels are high ground and black is sea level; false for the reverse.</summary>
         public bool IsTopographyBrightHigh { get; set; } = true;
@@ -42,17 +48,23 @@ namespace PlateCarree.Model
 
         /// <summary>Full paths of the map images, or null for maps that aren't set.</summary>
         public string TopographyPath { get; set; }
+        /// <inheritdoc cref="TopographyPath"/>
         public string BathymetryPath { get; set; }
+        /// <inheritdoc cref="TopographyPath"/>
         public string VegetationPath { get; set; }
 
         /// <summary>The projections the maps are drawn in, by <see cref="Projection.Projection.Name"/>.</summary>
         public string TopographyProjection { get; set; } = Projection.Projections.PlateCarree.Name;
+        /// <inheritdoc cref="TopographyProjection"/>
         public string BathymetryProjection { get; set; } = Projection.Projections.PlateCarree.Name;
+        /// <inheritdoc cref="TopographyProjection"/>
         public string VegetationProjection { get; set; } = Projection.Projections.PlateCarree.Name;
 
         /// <summary>True for a map that's used as its tiles rather than its single image.</summary>
         public bool IsTopographySplit { get; set; }
+        /// <inheritdoc cref="IsTopographySplit"/>
         public bool IsBathymetrySplit { get; set; }
+        /// <inheritdoc cref="IsTopographySplit"/>
         public bool IsVegetationSplit { get; set; }
 
         /// <summary>
@@ -60,7 +72,9 @@ namespace PlateCarree.Model
         /// set. A map keeps both its image and its tiles, whichever is in use.
         /// </summary>
         public string[] TopographyTiles { get; set; } = new string[MapTiles.Names.Count];
+        /// <inheritdoc cref="TopographyTiles"/>
         public string[] BathymetryTiles { get; set; } = new string[MapTiles.Names.Count];
+        /// <inheritdoc cref="TopographyTiles"/>
         public string[] VegetationTiles { get; set; } = new string[MapTiles.Names.Count];
 
         /// <summary>True to draw the vegetation map over the world as a texture, rather than a colour per vertex.</summary>
@@ -78,6 +92,7 @@ namespace PlateCarree.Model
 
         /// <summary>The latitude and longitude at the centre of the view, in degrees.</summary>
         public float ViewLatitude { get; set; }
+        /// <inheritdoc cref="ViewLatitude"/>
         public float ViewLongitude { get; set; }
         /// <summary>
         /// The camera's distance from the world's centre, in the world's units, or null for fully zoomed out. It

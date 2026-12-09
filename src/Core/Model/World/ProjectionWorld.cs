@@ -6,7 +6,7 @@ namespace PlateCarree.Model.World
     /// A latitude/longitude grid on the unit sphere: a vertex at each pole, and rings of vertices
     /// at evenly spaced latitudes and longitudes in between.
     /// </summary>
-    public class ProjectionWorld : World
+    internal class ProjectionWorld : World
     {
         /// <param name="numLongitudes">Vertices per ring of latitude (at least 3).</param>
         /// <param name="numLatitudes">Rows of the grid, counting each pole as one row (at least 3).</param>

@@ -12,7 +12,7 @@ namespace PlateCarree.Model.Export
     /// <summary>What an SVG map shows, and how.</summary>
     public sealed record SvgMapOptions
     {
-        /// <summary>One of <see cref="MapView.ProjectionNames"/>.</summary>
+        /// <summary>One of <see cref="SvgMap.ProjectionNames"/>.</summary>
         public string Projection { get; init; } = "Plate carrée";
 
         /// <summary>The longitude at the map's centre, in degrees.</summary>
@@ -30,6 +30,7 @@ namespace PlateCarree.Model.Export
         /// <summary>Degrees between the graticule's lines, or 0 for none.</summary>
         public float GraticuleSpacing { get; init; } = 15;
 
+        /// <summary>The narrowest and widest <see cref="Width"/>, in pixels.</summary>
         public const int MinWidth = 64, MaxWidth = 32768;
     }
 
@@ -43,6 +44,12 @@ namespace PlateCarree.Model.Export
     {
         /// <summary>How far, in pixels, a simplified line may stray from the traced one.</summary>
         public const float Tolerance = 0.1f;
+
+        /// <summary>The projections a map can be drawn in, by name: each map projection, then orthographic.</summary>
+        public static IReadOnlyList<string> ProjectionNames => MapView.ProjectionNames;
+
+        /// <summary>The orthographic view's name: the globe as seen from far away, centred on the map's centre.</summary>
+        public const string OrthographicName = MapView.OrthographicName;
 
         /// <param name="directions">Each vertex's direction from the centre (see <see cref="World.World.GetDirections"/>).</param>
         /// <param name="elevations">Each vertex's height, in km.</param>

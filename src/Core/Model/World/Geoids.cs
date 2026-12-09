@@ -1,6 +1,6 @@
 ﻿namespace PlateCarree.Model.World
 {
-    public static class Geoids
+    internal static class Geoids
     {
         public static Geoid UnitSphere { get; private set; } = new Geoid()
         {

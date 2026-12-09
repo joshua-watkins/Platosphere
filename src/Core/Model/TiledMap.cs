@@ -27,7 +27,10 @@ namespace PlateCarree.Model
             (tileWidth, tileHeight) = (tiles[0].Width, tiles[0].Height);
         }
 
+        /// <summary>How many tiles across the map is.</summary>
         public int Columns { get; }
+
+        /// <summary>How many tiles down the map is.</summary>
         public int Rows { get; }
 
         /// <summary>The first tile, once every tile is known to be there and the same size.</summary>
@@ -49,6 +52,7 @@ namespace PlateCarree.Model
         public override Map WithProjection(Projection.Projection projection)
             => projection == Projection ? this : throw new NotSupportedException("Tiled maps are plate carrée.");
 
+        /// <inheritdoc/>
         protected internal override float Pixel(int x, int y, int channel)
         {
             int column = x / tileWidth, row = y / tileHeight;

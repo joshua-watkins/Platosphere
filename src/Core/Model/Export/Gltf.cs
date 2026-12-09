@@ -30,9 +30,16 @@ namespace PlateCarree.Model.Export
             Indices = indices;
         }
 
+        /// <summary>The mesh's name, as written in the file.</summary>
         public string Name { get; }
+
+        /// <summary>x, y, z per vertex.</summary>
         public float[] Positions { get; }
+
+        /// <summary>A unit normal per vertex.</summary>
         public float[] Normals { get; }
+
+        /// <summary>Three vertex indices per triangle.</summary>
         public int[] Indices { get; }
 
         /// <summary>r, g, b from 0 to 1 per vertex, as the map gives them (sRGB); or null, for a texture or none.</summary>

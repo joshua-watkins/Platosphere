@@ -6,8 +6,18 @@ using System.Linq;
 
 namespace PlateCarree.Model.World
 {
+    /// <summary>
+    /// A world's mesh: a solid (or the latitude-longitude grid) subdivided into triangles, then placed on an
+    /// ellipsoid at each vertex's height and coloured. Make one with <see cref="Create"/>, or, with its heights,
+    /// with <see cref="WorldGenerator"/>.
+    /// </summary>
     public abstract class World
     {
+        /// <summary>Only Core's own solids are worlds.</summary>
+        private protected World()
+        {
+        }
+
         /// <summary>The resolution levels <see cref="Create"/> accepts.</summary>
         public const int MinResolution = 1, MaxResolution = 15;
 
@@ -23,7 +33,7 @@ namespace PlateCarree.Model.World
         /// </summary>
         public const long MaxTriangles = 0x7FFFFFC7 / 3; // Array.MaxLength, which isn't a constant.
 
-        public static bool IsExpectedResolution(int resolutionLevel)
+        internal static bool IsExpectedResolution(int resolutionLevel)
             => resolutionLevel >= MinExpectedResolution && resolutionLevel <= MaxExpectedResolution;
 
         /// <summary>
@@ -145,15 +155,18 @@ namespace PlateCarree.Model.World
             _ => throw new ArgumentOutOfRangeException(nameof(geometry), geometry, "Unrecognized geometry.")
         };
 
-        public Geometry Geometry { get; protected set; } = Geometry.Unknown;
+        /// <summary>What the mesh was subdivided from.</summary>
+        public Geometry Geometry { get; private protected set; } = Geometry.Unknown;
+
+        /// <summary>The ellipsoid the vertices were placed on, once heights are applied; a unit sphere until then.</summary>
         public Geoid Geoid { get; private set; } = Geoids.UnitSphere;
-        protected Dictionary<Vertex, int> VertexMap { get; } = new Dictionary<Vertex, int>();
-        protected List<Vertex> VertexList { get; } = new List<Vertex>();
-        protected List<Face> Faces { get; } = new List<Face>();
-        protected List<Vertex> Colors { get; } = new List<Vertex>();
+        private protected Dictionary<Vertex, int> VertexMap { get; } = new Dictionary<Vertex, int>();
+        private protected List<Vertex> VertexList { get; } = new List<Vertex>();
+        private protected List<Face> Faces { get; } = new List<Face>();
+        private protected List<Vertex> Colors { get; } = new List<Vertex>();
 
         /// <summary>Adds a vertex, or finds the existing one at the same position. Returns its index.</summary>
-        protected int AddVertex(Vertex vertex)
+        private protected int AddVertex(Vertex vertex)
         {
             if (!VertexMap.TryGetValue(vertex, out int i))
             {
@@ -169,7 +182,7 @@ namespace PlateCarree.Model.World
         /// (B − A) × (C − A) points towards the origin. The order of <paramref name="b"/> and
         /// <paramref name="c"/> is swapped if needed.
         /// </summary>
-        protected void AddTriangle(int a, int b, int c)
+        private protected void AddTriangle(int a, int b, int c)
         {
             Vertex va = VertexList[a], vb = VertexList[b], vc = VertexList[c];
             float nx = (vb.Y - va.Y) * (vc.Z - va.Z) - (vb.Z - va.Z) * (vc.Y - va.Y);

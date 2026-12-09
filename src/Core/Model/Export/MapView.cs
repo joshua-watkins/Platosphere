@@ -9,7 +9,7 @@ namespace PlateCarree.Model.Export
     /// the meridian behind the centre, or an orthographic view's horizon) and projects the pieces into image
     /// coordinates, −1 to 1 on both axes with +y north, as <see cref="Projection.Projection"/> does.
     /// </summary>
-    public abstract class MapView
+    internal abstract class MapView
     {
         /// <summary>Every projection an SVG map can use: the app's map projections, then orthographic.</summary>
         public static IReadOnlyList<string> ProjectionNames { get; } = MakeProjectionNames();

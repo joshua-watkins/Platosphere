@@ -78,7 +78,7 @@ namespace PlateCarree.ViewModelTests
             (long vertices, long triangles) = World.MeshSize(Geometry.Icosahedron, 3);
             Assert.AreEqual(vertices, renderer.Mesh.VertexCount);
             Assert.AreEqual(triangles * 3, renderer.Mesh.IndexCount);
-            Assert.AreEqual(Geoids.WGS84, tab.GeneratedWorld.Geoid);
+            Assert.AreEqual(ReferenceEllipsoids.WGS84.Axes, tab.GeneratedWorld.Geoid);
             Assert.AreEqual(renderer.Camera.MaxRadius, renderer.Camera.Radius, "the camera starts fully zoomed out");
             Assert.AreEqual(30000f, renderer.Camera.MaxRadius, 100f, "about 30,000 km for an Earth-sized world");
 
@@ -218,7 +218,7 @@ namespace PlateCarree.ViewModelTests
             Assert.IsNotNull(relief);
             Assert.AreEqual((16, 8), (relief.Width, relief.Height), "as detailed as the more detailed map");
             Assert.AreEqual((-8f, 8.848f), (relief.Minimum, relief.Maximum), "from the deepest to the highest a world can be");
-            Assert.AreEqual(new System.Numerics.Vector3(Geoids.WGS84.A, Geoids.WGS84.B, Geoids.WGS84.C), relief.Radii);
+            Assert.AreEqual(new System.Numerics.Vector3(ReferenceEllipsoids.WGS84.Axes.A, ReferenceEllipsoids.WGS84.Axes.B, ReferenceEllipsoids.WGS84.Axes.C), relief.Radii);
             // Grey topography (half of 8.848 km) and black bathymetry (bright is deep, so sea level).
             ushort expected = (ushort)System.MathF.Round((8.848f / 2 * 128 / 127.5f + 8) / 16.848f * 65535);
             Assert.AreEqual(expected, relief.Heights[0], 2.0);

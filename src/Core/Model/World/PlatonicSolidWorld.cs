@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace PlateCarree.Model.World
 {
-    public class PlatonicSolidWorld : World
+    internal class PlatonicSolidWorld : World
     {
         /// <summary>
         /// Builds the base solid: its vertices on the unit sphere and its faces as triangles.

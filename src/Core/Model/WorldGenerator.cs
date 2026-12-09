@@ -100,18 +100,18 @@ namespace PlateCarree.Model
         public static WorldMaps Load(WorldSetup setup)
         {
             ArgumentNullException.ThrowIfNull(setup);
-            Map topography = Load(setup.TopographyPath, setup.IsTopographySplit, setup.TopographyTiles, setup.TopographyProjection, greyscale: true)
+            Map topography = LoadMap(setup.TopographyPath, setup.IsTopographySplit, setup.TopographyTiles, setup.TopographyProjection, greyscale: true)
                 ?? throw new ArgumentException("The setup names no topography map.", nameof(setup));
             return new WorldMaps(topography,
-                Load(setup.BathymetryPath, setup.IsBathymetrySplit, setup.BathymetryTiles, setup.BathymetryProjection, greyscale: true),
-                Load(setup.VegetationPath, setup.IsVegetationSplit, setup.VegetationTiles, setup.VegetationProjection, greyscale: false))
+                LoadMap(setup.BathymetryPath, setup.IsBathymetrySplit, setup.BathymetryTiles, setup.BathymetryProjection, greyscale: true),
+                LoadMap(setup.VegetationPath, setup.IsVegetationSplit, setup.VegetationTiles, setup.VegetationProjection, greyscale: false))
             {
                 IsTopographyBrightHigh = setup.IsTopographyBrightHigh,
                 IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep,
             };
         }
 
-        private static Map Load(string path, bool split, string[] tiles, string projection, bool greyscale)
+        private static Map LoadMap(string path, bool split, string[] tiles, string projection, bool greyscale)
         {
             if (split)
                 return tiles == null || tiles.Length != MapTiles.Columns * MapTiles.Rows || tiles.Any(string.IsNullOrEmpty) ? null

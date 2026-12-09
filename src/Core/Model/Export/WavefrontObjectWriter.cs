@@ -10,7 +10,7 @@ namespace PlateCarree.Model.Export
     /// (a '.' decimal separator), as the format requires. Element indices are 1-based, as in the file;
     /// negative indices count back from the most recent vertex.
     /// </summary>
-    public class WavefrontObjectWriter : StreamWriter
+    internal class WavefrontObjectWriter : StreamWriter
     {
         public WavefrontObjectWriter(Stream stream) : this(stream, false)
         {

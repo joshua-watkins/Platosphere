@@ -46,14 +46,17 @@ namespace PlateCarree.Model
             Format = format;
         }
 
+        /// <summary>How the pixels are stored.</summary>
         public MapPixelFormat Format { get; }
 
         /// <summary>The bytes the pixels take.</summary>
         public long ByteCount => pixels.LongLength;
 
+        /// <summary>The same pixels, read as drawn in another projection. Shares the pixels; no copy is made.</summary>
         public override MapImage WithProjection(Projection.Projection projection)
             => projection == Projection ? this : new MapImage(Width, Height, pixels, Format, projection);
 
+        /// <inheritdoc/>
         protected internal override float Pixel(int x, int y, int channel)
         {
             long i = ((long)y * Width + x) * bytesPerPixel;

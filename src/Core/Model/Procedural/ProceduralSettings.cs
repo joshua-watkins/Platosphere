@@ -38,8 +38,11 @@ namespace PlateCarree.Model.Procedural
         /// <summary>How many times erosion runs over the whole world.</summary>
         public int ErosionPasses { get; init; } = 30;
 
+        /// <summary>The least and most of the surface <see cref="LandShare"/> can make land.</summary>
         public const float MinLandShare = 0.05f, MaxLandShare = 0.95f;
+        /// <summary>The fewest and most tectonic plates, for <see cref="PlateCount"/>.</summary>
         public const int MinPlates = 2, MaxPlates = 40;
+        /// <summary>The most <see cref="ErosionPasses"/>.</summary>
         public const int MaxErosionPasses = 200;
 
         /// <summary>Why these settings can't be used, or null if they can.</summary>

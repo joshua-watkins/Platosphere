@@ -18,14 +18,14 @@ namespace PlateCarree.Model.Export
     }
 
     /// <summary>A line on the globe: points on the unit sphere, in order, and whether it closes back on its start.</summary>
-    public sealed record GlobeLine(IReadOnlyList<Vector3> Points, bool IsClosed);
+    internal sealed record GlobeLine(IReadOnlyList<Vector3> Points, bool IsClosed);
 
     /// <summary>
     /// Contour lines traced from a world's mesh by marching triangles: a triangle whose corners lie either side of a
     /// height holds a stretch of that contour, between the two edges where the height is crossed, and the stretches
     /// join, edge by shared edge, into lines. On a closed mesh every contour closes.
     /// </summary>
-    public static class Contours
+    internal static class Contours
     {
         /// <summary>
         /// The lines at <paramref name="level"/>. A corner counts as above it only if it's strictly higher, so a coast

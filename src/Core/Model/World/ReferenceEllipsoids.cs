@@ -23,6 +23,7 @@ namespace PlateCarree.Model.World
         /// <summary>Earth's highest ground (Mount Everest) and the deepest a bathymetry map has meant here.</summary>
         private const float EarthHighest = 8.848f, EarthDeepest = 8f;
 
+        /// <summary>Earth, as GPS models it, with its highest ground and a deep sea floor.</summary>
         public static ReferenceEllipsoid WGS84 { get; } = new("WGS84", Geoids.WGS84, EarthHighest, EarthDeepest);
 
         /// <summary>
@@ -53,6 +54,7 @@ namespace PlateCarree.Model.World
         public static bool AreValidAxes(Geoid axes)
             => IsValidAxis(axes.A) && IsValidAxis(axes.B) && IsValidAxis(axes.C);
 
+        /// <summary>True for a semi-axis a world can be built on: finite, above zero and at most <see cref="MaxAxis"/>.</summary>
         public static bool IsValidAxis(float axis) => float.IsFinite(axis) && axis > 0 && axis <= MaxAxis;
 
         /// <summary>
@@ -61,7 +63,9 @@ namespace PlateCarree.Model.World
         /// </summary>
         public const float MaxHeight = 1000f;
 
+        /// <summary>True for a highest point a world can have: finite, above zero and at most <see cref="MaxHeight"/>.</summary>
         public static bool IsValidHighest(float highest) => float.IsFinite(highest) && highest > 0 && highest <= MaxHeight;
+        /// <summary>True for a deepest point a world can have: finite, zero or more and at most <see cref="MaxHeight"/>.</summary>
         public static bool IsValidDeepest(float deepest) => float.IsFinite(deepest) && deepest >= 0 && deepest <= MaxHeight;
     }
 }

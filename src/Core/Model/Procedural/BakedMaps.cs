@@ -21,7 +21,9 @@ namespace PlateCarree.Model.Procedural
             Bgra = new byte[width * height * 4];
         }
 
+        /// <summary>Each map's width in pixels: twice its height, as plate carrée maps are.</summary>
         public int Width { get; }
+        /// <summary>Each map's height in pixels.</summary>
         public int Height { get; }
 
         /// <summary>Each pixel's height in km, row by row from the north.</summary>

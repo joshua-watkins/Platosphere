@@ -13,11 +13,13 @@ namespace PlateCarree.Model
     /// </remarks>
     public abstract class Map
     {
+        /// <summary>Channels for <see cref="GetChannel"/>, in the order of a BGRA pixel's bytes.</summary>
         public const int Blue = 0, Green = 1, Red = 2;
 
         /// <summary>Passed to <see cref="Pixel"/> for the mean of the red, green and blue channels.</summary>
         protected internal const int Brightness = -1;
 
+        /// <summary>A map of <paramref name="width"/> × <paramref name="height"/> pixels drawn in <paramref name="projection"/>.</summary>
         protected Map(int width, int height, Projection.Projection projection)
         {
             if (width < 1 || height < 1)
@@ -28,8 +30,13 @@ namespace PlateCarree.Model
             Projection = projection;
         }
 
+        /// <summary>The map's width in pixels.</summary>
         public int Width { get; }
+
+        /// <summary>The map's height in pixels.</summary>
         public int Height { get; }
+
+        /// <summary>The projection the map is drawn in, which says where each longitude and latitude falls on it.</summary>
         public Projection.Projection Projection { get; }
 
         /// <summary>The same pixels read as drawn in <paramref name="projection"/>. They're shared, not copied.</summary>

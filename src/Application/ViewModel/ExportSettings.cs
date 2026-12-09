@@ -90,9 +90,9 @@ namespace PlateCarree.ViewModel
 
         #region SVG
 
-        public IReadOnlyList<string> ProjectionNames => MapView.ProjectionNames;
+        public IReadOnlyList<string> ProjectionNames => SvgMap.ProjectionNames;
 
-        private string projectionName = MapView.ProjectionNames[0];
+        private string projectionName = SvgMap.ProjectionNames[0];
         /// <summary>The SVG map's projection, one of <see cref="ProjectionNames"/>; others are ignored.</summary>
         public string ProjectionName
         {
@@ -109,7 +109,7 @@ namespace PlateCarree.ViewModel
         }
 
         /// <summary>True when the SVG map is orthographic, which is centred on a latitude as well.</summary>
-        public bool IsOrthographic => ProjectionName == MapView.OrthographicName;
+        public bool IsOrthographic => ProjectionName == SvgMap.OrthographicName;
 
         private double centreLongitude;
         /// <summary>The longitude at the map's centre, −180° to 180°.</summary>

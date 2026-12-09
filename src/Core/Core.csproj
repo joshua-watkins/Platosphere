@@ -7,6 +7,9 @@
     <RootNamespace>$(SolutionName)</RootNamespace>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
+    <!-- The public API is documented: a missing comment is a warning. Not every parameter needs its own tag. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1573</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

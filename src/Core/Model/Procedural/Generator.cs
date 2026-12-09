@@ -23,6 +23,7 @@ namespace PlateCarree.Model.Procedural
         Clouds,
     }
 
+    /// <summary>About the map layers.</summary>
     public static class MapLayers
     {
         /// <summary>How a layer's file is named when exported: "biomes", "ocean currents" and so on.</summary>
@@ -59,10 +60,17 @@ namespace PlateCarree.Model.Procedural
             (this.bake, this.legend) = (bake, legend);
         }
 
-        public float[] Elevations { get; }
-        public float[] Colours { get; }
+        /// <summary>Each vertex's height in kilometres, in the order of <see cref="World.World.GetVertexBuffer"/>.</summary>
+        internal float[] Elevations { get; }
+
+        /// <summary>r, g, b from 0 to 1 per vertex.</summary>
+        internal float[] Colours { get; }
+
+        /// <summary>The world baked into plate carrée maps, or null when <see cref="ProceduralSettings.Bake"/> is off.</summary>
         public BakedMaps Maps { get; }
-        public string Timings { get; }
+
+        /// <summary>How long each stage took, for tuning.</summary>
+        internal string Timings { get; }
 
         /// <summary>The layers this world's map can show: all of them with a climate, only the terrain without.</summary>
         public IReadOnlyList<MapLayer> Layers { get; internal init; } = new[] { MapLayer.Terrain };
@@ -91,7 +99,7 @@ namespace PlateCarree.Model.Procedural
     /// With neither a nor b, the world is a smooth sea floor. Every stage follows the seed, so the same settings
     /// make the same world.
     /// </summary>
-    public static class Generator
+    internal static class Generator
     {
         /// <param name="world">The mesh to build on, before maps or heights are applied.</param>
         /// <param name="radius">The world's mean radius in km, for distances.</param>

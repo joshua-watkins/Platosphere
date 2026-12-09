@@ -20,6 +20,7 @@ namespace PlateCarree.Model
     /// </summary>
     public static class WorldPackage
     {
+        /// <summary>A packaged world's file extension.</summary>
         public const string FileExtension = ".ptw";
         private const string SetupEntry = "world" + WorldSetup.FileExtension;
         private const string MapsFolder = "maps/";

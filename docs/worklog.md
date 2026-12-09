@@ -3338,6 +3338,33 @@ bits (v × 255 / 65535), where Windows' rounding came out one level higher about
   - An interlaced PNG and a BMP still open, through Windows.
 
 **Verified:** builds for x64 and ARM64. All tests pass: Core 334 on each framework, Application 196, Gui 21.
+
+## 74. Step 5: Core's public API
+
+What's public is what a program needs. Everything else is internal: Core's own tests still reach it, but the
+app doesn't.
+- **The way in is `WorldGenerator`** (section 71), with `WorldOptions`, `WorldMaps` and `GeneratedWorld`.
+- **Supporting it, public:**
+  - maps (`Map`, `MapImage`, `TiledMap`, `MapTiles`, `PngReader`) and `Projections`;
+  - `World`, the mesh's buffers, and `Geometry`, `Geoid` and `ReferenceEllipsoids`;
+  - `ProceduralSettings`, `ProceduralWorld`, `BakedMaps`, `MapLayer` and `LegendEntry`;
+  - `WorldSetup` and `WorldPackage`, the file formats;
+  - the exports: `Gltf`, `SvgMap`, `UnrealHeightmap`, `PngWriter` and `World.ExportObj`.
+- **Made internal:**
+  - `Generator`, the stage runner behind `WorldGenerator`;
+  - the mesh's building blocks: `Vertex`, `Face`, `PlatonicSolidWorld` and `ProjectionWorld`;
+  - `Geoids`; `Contours`, `GlobeLine` and `MapView`, the SVG map's insides; `WavefrontObjectWriter`;
+  - `ProceduralWorld`'s per-vertex arrays and timings: they were writable arrays, and the mesh holds them now;
+  - `World.IsExpectedResolution`.
+- **`SvgMap.ProjectionNames` and `SvgMap.OrthographicName`** replace the app's use of `MapView`.
+- **`World` and `Projection` can't be subclassed outside Core** (their constructors are `private protected`).
+  A world names its projections and solids in saved files, so only Core's own can be read back. `Map` can
+  still be subclassed, for maps computed rather than stored.
+- **Everything public is documented.** Core builds its XML documentation file, and a public member without a
+  comment is a warning (CS1591). CS1573 is off: not every parameter needs its own tag.
+
+**Verified:** builds for x64 and ARM64 with no warnings. All tests pass: Core 334 on each framework, Application 196,
+Gui 21 (`AMissingMap_IsReported_AndTheRestOfTheSetupStillOpens` failed once again and passed on rerun).
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since
