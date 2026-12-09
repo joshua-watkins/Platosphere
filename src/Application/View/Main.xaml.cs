@@ -137,7 +137,7 @@ namespace PlateCarree.View
             command(box);
             box.Focus(FocusState.Programmatic);
         }
-        /// <summary>The names View > App icon shows for <see cref="Model.Preferences.AppIcons"/>, in the same order.</summary>
+        /// <summary>The names View > App icon shows for <see cref="State.Preferences.AppIcons"/>, in the same order.</summary>
         private static readonly string[] AppIconNames =
             { "Plate Carrée logo", "Americas", "Atlantic", "Europe and Africa", "North America", "Asia and Australia", "Pacific",
               "Line drawing, coarse", "Line drawing, medium", "Line drawing, fine" };
@@ -145,9 +145,9 @@ namespace PlateCarree.View
         /// <summary>View > App icon: the logo, one of six views of the Earth or one of three line drawings of it, kept as a preference.</summary>
         private void FillAppIconMenu()
         {
-            for (int i = 0; i < Model.Preferences.AppIcons.Count; i++)
+            for (int i = 0; i < State.Preferences.AppIcons.Count; i++)
             {
-                string name = Model.Preferences.AppIcons[i];
+                string name = State.Preferences.AppIcons[i];
                 RadioMenuFlyoutItem item = new RadioMenuFlyoutItem
                 {
                     Text = AppIconNames[i],
@@ -164,7 +164,7 @@ namespace PlateCarree.View
         /// <summary>Shows the chosen icon at the title bar's left: the logo, or a globe drawn from its SVG.</summary>
         public void ShowAppIcon(string name)
         {
-            bool isLogo = name == Model.Preferences.DefaultAppIcon;
+            bool isLogo = name == State.Preferences.DefaultAppIcon;
             if (!isLogo)
             {
                 System.Xml.Linq.XElement svg = System.Xml.Linq.XElement.Load(Path.ChangeExtension(App.AppIconFile(name), ".svg"));

@@ -1125,12 +1125,12 @@ namespace PlateCarree.ViewModel
             {
                 string source = picker.FilePath;
                 if (App.PackageWorkspace.Contains(source))
-                    picker.Relocate(await Task.Run(() => PackageWorkspace.CopyBeside(source, directory, name + " " + kind)));
+                    picker.Relocate(await Task.Run(() => State.PackageWorkspace.CopyBeside(source, directory, name + " " + kind)));
                 for (int i = 0; i < MapTiles.Names.Count; i++)
                 {
                     string tile = MapTiles.Names[i], tileSource = picker.TilePaths[i];
                     if (App.PackageWorkspace.Contains(tileSource))
-                        picker.RelocateTile(tile, await Task.Run(() => PackageWorkspace.CopyBeside(tileSource, directory, name + " " + kind + " " + tile)));
+                        picker.RelocateTile(tile, await Task.Run(() => State.PackageWorkspace.CopyBeside(tileSource, directory, name + " " + kind + " " + tile)));
                 }
             }
         }

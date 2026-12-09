@@ -34,8 +34,8 @@ namespace PlateCarree
         public static IntPtr MainWindowHandle => WinRT.Interop.WindowNative.GetWindowHandle(MainWindow);
 
         /// <summary>Where packaged worlds' maps are extracted while they're open.</summary>
-        public static Model.PackageWorkspace PackageWorkspace { get; } =
-            new Model.PackageWorkspace(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "PlateCarree", "Packages"));
+        public static State.PackageWorkspace PackageWorkspace { get; } =
+            new State.PackageWorkspace(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "PlateCarree", "Packages"));
 
         /// <summary>
         /// Where the app keeps its own files, such as the recent worlds list: %LOCALAPPDATA%\PlateCarree, or the
@@ -52,21 +52,21 @@ namespace PlateCarree
             }
         }
 
-        private static Model.RecentWorlds recentWorlds;
+        private static State.RecentWorlds recentWorlds;
         /// <summary>The worlds opened or saved most recently, kept between runs.</summary>
-        public static Model.RecentWorlds RecentWorlds
-            => recentWorlds ??= new Model.RecentWorlds(System.IO.Path.Combine(DataFolder, "recent.txt"));
+        public static State.RecentWorlds RecentWorlds
+            => recentWorlds ??= new State.RecentWorlds(System.IO.Path.Combine(DataFolder, "recent.txt"));
 
-        private static Model.Preferences preferences;
+        private static State.Preferences preferences;
         /// <summary>The app's own settings, such as its icon, kept between runs.</summary>
-        public static Model.Preferences Preferences
-            => preferences ??= new Model.Preferences(System.IO.Path.Combine(DataFolder, "preferences.txt"));
+        public static State.Preferences Preferences
+            => preferences ??= new State.Preferences(System.IO.Path.Combine(DataFolder, "preferences.txt"));
 
         /// <summary>
-        /// The icon file for one of <see cref="Model.Preferences.AppIcons"/>: the logo's, or a globe's from
+        /// The icon file for one of <see cref="State.Preferences.AppIcons"/>: the logo's, or a globe's from
         /// Assets\Globes.
         /// </summary>
-        public static string AppIconFile(string name) => name == Model.Preferences.DefaultAppIcon
+        public static string AppIconFile(string name) => name == State.Preferences.DefaultAppIcon
             ? System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "PlateCarree.ico")
             : System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Globes", name + ".ico");
 

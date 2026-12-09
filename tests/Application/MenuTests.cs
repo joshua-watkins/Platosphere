@@ -6,6 +6,7 @@ using PlateCarree.Model;
 using PlateCarree.Model.Projection;
 using PlateCarree.Model.World;
 using PlateCarree.Rendering;
+using PlateCarree.State;
 using PlateCarree.ViewModel;
 
 namespace PlateCarree.ViewModelTests

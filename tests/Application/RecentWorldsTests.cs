@@ -2,9 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PlateCarree.Model;
+using PlateCarree.State;
 
-namespace PlateCarree.Tests
+namespace PlateCarree.ViewModelTests
 {
     [TestClass]
     public class RecentWorldsTests

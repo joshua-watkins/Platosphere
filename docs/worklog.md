@@ -3240,6 +3240,21 @@ pub/    Setup.wixproj and its .wxs files and Assets
   All 361 pass on each.
 - **The app and its tests stay on .NET 10.** The app picks the `net10.0` build of Core.
 
+### 70. Step 1: the app's own state leaves Core
+
+Three classes were about the app, not about worlds, so they don't belong in a package:
+- `Preferences`: the app icon and so on;
+- `RecentWorlds`: the start panel's list;
+- `PackageWorkspace`: the temporary folders that opened `.ptw` packages are extracted to.
+
+- **Where they went:** `src\Application\State\`, in a new `PlateCarree.State` namespace. Nothing in Core
+  used them.
+- **Their tests** (18 of them) moved to `tests\Application`.
+- **What users see is unchanged.** The files still live in `%LOCALAPPDATA%\PlateCarree`, and packages
+  still extract under `%TEMP%\PlateCarree\Packages`.
+
+**Verified:** builds. All tests pass: Core 343 on each of net10.0 and net8.0, Application 150, Gui 21.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

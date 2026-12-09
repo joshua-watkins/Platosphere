@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace PlateCarree.Model
+namespace PlateCarree.State
 {
     /// <summary>
     /// The app's own settings, kept between runs in a text file of "name=value" lines. Like the recent list, a

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PlateCarree.Model;
 using PlateCarree.Model.World;
+using PlateCarree.State;
 using PlateCarree.ViewModel;
 
 namespace PlateCarree.ViewModelTests
