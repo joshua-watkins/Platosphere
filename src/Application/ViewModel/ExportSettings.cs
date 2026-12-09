@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
-using Tellurion.Model.Export;
+using Tellurion.Core.Model.Export;
 
 namespace Tellurion.ViewModel
 {

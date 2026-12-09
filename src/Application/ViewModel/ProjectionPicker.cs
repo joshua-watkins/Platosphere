@@ -10,8 +10,8 @@ using Windows.Storage;
 using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
 using Microsoft.UI.Xaml.Media.Imaging;
-using Tellurion.Model;
-using Tellurion.Model.Import;
+using Tellurion.Core.Model;
+using Tellurion.Core.Model.Import;
 
 namespace Tellurion.ViewModel
 {
@@ -94,12 +94,12 @@ namespace Tellurion.ViewModel
             UpdateMap();
         }
 
-        private Model.Projection.Projection projection = Model.Projection.Projections.PlateCarree;
+        private Core.Model.Projection.Projection projection = Core.Model.Projection.Projections.PlateCarree;
         /// <summary>
         /// The projection the single image is drawn in. Changing it rereads a loaded map in the new one, without
         /// decoding it again; a map loaded later is read in it too. Tiles are always plate carrée.
         /// </summary>
-        public Model.Projection.Projection Projection
+        public Core.Model.Projection.Projection Projection
         {
             get => projection;
             set
@@ -117,7 +117,7 @@ namespace Tellurion.ViewModel
         }
 
         /// <summary>The choices of <see cref="ProjectionName"/>, as shown.</summary>
-        public List<string> ProjectionNames { get; } = Model.Projection.Projections.All.Select(p => p.DisplayName).ToList();
+        public List<string> ProjectionNames { get; } = Core.Model.Projection.Projections.All.Select(p => p.DisplayName).ToList();
 
         /// <summary>
         /// <see cref="Projection"/> by its shown name, for the picker's list (WinUI 3 can't show arbitrary objects
@@ -128,7 +128,7 @@ namespace Tellurion.ViewModel
             get => Projection.DisplayName;
             set
             {
-                if (Model.Projection.Projections.All.FirstOrDefault(p => p.DisplayName == value) is Model.Projection.Projection chosen)
+                if (Core.Model.Projection.Projections.All.FirstOrDefault(p => p.DisplayName == value) is Core.Model.Projection.Projection chosen)
                     Projection = chosen;
             }
         }
@@ -245,7 +245,7 @@ namespace Tellurion.ViewModel
         public async Task LoadTileFromPathAsync(string tile, string path, bool findSiblings = false)
         {
             int index = TileIndex(tile);
-            MapImage decoded = await DecodeAsync(path, IsGreyscale, Model.Projection.Projections.PlateCarree);
+            MapImage decoded = await DecodeAsync(path, IsGreyscale, Core.Model.Projection.Projections.PlateCarree);
             CheckTileSize(index, decoded);
             BitmapImage preview = await PreviewAsync(path, TilePreviewWidth);
             SetTile(index, decoded, path, preview);
@@ -276,7 +276,7 @@ namespace Tellurion.ViewModel
             ArgumentNullException.ThrowIfNull(decoded);
             int index = TileIndex(tile);
             CheckTileSize(index, decoded);
-            SetTile(index, decoded.WithProjection(Model.Projection.Projections.PlateCarree), path, null);
+            SetTile(index, decoded.WithProjection(Core.Model.Projection.Projections.PlateCarree), path, null);
         }
 
         /// <summary>Records that a tile's file is now at <paramref name="path"/> (a copy of the same file).</summary>
@@ -326,7 +326,7 @@ namespace Tellurion.ViewModel
         /// Everything the picker holds, for undo: the decoded maps and previews are kept by reference (they're never
         /// changed), so going back to a state needs no decoding.
         /// </summary>
-        public sealed record State(Map SingleMap, BitmapImage Single, string FilePath, Model.Projection.Projection Projection,
+        public sealed record State(Map SingleMap, BitmapImage Single, string FilePath, Core.Model.Projection.Projection Projection,
             bool IsSplit, MapImage[] Tiles, string[] TilePaths, BitmapImage[] TilePreviews);
 
         public State Capture() => new State(singleMap, Single, FilePath, Projection, IsSplit,
@@ -401,7 +401,7 @@ namespace Tellurion.ViewModel
         /// an array can hold. Decoding in strips takes no longer than all at once.
         /// </para>
         /// </remarks>
-        public static async Task<MapImage> DecodeAsync(string path, bool greyscale, Model.Projection.Projection projection)
+        public static async Task<MapImage> DecodeAsync(string path, bool greyscale, Core.Model.Projection.Projection projection)
         {
             if (await Task.Run(() => PngReader.IsPng(path)))
             {

@@ -1,4 +1,4 @@
-﻿namespace Tellurion.Model
+﻿namespace Tellurion.Core.Model
 {
     internal struct Face
     {

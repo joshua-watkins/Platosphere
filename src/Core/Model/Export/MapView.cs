@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-namespace Tellurion.Model.Export
+namespace Tellurion.Core.Model.Export
 {
     /// <summary>
     /// How an SVG map shows the globe: which projection, centred where. It cuts lines where they leave the map (at

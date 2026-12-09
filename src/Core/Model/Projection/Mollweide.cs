@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Tellurion.Model.Projection
+namespace Tellurion.Core.Model.Projection
 {
     /// <summary>
     /// Mollweide equal-area projection. The map is a 2:1 ellipse;

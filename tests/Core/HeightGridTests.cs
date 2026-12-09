@@ -1,6 +1,6 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model;
+using Tellurion.Core.Model;
 
 namespace Tellurion.Core.Tests
 {

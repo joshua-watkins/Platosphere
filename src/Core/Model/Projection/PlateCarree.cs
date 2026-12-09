@@ -1,4 +1,4 @@
-﻿namespace Tellurion.Model.Projection
+﻿namespace Tellurion.Core.Model.Projection
 {
     /// <summary>
     /// Equirectangular projection: longitude and latitude map linearly to x and y.

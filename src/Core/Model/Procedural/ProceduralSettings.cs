@@ -1,6 +1,6 @@
 using System;
 
-namespace Tellurion.Model.Procedural
+namespace Tellurion.Core.Model.Procedural
 {
     /// <summary>
     /// What a procedural world is made from: a seed and a few settings, and which stages run. The same settings

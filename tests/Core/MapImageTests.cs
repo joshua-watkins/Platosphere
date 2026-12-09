@@ -1,7 +1,7 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model;
-using Tellurion.Model.Projection;
+using Tellurion.Core.Model;
+using Tellurion.Core.Model.Projection;
 
 namespace Tellurion.Core.Tests
 {

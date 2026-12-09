@@ -4,7 +4,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model.World;
+using Tellurion.Core.Model.World;
 using Tellurion.ViewModel;
 
 namespace Tellurion.Application.Tests

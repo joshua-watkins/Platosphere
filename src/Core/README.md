@@ -17,10 +17,10 @@ wherever .NET 8 or .NET 10 does.
 ## A world from a seed
 
 ```csharp
-using Tellurion.Model;
-using Tellurion.Model.Export;
-using Tellurion.Model.Procedural;
-using Tellurion.Model.World;
+using Tellurion.Core.Model;
+using Tellurion.Core.Model.Export;
+using Tellurion.Core.Model.Procedural;
+using Tellurion.Core.Model.World;
 
 GeneratedWorld world = WorldGenerator.FromSeed(
     new ProceduralSettings { Seed = 42, PlateCount = 10, LandShare = 0.35f },
@@ -48,7 +48,7 @@ its axial tilt. Its defaults are Earth's.
 ## A world from maps
 
 ```csharp
-using Tellurion.Model.Import;
+using Tellurion.Core.Model.Import;
 
 var maps = new WorldMaps(
     PngReader.Read("topography.png", greyscale: true),

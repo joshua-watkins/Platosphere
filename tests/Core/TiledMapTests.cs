@@ -2,8 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model;
-using Tellurion.Model.Projection;
+using Tellurion.Core.Model;
+using Tellurion.Core.Model.Projection;
 
 namespace Tellurion.Core.Tests
 {

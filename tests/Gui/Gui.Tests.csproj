@@ -11,7 +11,7 @@
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
     <AssemblyName>$(SolutionName).Gui.Tests</AssemblyName>
-    <RootNamespace>$(SolutionName).Gui.Tests</RootNamespace>
+    <RootNamespace>$(SolutionName).$(MSBuildProjectName)</RootNamespace>
     <Platforms>x64;ARM64</Platforms>
     <!-- For System.Windows.Automation (UIAutomationClient), the managed UI Automation client. -->
     <UseWPF>true</UseWPF>

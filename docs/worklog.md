@@ -3443,6 +3443,27 @@ The whole run took 6 s.
 
 **Verified:** builds for x64 and ARM64. All tests pass in one full run: Core 334 on each framework, Application
 198, Gui 21.
+
+## 77. Each project's namespace is the product's name and its own
+
+- **Every project except the app** sets `<RootNamespace>$(SolutionName).$(MSBuildProjectName)</RootNamespace>` in
+  its own `.csproj`, so nothing after the product's name is written by hand:
+  - `Tellurion.Core` and `Tellurion.Rendering`;
+  - `Tellurion.Core.Tests`, `Tellurion.Application.Tests` and `Tellurion.Gui.Tests`.
+- **The app's namespace is `Tellurion` alone.**
+- **Core's code follows its project:** `Tellurion.Model…` is now `Tellurion.Core.Model…` (`.World`, `.Export`,
+  `.Import`, `.Procedural` and `.Projection`). The app's short references, such as `Model.Export.PngWriter`, are
+  now `Core.Model.…`.
+- **The package README's examples** use the new namespaces. They were compiled and run again against a fresh
+  `dotnet pack`.
+
+**A Gui test failed during this:** `TheTitleBar_DragsTheWindow` failed twice. It passed on the last commit, and
+then passed twice more with these changes, once the desktop was left alone. It had been failing because the desktop
+was in use while the test dragged the window with the mouse: these tests need the desktop to themselves
+(section 72).
+
+**Verified:** builds for x64 and ARM64 with no warnings. Core 334 on each framework and Application 198 pass, and
+Gui 21 pass on two runs with nothing else using the desktop.
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

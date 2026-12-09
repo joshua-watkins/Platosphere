@@ -3,9 +3,9 @@ using System.Buffers.Binary;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
-using Tellurion.Model.Export;
+using Tellurion.Core.Model.Export;
 
-namespace Tellurion.Model.Import
+namespace Tellurion.Core.Model.Import
 {
     /// <summary>
     /// Reads PNG images into maps, with no library and no operating system codec, so it runs wherever .NET does.

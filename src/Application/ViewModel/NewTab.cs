@@ -16,7 +16,7 @@ namespace Tellurion.ViewModel
             Main = main;
 
             NewFromMaps = new RelayCommand(() => main.Replace(this, new WorldTab(Bases.Default)));
-            NewProcedural = new RelayCommand(() => main.Replace(this, new WorldTab(Bases.Default, new Model.Procedural.ProceduralSettings { Seed = Random.Shared.Next() })));
+            NewProcedural = new RelayCommand(() => main.Replace(this, new WorldTab(Bases.Default, new Core.Model.Procedural.ProceduralSettings { Seed = Random.Shared.Next() })));
             OpenFile = new AsyncRelayCommand(async () =>
             {
                 string path = await Main.PickWorldFileAsync();

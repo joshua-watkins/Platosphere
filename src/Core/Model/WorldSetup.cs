@@ -3,11 +3,11 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
-using Tellurion.Model.World;
+using Tellurion.Core.Model.World;
 
-using MapLayer = Tellurion.Model.Procedural.MapLayer;
+using MapLayer = Tellurion.Core.Model.Procedural.MapLayer;
 
-namespace Tellurion.Model
+namespace Tellurion.Core.Model
 {
     /// <summary>
     /// Everything needed to regenerate a world: its geometry, settings and source map files. This is what an

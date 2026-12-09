@@ -3,9 +3,9 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model;
-using Tellurion.Model.Projection;
-using Tellurion.Model.World;
+using Tellurion.Core.Model;
+using Tellurion.Core.Model.Projection;
+using Tellurion.Core.Model.World;
 using Tellurion.Rendering;
 using Tellurion.ViewModel;
 

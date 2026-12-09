@@ -9,8 +9,8 @@ using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model.Export;
-using Tellurion.Model.World;
+using Tellurion.Core.Model.Export;
+using Tellurion.Core.Model.World;
 
 namespace Tellurion.Core.Tests
 {

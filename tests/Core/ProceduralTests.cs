@@ -4,9 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model;
-using Tellurion.Model.Procedural;
-using Tellurion.Model.World;
+using Tellurion.Core.Model;
+using Tellurion.Core.Model.Procedural;
+using Tellurion.Core.Model.World;
 
 namespace Tellurion.Core.Tests
 {

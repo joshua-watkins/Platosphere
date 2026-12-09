@@ -5,7 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 
-namespace Tellurion.Model.Export
+namespace Tellurion.Core.Model.Export
 {
     /// <summary>
     /// A world's heights as an Unreal Engine landscape heightmap: 16-bit greyscale, plate carrée, a vertex at each

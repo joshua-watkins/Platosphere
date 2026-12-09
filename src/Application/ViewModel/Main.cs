@@ -7,7 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Windows.Storage;
 using Windows.Storage.Pickers;
-using Tellurion.Model;
+using Tellurion.Core.Model;
 using Tellurion.State;
 
 namespace Tellurion.ViewModel

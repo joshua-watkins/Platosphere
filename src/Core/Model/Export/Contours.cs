@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-namespace Tellurion.Model.Export
+namespace Tellurion.Core.Model.Export
 {
     /// <summary>
     /// Hashes an edge key (one vertex index in the high 32 bits, the other in the low) by mixing all its bits:

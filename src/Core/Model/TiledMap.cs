@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Tellurion.Model
+namespace Tellurion.Core.Model
 {
     /// <summary>
     /// A plate carrée map that comes as a grid of equal tiles, read as one image: NASA's Blue Marble and GEBCO's

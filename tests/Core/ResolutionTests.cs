@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model.World;
+using Tellurion.Core.Model.World;
 
 namespace Tellurion.Core.Tests
 {

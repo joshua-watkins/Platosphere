@@ -7,7 +7,7 @@ using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Tellurion.Model.Export
+namespace Tellurion.Core.Model.Export
 {
     /// <summary>What an SVG map shows, and how.</summary>
     public sealed record SvgMapOptions

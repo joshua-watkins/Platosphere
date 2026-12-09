@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using Tellurion.Model.World;
+using Tellurion.Core.Model.World;
 
 namespace Tellurion.ViewModel
 {

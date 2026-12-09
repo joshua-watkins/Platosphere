@@ -5,10 +5,10 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model;
-using Tellurion.Model.Export;
-using Tellurion.Model.Import;
-using Tellurion.Model.Projection;
+using Tellurion.Core.Model;
+using Tellurion.Core.Model.Export;
+using Tellurion.Core.Model.Import;
+using Tellurion.Core.Model.Projection;
 
 namespace Tellurion.Core.Tests
 {

@@ -4,8 +4,8 @@ using System.IO;
 using System.IO.Compression;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model;
-using Tellurion.Model.World;
+using Tellurion.Core.Model;
+using Tellurion.Core.Model.World;
 using Tellurion.ViewModel;
 
 namespace Tellurion.Application.Tests

@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model;
-using Tellurion.Model.World;
+using Tellurion.Core.Model;
+using Tellurion.Core.Model.World;
 using Tellurion.Rendering;
 using Tellurion.ViewModel;
 
@@ -101,7 +101,7 @@ namespace Tellurion.Application.Tests
         {
             Main main = new Main { AskToSave = t => Task.FromResult(SaveChoice.DontSave) }; // The resolution is a change.
             WorldTab tab = new WorldTab(Geometry.Octahedron) { Resolution = 2 };
-            tab.TopographyPicker.UseMap(new MapImage(2, 1, new byte[8], Model.Projection.Projections.PlateCarree), null);
+            tab.TopographyPicker.UseMap(new MapImage(2, 1, new byte[8], Core.Model.Projection.Projections.PlateCarree), null);
             main.OpenTabs.Add(tab);
             main.ActiveTab = tab;
             using (MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true))

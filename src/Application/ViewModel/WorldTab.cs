@@ -5,10 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-using Tellurion.Model;
-using Tellurion.Model.Procedural;
-using Tellurion.Model.World;
-using Geometry = Tellurion.Model.World.Geometry;
+using Tellurion.Core.Model;
+using Tellurion.Core.Model.Procedural;
+using Tellurion.Core.Model.World;
+using Geometry = Tellurion.Core.Model.World.Geometry;
 
 namespace Tellurion.ViewModel
 {
@@ -218,7 +218,7 @@ namespace Tellurion.ViewModel
             ProceduralSettings Procedural, MapLayer MapLayer);
 
         /// <summary>What a saved world records of one map. The tiles' paths are joined, so the record compares them by value.</summary>
-        private sealed record MapState(string Path, Model.Projection.Projection Projection, bool IsSplit, string Tiles)
+        private sealed record MapState(string Path, Core.Model.Projection.Projection Projection, bool IsSplit, string Tiles)
         {
             public static MapState Of(ProjectionPicker picker)
                 => new MapState(picker.FilePath, picker.Projection, picker.IsSplit, string.Join("\n", picker.TilePaths));
@@ -320,7 +320,7 @@ namespace Tellurion.ViewModel
                 (world, heights, texture, maps, made, layers, relief, mesh) = await Task.Run(() =>
                 {
                     WorldOptions options = new() { Geometry = geometry, Resolution = resolution, Axes = geoid, Highest = highest, Deepest = deepest, Tilt = tilt };
-                    Model.GeneratedWorld generated = procedural != null
+                    Core.Model.GeneratedWorld generated = procedural != null
                         ? WorldGenerator.FromSeed(procedural, options, stages)
                         : WorldGenerator.FromMaps(new WorldMaps(topography, bathymetry, vegetation)
                             { IsTopographyBrightHigh = brightIsHigh, IsBathymetryBrightDeep = brightIsDeep }, options, stages);
@@ -715,7 +715,7 @@ namespace Tellurion.ViewModel
         /// <summary>Relief shading needs the heights between the vertices, from the maps or from a procedural world's baked maps.</summary>
         public bool CanShadeRelief => true;
 
-        /// <summary>The layers a procedural world's map can show, in <see cref="Model.Procedural.MapLayer"/>'s order, as the list names them.</summary>
+        /// <summary>The layers a procedural world's map can show, in <see cref="Core.Model.Procedural.MapLayer"/>'s order, as the list names them.</summary>
         public IReadOnlyList<string> MapLayerNames { get; } = new[] { "Terrain", "Biomes", "Temperature", "Rainfall", "Ocean currents", "Clouds" };
 
         private MapLayer mapLayer;
@@ -914,9 +914,9 @@ namespace Tellurion.ViewModel
             };
             tab.UpdateTitle();
             // Before the maps load, so they're read in their own projections.
-            tab.TopographyPicker.Projection = Model.Projection.Projections.Find(setup.TopographyProjection);
-            tab.BathymetryPicker.Projection = Model.Projection.Projections.Find(setup.BathymetryProjection);
-            tab.VegetationPicker.Projection = Model.Projection.Projections.Find(setup.VegetationProjection);
+            tab.TopographyPicker.Projection = Core.Model.Projection.Projections.Find(setup.TopographyProjection);
+            tab.BathymetryPicker.Projection = Core.Model.Projection.Projections.Find(setup.BathymetryProjection);
+            tab.VegetationPicker.Projection = Core.Model.Projection.Projections.Find(setup.VegetationProjection);
             tab.TopographyPicker.IsSplit = setup.IsTopographySplit;
             tab.BathymetryPicker.IsSplit = setup.IsBathymetrySplit;
             tab.VegetationPicker.IsSplit = setup.IsVegetationSplit;
@@ -1149,7 +1149,7 @@ namespace Tellurion.ViewModel
 
                 case ExportFormat.Glb:
                 case ExportFormat.Gltf:
-                    Model.Export.Gltf gltf = await Task.Run(() => ToGltf(world, name, generatedTexture));
+                    Core.Model.Export.Gltf gltf = await Task.Run(() => ToGltf(world, name, generatedTexture));
                     if (settings.Format == ExportFormat.Glb)
                         await WriteFileAsync(path, gltf.WriteGlb);
                     else
@@ -1168,9 +1168,9 @@ namespace Tellurion.ViewModel
                     break;
 
                 case ExportFormat.Svg:
-                    Model.Export.SvgMapOptions options = settings.SvgOptions;
+                    Core.Model.Export.SvgMapOptions options = settings.SvgOptions;
                     (float[] directions, float[] elevations, int[] indices) = (world.GetDirections(), world.GetElevations(), world.GetIndexBuffer());
-                    await WriteFileAsync(path, stream => Model.Export.SvgMap.Write(stream, name, options, directions, elevations, indices));
+                    await WriteFileAsync(path, stream => Core.Model.Export.SvgMap.Write(stream, name, options, directions, elevations, indices));
                     break;
 
                 case ExportFormat.UnrealPng:
@@ -1179,13 +1179,13 @@ namespace Tellurion.ViewModel
                         ?? throw new InvalidOperationException("A heightmap needs the heights between the vertices, from the maps or a procedural world's baked maps. Generate the world again.");
                     (int width, int height) = settings.Size;
                     float range = heights.Range;
-                    ushort[] values = await Task.Run(() => Model.Export.UnrealHeightmap.Sample(heights.Elevation, width, height, range));
+                    ushort[] values = await Task.Run(() => Core.Model.Export.UnrealHeightmap.Sample(heights.Elevation, width, height, range));
                     if (settings.Format == ExportFormat.UnrealPng)
-                        await WriteFileAsync(path, stream => Model.Export.UnrealHeightmap.WritePng(stream, values, width, height));
+                        await WriteFileAsync(path, stream => Core.Model.Export.UnrealHeightmap.WritePng(stream, values, width, height));
                     else
-                        await WriteFileAsync(path, stream => Model.Export.UnrealHeightmap.WriteRaw(stream, values));
+                        await WriteFileAsync(path, stream => Core.Model.Export.UnrealHeightmap.WriteRaw(stream, values));
                     string notes = Beside(".txt");
-                    string text = Model.Export.UnrealHeightmap.Notes(name, width, height, range, world.Geoid.A);
+                    string text = Core.Model.Export.UnrealHeightmap.Notes(name, width, height, range, world.Geoid.A);
                     await WriteFileAsync(notes, stream => stream.Write(System.Text.Encoding.UTF8.GetBytes(text)));
                     written.Add(notes);
                     break;
@@ -1210,11 +1210,11 @@ namespace Tellurion.ViewModel
         /// The world as glTF: with its vegetation map as a texture if it had one (the same one the view shows), or else
         /// its vertex colours. CPU-bound.
         /// </summary>
-        private static Model.Export.Gltf ToGltf(World world, string name, Lazy<Texture> texture)
+        private static Core.Model.Export.Gltf ToGltf(World world, string name, Lazy<Texture> texture)
         {
             float[] normals = world.GetNormals();
             if (texture == null)
-                return new Model.Export.Gltf(name, world.GetVertexBuffer(), normals, world.GetIndexBuffer()) { Colors = world.GetColorBuffer() };
+                return new Core.Model.Export.Gltf(name, world.GetVertexBuffer(), normals, world.GetIndexBuffer()) { Colors = world.GetColorBuffer() };
 
             (float[] vertices, float[] coordinates, int[] indices) = world.GetTexturedBuffers(out int[] sources);
             float[] texturedNormals = new float[vertices.Length];
@@ -1222,8 +1222,8 @@ namespace Tellurion.ViewModel
                 Array.Copy(normals, 3 * sources[i], texturedNormals, 3 * i, 3);
             Texture pixels = texture.Value;
             using MemoryStream png = new MemoryStream();
-            Model.Export.PngWriter.WriteRgbFromBgra(png, pixels.Pixels, pixels.Width, pixels.Height);
-            return new Model.Export.Gltf(name, vertices, texturedNormals, indices) { TextureCoordinates = coordinates, TexturePng = png.ToArray() };
+            Core.Model.Export.PngWriter.WriteRgbFromBgra(png, pixels.Pixels, pixels.Width, pixels.Height);
+            return new Core.Model.Export.Gltf(name, vertices, texturedNormals, indices) { TextureCoordinates = coordinates, TexturePng = png.ToArray() };
         }
 
         /// <summary>

@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Tellurion.Model.World
+namespace Tellurion.Core.Model.World
 {
     /// <summary>
     /// A world's mesh: a solid (or the latitude-longitude grid) subdivided into triangles, then placed on an

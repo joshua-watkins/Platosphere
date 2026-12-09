@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Tellurion.Model.Projection
+namespace Tellurion.Core.Model.Projection
 {
     /// <summary>
     /// Sinusoidal (Sanson–Flamsteed) equal-area projection: x = λ·cos φ, y = φ.

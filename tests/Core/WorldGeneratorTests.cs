@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Model;
-using Tellurion.Model.Export;
-using Tellurion.Model.Procedural;
-using Tellurion.Model.Projection;
-using Tellurion.Model.World;
+using Tellurion.Core.Model;
+using Tellurion.Core.Model.Export;
+using Tellurion.Core.Model.Procedural;
+using Tellurion.Core.Model.Projection;
+using Tellurion.Core.Model.World;
 
 namespace Tellurion.Core.Tests
 {
