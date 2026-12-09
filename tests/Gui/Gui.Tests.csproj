@@ -2,8 +2,9 @@
 
   <!--
     End-to-end tests: each one starts the built app, drives it through UI Automation and closes it. They need an
-    interactive desktop (a signed-in, unlocked session), so they're in the UI category. To skip them, pass
-    dotnet test the filter "TestCategory!=UI".
+    interactive desktop (a signed-in, unlocked session), so they're local only: on a build server (where CI or
+    TF_BUILD is set, as GitHub Actions and Azure Pipelines do) this isn't a test project, and dotnet test passes
+    it by. They're also in the UI category: to skip them locally, pass dotnet test the filter "TestCategory!=UI".
   -->
   <PropertyGroup>
     <!-- The same target framework as the app, so the app can be a project reference (it's built first, not loaded). -->
@@ -18,6 +19,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <IsTestProject Condition="'$(CI)' == 'true' or '$(TF_BUILD)' == 'True'">false</IsTestProject>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>

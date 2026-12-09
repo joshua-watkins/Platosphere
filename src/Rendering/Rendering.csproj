@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="$(SolutionName).Core.Tests" />
+    <InternalsVisibleTo Include="$(SolutionName).Application.Tests" />
   </ItemGroup>
 
   <ItemGroup>

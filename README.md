@@ -287,14 +287,17 @@ dotnet test PlateCarree.slnx -p:Platform=x64
 
 There are three test projects:
 
-- **tests\Core:** the model and the renderer. The renderer tests draw
-  off-screen with Windows' software renderer, so they give the same pixels on
-  every machine.
-- **tests\Application:** the app's view models: opening, saving, generating,
-  automatic resolution and closing tabs, without a window.
-- **tests\Gui:** the app itself. Each test starts the built app,
+- **tests\Core:** the model, on each framework Core targets (.NET 10 and
+  .NET 8). Nothing Windows-only.
+- **tests\Application:** the app's view models (opening, saving, generating,
+  automatic resolution and closing tabs, without a window) and the renderer.
+  The renderer tests draw off-screen with Windows' software renderer, so they
+  give the same pixels on every machine.
+- **tests\Gui:** the app itself, local only. Each test starts the built app,
   drives it through UI Automation and checks what it shows. They open real
-  windows, so they need a signed-in, unlocked desktop; to skip them, add
+  windows, so they need a signed-in, unlocked desktop. On a build server
+  (where `CI` or `TF_BUILD` is set) the project isn't a test project and
+  `dotnet test` passes it by; to skip them locally, add
   `--filter "TestCategory!=UI"`. Set `PLATECARREE_UITEST_CAPTURES` to a folder
   to keep screenshots from the tests that take them.
 

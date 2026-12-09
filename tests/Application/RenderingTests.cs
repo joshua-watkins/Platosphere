@@ -5,7 +5,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PlateCarree.Rendering;
 using Vortice.Mathematics;
 
-namespace PlateCarree.Tests
+namespace PlateCarree.ViewModelTests
 {
     /// <summary>
     /// Renders off-screen with the WARP software rasterizer, so results don't depend on the GPU, and checks where

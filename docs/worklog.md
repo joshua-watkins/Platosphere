@@ -3288,6 +3288,18 @@ mesh, a missing topography map is refused, and `Generate` follows a setup.
 **Verified:** builds for x64 and ARM64. All tests pass: Core 355 on each of net10.0 and net8.0,
 Application 150, Gui 21. `AMissingMap_IsReported_AndTheRestOfTheSetupStillOpens` failed once and passed on
 rerun, as it has before.
+
+## 72. Step 3: each test project tests one thing
+
+- **The renderer tests** (42) moved from `tests\Core` to `tests\Application`. Core's tests now need only
+  Core, so they run anywhere .NET does, on both net10.0 and net8.0. The renderer is Windows-only and only
+  the app uses it, so its tests sit with the app's. Rendering's `InternalsVisibleTo` follows them.
+- **The Gui tests are local only.** When `CI` (GitHub Actions and most others) or `TF_BUILD` (Azure
+  Pipelines) is set, `Gui.Tests.csproj` sets `IsTestProject` to false. The project still builds, so a
+  build break is still caught, but `dotnet test` passes it by. Locally nothing changes.
+
+**Verified:** builds for x64 and ARM64. Locally all tests pass: Core 313 on each framework, Application 192,
+Gui 21. With `CI=true`, `dotnet test` runs Core and Application and skips Gui.
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since
