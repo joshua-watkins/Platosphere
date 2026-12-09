@@ -42,6 +42,34 @@
                            TextWrapping="Wrap" Text="{x:Bind Path=VM.GenerationStage, Mode=OneWay}"/>
             </StackPanel>
         </Border>
+        <!-- The legend of a procedural world's map, in the view's bottom right corner. It scrolls if the window is
+             too short for it. -->
+        <Border Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,8,8" Padding="12,8" CornerRadius="8" MaxWidth="260"
+                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1"
+                Visibility="{x:Bind Path=VM.HasLegend, Mode=OneWay}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl AutomationProperties.AutomationId="Legend" AutomationProperties.Name="Legend" ItemsSource="{x:Bind Path=VM.Legend}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LegendItem">
+                            <Grid ColumnSpacing="8" Padding="0,1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Width="14" Height="14" CornerRadius="2" VerticalAlignment="Center"
+                                        BorderThickness="1" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
+                                    <Border.Background>
+                                        <SolidColorBrush Color="{x:Bind Color}"/>
+                                    </Border.Background>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="{x:Bind Label}" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
         <!-- Each slider has a box to its left (r's, a vertical slider's, is above it) for typing an exact value. -->
         <TextBlock Grid.Column="0" Grid.Row="0" Margin="16,0,0,0" Text="Latitude"/>
         <Grid Grid.Column="0" Grid.Row="1" Margin="4,0" ColumnSpacing="8">
@@ -304,33 +332,13 @@
                               ToolTipService.ToolTip="Draw the vegetation map (or a procedural world's baked map) over the world at its full detail, instead of one colour per vertex"
                               IsEnabled="{x:Bind Path=VM.CanShowTexture, Mode=OneWay}" IsChecked="{x:Bind Path=VM.IsTextured, Mode=TwoWay}"/>
                 </Grid>
-                <!-- A procedural world's map can show other layers than the ground, each with a legend. -->
+                <!-- A procedural world's map can show other layers than the ground; the legend is over the view. -->
                 <StackPanel Spacing="8" Visibility="{x:Bind Path=VM.IsProcedural}">
                     <TextBlock Margin="12,0" Text="Map"/>
                     <ComboBox HorizontalAlignment="Stretch" AutomationProperties.AutomationId="MapLayer" AutomationProperties.Name="Map"
                               ToolTipService.ToolTip="What the baked map shows: the terrain, the biomes, the climate, the ocean's currents or a typical year's cloud"
                               ItemsSource="{x:Bind Path=VM.MapLayerNames}" SelectedIndex="{x:Bind Path=VM.MapLayerIndex, Mode=TwoWay}"
                               IsEnabled="{x:Bind Path=VM.CanChooseMapLayer, Mode=OneWay}"/>
-                    <ItemsControl Margin="12,0,0,0" AutomationProperties.AutomationId="Legend" AutomationProperties.Name="Legend"
-                                  ItemsSource="{x:Bind Path=VM.Legend}" Visibility="{x:Bind Path=VM.HasLegend, Mode=OneWay}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:LegendItem">
-                                <Grid ColumnSpacing="8" Padding="0,1">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="14"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Border Width="14" Height="14" CornerRadius="2" VerticalAlignment="Center"
-                                            BorderThickness="1" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
-                                        <Border.Background>
-                                            <SolidColorBrush Color="{x:Bind Color}"/>
-                                        </Border.Background>
-                                    </Border>
-                                    <TextBlock Grid.Column="1" Text="{x:Bind Label}" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"/>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
                 </StackPanel>
                 <Grid Height="20">
                     <Grid.ColumnDefinitions>

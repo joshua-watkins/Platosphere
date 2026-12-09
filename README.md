@@ -193,7 +193,7 @@ far along it is, with the stage running written under it.
 Shown as a texture, a procedural world's **Map** list picks what the map
 shows: the terrain, the biomes, the yearly mean temperature, rainfall, the
 ocean's currents (warm or cold for their latitude, with arrows) or a typical
-year's clouds. Below it a legend explains the colours. For the terrain and
+year's clouds. A legend in the view's bottom right corner explains the colours. For the terrain and
 biomes it names each biome with its share of the land.
 
 ### Resolution

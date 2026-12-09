@@ -3110,6 +3110,18 @@ under 28%.
 borders, and a few have one chain of islands. The land share is unchanged, since sea level is still set
 by it, so the land the strips held went to the continents.
 
+### 64. The legend over the view
+
+The map's legend moved from the side panel to the bottom right corner of the view, as you asked.
+
+- It's in a translucent box, like the generating overlay's, just left of the r slider.
+- It scrolls if the window is too short to show all of it.
+- Dragging on the legend doesn't turn the world, since the box takes the pointer so it can scroll.
+- The side panel keeps the Map list.
+
+**Verified** in the running app, on a generated world with its 17 biomes. All tests pass, including the 21
+UI tests.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since
