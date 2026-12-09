@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -277,6 +278,22 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        public void Generating_ReportsEachStageInTurn()
+        {
+            List<string> stages = new List<string>();
+            Generator.Generate(World.Create(Geometry.Octahedron, 3), new ProceduralSettings { ErosionPasses = 1 }, 6371, 8.848f, 8, 23.44f, new Reporter(stages.Add));
+
+            CollectionAssert.AreEqual(new[] { "Noise", "Tectonic plates", "Climate", "Erosion", "Climate", "Rivers and lakes", "Biomes", "Baking the maps" },
+                stages.Select(s => s.Split(':', ',')[0]).ToArray());
+        }
+
+        /// <summary>Reports straight away, on the generating thread, unlike <see cref="Progress{T}"/>.</summary>
+        private sealed class Reporter(Action<string> report) : IProgress<string>
+        {
+            public void Report(string value) => report(value);
+        }
+
+        [TestMethod]
         public void Planet_KnowsEachVertexsNeighbours()
         {
             World world = World.Create(Geometry.Octahedron, 1); // Vertices of degree 4 (the corners) and 6.
@@ -331,13 +348,17 @@ namespace PlateCarree.Tests
             Directory.CreateDirectory(folder);
             try
             {
-                BakedMaps maps = Make(new ProceduralSettings { Erosion = false }, level: 3).Maps;
+                ProceduralWorld world = Make(new ProceduralSettings { Erosion = false }, level: 3);
+                BakedMaps maps = world.Maps;
                 WorldSetup setup = new WorldSetup { Name = "Baked", Geometry = Geometry.Icosahedron, Procedural = new ProceduralSettings() };
 
-                string[] files = maps.WriteWorld(Path.Combine(folder, "Baked.xtw"), setup);
+                string[] files = maps.WriteWorld(Path.Combine(folder, "Baked.xtw"), setup,
+                    new[] { MapLayer.Biomes, MapLayer.Currents }.Select(l => KeyValuePair.Create(MapLayers.FileName(l), world.Bake(l))));
 
-                Assert.HasCount(4, files);
+                CollectionAssert.AreEqual(new[] { "Baked.xtw", "Baked topography.png", "Baked bathymetry.png", "Baked vegetation.png", "Baked biomes.png", "Baked ocean currents.png" },
+                    files.Select(Path.GetFileName).ToArray());
                 Assert.IsTrue(files.All(File.Exists));
+                Assert.ThrowsExactly<ArgumentException>(() => maps.WriteWorld(Path.Combine(folder, "Bad.xtw"), setup, new[] { KeyValuePair.Create("small", new byte[4]) }));
                 using FileStream stream = File.OpenRead(files[0]);
                 WorldSetup read = WorldSetup.Load(stream, folder);
                 Assert.IsNull(read.Procedural, "a world from maps");

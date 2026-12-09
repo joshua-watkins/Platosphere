@@ -23,6 +23,16 @@ namespace PlateCarree.Model.Procedural
         Clouds,
     }
 
+    public static class MapLayers
+    {
+        /// <summary>How a layer's file is named when exported: "biomes", "ocean currents" and so on.</summary>
+        public static string FileName(MapLayer layer) => layer switch
+        {
+            MapLayer.Currents => "ocean currents",
+            _ => layer.ToString().ToLowerInvariant(),
+        };
+    }
+
     /// <summary>A line of a map's legend: a colour and what it stands for.</summary>
     public sealed record LegendEntry(string Label, byte Red, byte Green, byte Blue)
     {
@@ -83,7 +93,8 @@ namespace PlateCarree.Model.Procedural
         /// <param name="world">The mesh to build on, before maps or heights are applied.</param>
         /// <param name="radius">The world's mean radius in km, for distances.</param>
         /// <param name="tilt">Axial tilt in degrees, for the climate.</param>
-        public static ProceduralWorld Generate(World.World world, ProceduralSettings settings, float radius, float highest, float deepest, float tilt)
+        /// <param name="progress">Told what each stage does as it starts, such as "Tectonic plates".</param>
+        public static ProceduralWorld Generate(World.World world, ProceduralSettings settings, float radius, float highest, float deepest, float tilt, IProgress<string> progress = null)
         {
             ArgumentNullException.ThrowIfNull(world);
             ArgumentNullException.ThrowIfNull(settings);
@@ -98,10 +109,13 @@ namespace PlateCarree.Model.Procedural
                 clock.Restart();
             }
 
+            void Report(string stage) => progress?.Report(stage);
+
             Planet planet = new Planet(world.GetDirections(), world.GetIndexBuffer(), radius);
             float[] relief = new float[planet.Count];
             if (settings.Noise)
             {
+                Report("Noise: hills and basins");
                 float[] noise = NoiseStage.Relief(planet, settings);
                 // On its own, noise is the relief; with plates, it's the detail on them.
                 float weight = settings.Plates ? 0.7f : 1f;
@@ -111,6 +125,7 @@ namespace PlateCarree.Model.Procedural
             }
             if (settings.Plates)
             {
+                Report("Tectonic plates: continents and mountains");
                 float[] plates = PlateStage.Relief(planet, settings, out _);
                 for (int i = 0; i < relief.Length; i++)
                     relief[i] += plates[i];
@@ -123,23 +138,30 @@ namespace PlateCarree.Model.Procedural
                 Array.Fill(planet.Height, -Math.Min(deepest, 4f)); // No relief: an even sea floor.
             if (settings.Climate)
             {
+                Report("Climate: ocean currents, temperature, rain and cloud");
                 ClimateStage.Apply(planet, tilt, settings.Seed);
                 Time("c climate");
             }
             if (settings.Erosion && settings.ErosionPasses > 0)
             {
+                Report("Erosion: valleys and basins");
                 ErosionStage.Apply(planet, settings.ErosionPasses);
                 if (settings.Climate)
+                {
+                    Report("Climate, on the eroded ground");
                     ClimateStage.Apply(planet, tilt, settings.Seed); // The temperatures follow the new heights.
+                }
                 Time("d erosion");
             }
             if (!settings.Climate)
                 ClimateStage.ApplyPlain(planet, tilt);
             if (hasRelief)
             {
+                Report("Rivers and lakes");
                 HydrologyStage.Apply(planet);
                 Time("rivers");
             }
+            Report("Biomes");
             float[] colours = Colouring.Apply(planet);
             Dictionary<Biome, float> shares = Shares(planet);
 
@@ -147,6 +169,7 @@ namespace PlateCarree.Model.Procedural
             Func<MapLayer, byte[]> bake = _ => null;
             if (settings.Bake)
             {
+                Report("Baking the maps");
                 int width = BakedMaps.WidthFor(planet.Count);
                 Func<Vector3, int, int, int, float, float, float, Sample> sampler = Sampler(planet, settings, width);
                 maps = BakedMaps.Bake(planet.Directions, planet.Indices, width, Source(sampler, MapLayer.Terrain));

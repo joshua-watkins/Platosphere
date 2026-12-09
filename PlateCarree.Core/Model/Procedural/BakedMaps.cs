@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 
 namespace PlateCarree.Model.Procedural
@@ -323,10 +325,11 @@ namespace PlateCarree.Model.Procedural
 
         /// <summary>
         /// Writes the three maps as PNGs beside each other, and a world setup (.xtw) that opens them From maps with the
-        /// same ellipsoid and heights: "<paramref name="setupPath"/>" and "name topography.png" and so on. Returns
-        /// the files written.
+        /// same ellipsoid and heights: "<paramref name="setupPath"/>" and "name topography.png" and so on. Each of
+        /// <paramref name="layers"/> (BGRA, this map's size, keyed by a name such as "biomes") is written beside them
+        /// as "name biomes.png", for reference: the setup doesn't use them. Returns the files written.
         /// </summary>
-        public string[] WriteWorld(string setupPath, WorldSetup setup)
+        public string[] WriteWorld(string setupPath, WorldSetup setup, IEnumerable<KeyValuePair<string, byte[]>> layers = null)
         {
             ArgumentNullException.ThrowIfNull(setup);
             string folder = Path.GetDirectoryName(Path.GetFullPath(setupPath)), name = Path.GetFileNameWithoutExtension(setupPath);
@@ -337,6 +340,16 @@ namespace PlateCarree.Model.Procedural
                 Export.PngWriter.WriteGrey16(stream, Bathymetry(setup.Deepest), Width, Height);
             using (FileStream stream = File.Create(vegetation))
                 Export.PngWriter.WriteRgbFromBgra(stream, Bgra, Width, Height);
+            List<string> written = new List<string> { setupPath, topography, bathymetry, vegetation };
+            foreach ((string layer, byte[] pixels) in layers ?? Enumerable.Empty<KeyValuePair<string, byte[]>>())
+            {
+                if (pixels == null || pixels.Length != Bgra.Length)
+                    throw new ArgumentException($"The {layer} layer isn't the size of the map.", nameof(layers));
+                string file = Path.Combine(folder, name + " " + layer + ".png");
+                using (FileStream stream = File.Create(file))
+                    Export.PngWriter.WriteRgbFromBgra(stream, pixels, Width, Height);
+                written.Add(file);
+            }
 
             WorldSetup maps = setup.Clone();
             maps.Procedural = null;
@@ -344,7 +357,7 @@ namespace PlateCarree.Model.Procedural
             (maps.IsTopographyBrightHigh, maps.IsBathymetryBrightDeep) = (true, true);
             using (FileStream stream = File.Create(setupPath))
                 maps.Save(stream, folder);
-            return new[] { setupPath, topography, bathymetry, vegetation };
+            return written.ToArray();
         }
     }
 }

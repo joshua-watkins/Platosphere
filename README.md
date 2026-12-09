@@ -66,7 +66,7 @@ points instead of four.
    Unreal heightmap (see [Files](#files)).
 
 A **procedural** world skips the maps in step 3: the heights and colours come
-from stages run on the mesh, each of which can be turned off:
+from stages run on the mesh, all of which always run:
 
 - **a. Noise:** fractal noise, for rough ground everywhere.
 - **b. Plates:** tectonic plates, for continents, and for mountain ranges,
@@ -180,13 +180,15 @@ a format and its options, then where to write it:
 - **Unreal heightmap:** a 16-bit PNG or raw `.r16`, with a note of the scale.
 - **Maps** (procedural worlds only): the baked topography, bathymetry and
   vegetation maps as PNGs, with an `.xtw` that opens them as a world from maps.
+  The other map layers (biomes, temperature, rainfall, ocean currents and
+  clouds) are written beside them as PNGs too.
 
 A procedural world's panel has its seed (with a button for a random one), a
-checkbox for each stage, the share of land, the number of plates, the noise's
+share of land, the number of plates, the noise's
 roughness and the number of erosion passes. Its Base list leaves out the
 latitude-longitude grid, and it starts at Earth's tilt and resolution 8.
-Without stage e, shaded relief, the texture, heightmaps and Maps aren't
-available.
+While a world is generated or redrawn, a spinner over the view says which
+stage is running.
 
 Shown as a texture, a procedural world's **Map** list picks what the map
 shows: the terrain, the biomes, the yearly mean temperature, rainfall, the
@@ -228,7 +230,7 @@ within the usual range.
 
 | Extension | What it is |
 | --- | --- |
-| `.xtw` | **Extensible Terminus World.** The world's settings as XML: name, geometry, resolution, tilt, the ellipsoid and heights, the bright-is-high and bright-is-deep settings and the paths of its maps, or a procedural world's seed, stages and settings. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
+| `.xtw` | **Extensible Terminus World.** The world's settings as XML: name, geometry, resolution, tilt, the ellipsoid and heights, the bright-is-high and bright-is-deep settings and the paths of its maps, or a procedural world's seed and settings. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
 | `.ptw` | **Packaged Terminus World.** One file holding the settings and copies of the maps: a zip with `world.xtw` and a `maps` folder. Use it to share or archive a world. A package may hold at most 1 GB once extracted; for larger maps, save an `.xtw`. |
 | `.glb`, `.gltf` | **Export.** The generated mesh as glTF 2.0, as game engines expect it: metres, +Y to the north pole, normals, and the vegetation map as its texture (or, without one, vertex colours). A `.gltf` refers to a `.bin` and a `.png` of the same name beside it; a `.glb` holds everything. |
 | `.obj` | **Export.** The generated mesh as Wavefront OBJ: vertices in kilometres with +Z pointing to the north pole, each vertex's colour as three extra values after its position, and triangles wound counter-clockwise seen from outside. |

@@ -3021,6 +3021,40 @@ twice: once before erosion and once after. Rivers take 15 ms, and drawing them i
   through the clouds. Turn off Shade relief for a cleaner view of the clouds.
 - Rivers are drawn on the Terrain and Biomes layers, not on the others.
 
+### 61. Every layer in the Maps export, a generating overlay, no stage checkboxes
+
+- **The Maps export writes every layer.** Besides the `.xtw` and its topography, bathymetry and
+  vegetation maps, it writes "name biomes.png", "name temperature.png", "name rainfall.png",
+  "name ocean currents.png" and "name clouds.png".
+  - These are colour PNGs at the baked maps' size, for reference. The `.xtw` doesn't use them.
+  - A layer not yet shown is baked during the export, and kept for showing it later.
+- **A spinner over the view while generating**, replacing the progress bar under the button.
+  - Under the spinner is a line of text naming the stage being run: noise, tectonic plates, climate,
+    erosion, climate on the eroded ground, rivers and lakes, biomes, and baking the maps. Then
+    "Shading the relief" and "Drawing the world".
+  - A world from maps shows "Sampling the maps". A redraw shows "Drawing the rainfall map" (and so on)
+    when it bakes a layer for the first time, or "Redrawing" otherwise.
+  - The generator reports through an optional `IProgress<string>`. Reports from a Generate that a newer
+    one has overtaken are ignored.
+  - The overlay lets the pointer through, so the previous world can still be turned while it works.
+    It has a fixed width so it doesn't jump as the text changes.
+- **The stage checkboxes are gone; every stage always runs.**
+  - The app turns every stage on for a world opened from a file that saved some off. That's no change
+    to save: the file still lists the stages, all true.
+  - The generator keeps its stage switches, which the tests use to make smaller worlds faster.
+  - Plates, Roughness and Erosion passes are always enabled now.
+  - The two errors that told you to turn stage e back on are gone with it.
+
+**Verified:**
+- In the running app, screenshots during Generate showed "Tectonic plates: continents and mountains"
+  and then "Erosion: valleys and basins" under the spinner.
+- New or changed tests:
+  - the stages are reported in order;
+  - the export writes the layer files and rejects a layer of the wrong size;
+  - the app forces every stage on;
+  - Generate says what it's doing while it runs.
+- One app test was removed: the export errors without baking can no longer happen.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

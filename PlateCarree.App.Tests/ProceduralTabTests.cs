@@ -34,7 +34,8 @@ namespace PlateCarree.ViewModelTests
             Assert.AreEqual(WorldTab.ProceduralResolution, tab.Resolution);
             Assert.IsTrue(tab.GenerateWorld.CanExecute(null), "no maps needed");
             Assert.IsFalse(tab.IsDirty);
-            Assert.IsTrue(tab.RunsNoise && tab.RunsPlates && tab.RunsClimate && tab.RunsErosion && tab.RunsBake, "every stage runs to start with");
+            ProceduralSettings p = tab.Procedural;
+            Assert.IsTrue(p.Noise && p.Plates && p.Climate && p.Erosion && p.Bake, "every stage runs");
         }
 
         [TestMethod]
@@ -60,16 +61,28 @@ namespace PlateCarree.ViewModelTests
             tab.PlateCount = 1;
             tab.Roughness = double.NaN; // An empty box.
             tab.ErosionPasses = -5;
-            tab.RunsClimate = false;
 
             Assert.AreEqual(ProceduralSettings.MaxLandShare, tab.Procedural.LandShare);
             Assert.AreEqual(95, tab.LandSharePercent);
             Assert.AreEqual(ProceduralSettings.MinPlates, tab.PlateCount);
             Assert.AreEqual(0.5, tab.Roughness);
             Assert.AreEqual(0, tab.ErosionPasses);
-            Assert.IsFalse(tab.Procedural.Climate);
             Assert.IsTrue(tab.IsDirty);
-            CollectionAssert.Contains(changed, nameof(WorldTab.RunsClimate));
+            CollectionAssert.Contains(changed, nameof(WorldTab.ErosionPasses));
+        }
+
+        [TestMethod]
+        public void EveryStage_AlwaysRuns()
+        {
+            WorldTab tab = NewProcedural(new ProceduralSettings { Seed = 4, Climate = false, Bake = false }); // As an older file might have saved.
+            Assert.IsTrue(tab.Procedural.Climate && tab.Procedural.Bake);
+
+            tab.Procedural = tab.Procedural with { Erosion = false, Seed = 5 };
+
+            Assert.AreEqual(5, tab.Seed);
+            Assert.IsTrue(tab.Procedural.Erosion);
+            Assert.IsTrue(tab.CanShowTexture && tab.CanShadeRelief);
+            Assert.IsTrue(new WorldTab(Geometry.Cube).CanShadeRelief, "from maps, relief comes from the maps");
         }
 
         [TestMethod]
@@ -86,25 +99,12 @@ namespace PlateCarree.ViewModelTests
             Assert.AreNotEqual(seed, tab.Seed);
 
             time += TimeSpan.FromSeconds(2);
-            tab.RunsBake = false;
+            tab.PlateCount = 20;
             tab.Undo.Execute();
-            Assert.IsTrue(tab.RunsBake);
+            Assert.AreNotEqual(20, tab.PlateCount);
             tab.Undo.Execute();
             Assert.AreEqual(seed, tab.Seed);
             Assert.IsFalse(tab.IsDirty);
-        }
-
-        [TestMethod]
-        public void WithoutBaking_ThereIsNoTextureOrRelief()
-        {
-            WorldTab tab = NewProcedural();
-            Assert.IsTrue(tab.CanShowTexture && tab.CanShadeRelief);
-
-            tab.RunsBake = false;
-
-            Assert.IsFalse(tab.CanShowTexture);
-            Assert.IsFalse(tab.CanShadeRelief);
-            Assert.IsTrue(new WorldTab(Geometry.Cube).CanShadeRelief, "from maps, relief comes from the maps");
         }
 
         [TestMethod]
@@ -127,8 +127,12 @@ namespace PlateCarree.ViewModelTests
             WorldTab tab = NewProcedural();
             using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
 
-            await tab.GenerateWorld.ExecuteAsync(renderer);
+            Task generating = tab.GenerateWorld.ExecuteAsync(renderer);
+            Assert.IsTrue(tab.IsGenerating);
+            Assert.IsFalse(string.IsNullOrEmpty(tab.GenerationStage), "the overlay says what's happening");
+            await generating;
 
+            Assert.IsFalse(tab.IsGenerating);
             float[] elevations = tab.GeneratedWorld.GetElevations();
             Assert.AreEqual(World.MeshSize(Geometry.Octahedron, 3).Vertices, elevations.Length);
             Assert.IsTrue(elevations.Any(h => h > 0) && elevations.Any(h => h < 0));
@@ -196,29 +200,14 @@ namespace PlateCarree.ViewModelTests
 
             List<string> written = await tab.ExportAsync(new ExportSettings(includeMaps: true) { Format = ExportFormat.Maps }, PathOf("baked.xtw"));
 
-            CollectionAssert.AreEquivalent(new[] { "baked.xtw", "baked topography.png", "baked bathymetry.png", "baked vegetation.png" }.Select(PathOf).ToArray(), written);
+            CollectionAssert.AreEquivalent(new[] { "baked.xtw", "baked topography.png", "baked bathymetry.png", "baked vegetation.png",
+                "baked biomes.png", "baked temperature.png", "baked rainfall.png", "baked ocean currents.png", "baked clouds.png" }.Select(PathOf).ToArray(), written);
+            Assert.IsTrue(written.All(File.Exists));
             using FileStream stream = File.OpenRead(PathOf("baked.xtw"));
             WorldSetup setup = WorldSetup.Load(stream, Folder);
             Assert.IsNull(setup.Procedural);
             Assert.AreEqual("Made", setup.Name);
             Assert.AreEqual(PathOf("baked topography.png"), setup.TopographyPath);
-        }
-
-        [TestMethod]
-        public async Task WithoutBaking_AHeightmapOrMapsExportSaysWhy()
-        {
-            WorldTab tab = NewProcedural(new ProceduralSettings { Seed = 2, Erosion = false, Bake = false });
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
-            await tab.GenerateWorld.ExecuteAsync(renderer);
-
-            foreach (ExportFormat format in new[] { ExportFormat.UnrealPng, ExportFormat.Maps })
-            {
-                InvalidOperationException e = await Assert.ThrowsExactlyAsync<InvalidOperationException>(
-                    () => tab.ExportAsync(new ExportSettings(includeMaps: true) { Format = format }, PathOf("x" + format)));
-                StringAssert.Contains(e.Message, "stage e");
-            }
-            List<string> glb = await tab.ExportAsync(new ExportSettings { Format = ExportFormat.Glb }, PathOf("world.glb"));
-            Assert.IsTrue(File.Exists(glb.Single()), "the mesh itself exports without baking");
         }
     }
 }
