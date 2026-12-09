@@ -1,0 +1,12 @@
+<Project>
+
+  <!--
+    The product's name, which every project's assembly (and the installer) is named after: SolutionName.Core and so
+    on, and SolutionName.exe for the app. Building the solution sets it from the solution's file name; building a
+    project on its own uses this, so keep the two the same. Renaming the product starts here and with the .slnx.
+  -->
+  <PropertyGroup>
+    <SolutionName Condition="'$(SolutionName)' == '' or '$(SolutionName)' == '*Undefined*'">PlateCarree</SolutionName>
+  </PropertyGroup>
+
+</Project>

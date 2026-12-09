@@ -3186,6 +3186,53 @@ As you asked, `pub\PlateCarree.Installer` is now `pub\PlateCarree.Setup`, and it
   - They could be one project, at the cost of making the model tests Windows-only. The recommendation:
     keep UITests apart, and rename Tests to Core.Tests.
 
+## Fifth round: a library and an app
+
+You asked for Core to become a NuGet package that generates worlds from a seed or from maps, with the app as
+a GUI around it. You chose:
+- this folder layout;
+- net10.0 and net8.0 for the libraries;
+- three test projects: Core, Application (the view models, the main tests) and Gui (local only).
+
+The six steps follow in the order agreed, one commit each:
+1. app state out of Core;
+2. generating from maps into Core;
+3. the tests reshuffled;
+4. PNG reading;
+5. a public API pass;
+6. packaging.
+
+### 68. Folders named for their role; the product name in one place
+
+```
+Directory.Build.props   SolutionName = PlateCarree
+src/    Core/Core.csproj, Rendering/Rendering.csproj, Application/Application.csproj
+tests/  Core/Core.Tests.csproj, Application/Application.Tests.csproj, Gui/Gui.Tests.csproj
+pub/    Setup.wixproj and its .wxs files and Assets
+```
+
+- **`Directory.Build.props` sets `SolutionName`**, and every assembly is named after it:
+  - `$(SolutionName).Core`, `.Rendering`, `.Core.Tests`, `.Application.Tests` and `.Gui.Tests`;
+  - the app is `$(SolutionName)`, so the exe is still `PlateCarree.exe` and the MSI still
+    `PlateCarree-x64.msi`;
+  - `InternalsVisibleTo` follows the name too.
+- **Where the value comes from.** Building the solution sets `SolutionName` from the `.slnx` file's name.
+  Building a project on its own takes it from the props file. So renaming the product means renaming
+  both, and then the namespaces.
+- **The test project files end in `.Tests`**, so no two projects in the solution share a name, which
+  Visual Studio refuses.
+- **The solution has `src`, `tests` and `pub` folders**, so Visual Studio shows the same layout as the
+  disk.
+- **The installer** finds the app's publish output as `!(bindpath.Application)`. It used to be
+  `!(bindpath.PlateCarree)`, named after the project it refers to.
+- **Moved with `git mv`.** I deleted the old `bin` and `obj` folders first, so no stale output under the
+  old names could be picked up.
+
+**Verified:**
+- x64 and ARM64 build.
+- The exe, its `.pri` file and the MSI keep their names.
+- All 514 tests pass, including the 21 Gui tests.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

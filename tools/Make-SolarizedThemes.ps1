@@ -24,7 +24,7 @@
 param(
     # WinUI's generic.xaml; found in the NuGet cache from the app's Windows App SDK version if not given.
     [string] $GenericXaml,
-    [string] $App = (Join-Path $PSScriptRoot '..\src\PlateCarree')
+    [string] $App = (Join-Path $PSScriptRoot '..\src\Application')
 )
 $ErrorActionPreference = 'Stop'
 

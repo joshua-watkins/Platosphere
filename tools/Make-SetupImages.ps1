@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Draws the installer's two images from the vector logo: pub\PlateCarree.Setup\Assets\Banner.bmp and Dialog.bmp.
+    Draws the installer's two images from the vector logo: pub\Assets\Banner.bmp and Dialog.bmp.
 
 .DESCRIPTION
     The installer's dialogs (WiX's WixUI) show two bitmaps of fixed sizes, which Windows Installer stretches with
@@ -19,8 +19,8 @@
 #>
 [CmdletBinding()]
 param(
-    [string] $Logo = (Join-Path $PSScriptRoot '..\src\PlateCarree\Assets\Logo.svg'),
-    [string] $Output = (Join-Path $PSScriptRoot '..\pub\PlateCarree.Setup\Assets')
+    [string] $Logo = (Join-Path $PSScriptRoot '..\src\Application\Assets\Logo.svg'),
+    [string] $Output = (Join-Path $PSScriptRoot '..\pub\Assets')
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Read-Logo.ps1')

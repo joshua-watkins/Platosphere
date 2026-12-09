@@ -18,7 +18,7 @@
       The app's icon, for the Start menu shortcut, the world files and Installed apps. Advertised shortcuts and
       file types take their icon from here, not from the .exe, so without it they'd show Windows' default icon.
     -->
-    <Icon Id="PlateCarree.ico" SourceFile="!(bindpath.PlateCarree)Assets\PlateCarree.ico" />
+    <Icon Id="PlateCarree.ico" SourceFile="!(bindpath.Application)Assets\PlateCarree.ico" />
     <Property Id="ARPPRODUCTICON" Value="PlateCarree.ico" />
 
     <!-- The installer's pages (UI.wxs). -->

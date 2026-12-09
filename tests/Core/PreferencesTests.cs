@@ -73,16 +73,16 @@ namespace PlateCarree.Tests
             }
         }
 
-        /// <summary>src\PlateCarree\Assets, found by walking up from the test's folder to the repository.</summary>
+        /// <summary>src\Application\Assets, found by walking up from the test's folder to the repository.</summary>
         private static string FindAssets()
         {
             for (DirectoryInfo dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
             {
-                string candidate = Path.Combine(dir.FullName, "src", "PlateCarree", "Assets");
+                string candidate = Path.Combine(dir.FullName, "src", "Application", "Assets");
                 if (Directory.Exists(Path.Combine(candidate, "Globes")))
                     return candidate;
             }
-            throw new AssertFailedException("src\\PlateCarree\\Assets not found");
+            throw new AssertFailedException("src\\Application\\Assets not found");
         }
     }
 }

@@ -9,7 +9,8 @@
     <!-- The same target framework as the app, so the app can be a project reference (it's built first, not loaded). -->
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
-    <RootNamespace>PlateCarree.UITests</RootNamespace>
+    <AssemblyName>$(SolutionName).Gui.Tests</AssemblyName>
+    <RootNamespace>$(SolutionName).UITests</RootNamespace>
     <Platforms>x64;ARM64</Platforms>
     <!-- For System.Windows.Automation (UIAutomationClient), the managed UI Automation client. -->
     <UseWPF>true</UseWPF>
@@ -29,9 +30,9 @@
 
   <ItemGroup>
     <!-- Built first, but not loaded: the tests run its .exe. -->
-    <ProjectReference Include="..\..\src\PlateCarree\PlateCarree.csproj" ReferenceOutputAssembly="false" OutputItemType="AppUnderTest" />
+    <ProjectReference Include="..\..\src\Application\Application.csproj" ReferenceOutputAssembly="false" OutputItemType="AppUnderTest" />
     <!-- To write packaged worlds for the tests to open. -->
-    <ProjectReference Include="..\..\src\PlateCarree.Core\PlateCarree.Core.csproj" />
+    <ProjectReference Include="..\..\src\Core\Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

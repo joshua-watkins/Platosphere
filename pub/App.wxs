@@ -2,7 +2,7 @@
   <Fragment>
     <ComponentGroup Id="AppComponents" Directory="INSTALLFOLDER">
       <Component>
-        <File Id="PlateCarreeExe" Name="PlateCarree.exe" Source="!(bindpath.PlateCarree)PlateCarree.exe" KeyPath="yes">
+        <File Id="PlateCarreeExe" Name="PlateCarree.exe" Source="!(bindpath.Application)PlateCarree.exe" KeyPath="yes">
           <Shortcut Id="StartMenuShortcut"
                     Directory="ProgramMenuFolder"
                     Name="!(loc.ProductName)"
@@ -34,9 +34,9 @@
       Debugging symbols are left out.
     -->
     <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
-      <Files Include="!(bindpath.PlateCarree)**">
-        <Exclude Files="!(bindpath.PlateCarree)PlateCarree.exe" />
-        <Exclude Files="!(bindpath.PlateCarree)**\*.pdb" />
+      <Files Include="!(bindpath.Application)**">
+        <Exclude Files="!(bindpath.Application)PlateCarree.exe" />
+        <Exclude Files="!(bindpath.Application)**\*.pdb" />
       </Files>
     </ComponentGroup>
   </Fragment>

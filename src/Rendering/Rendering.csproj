@@ -6,7 +6,8 @@
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>PlateCarree.Rendering</RootNamespace>
+    <AssemblyName>$(SolutionName).Rendering</AssemblyName>
+    <RootNamespace>$(SolutionName).Rendering</RootNamespace>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
@@ -16,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="PlateCarree.Tests" />
+    <InternalsVisibleTo Include="$(SolutionName).Core.Tests" />
   </ItemGroup>
 
   <ItemGroup>

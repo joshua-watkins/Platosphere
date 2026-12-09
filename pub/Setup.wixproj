@@ -8,7 +8,7 @@
     <Platform Condition="'$(Platform)' == '' Or '$(Platform)' == 'AnyCPU' Or '$(Platform)' == 'Any CPU'">x64</Platform>
     <InstallerPlatform Condition="'$(Platform)' == 'ARM64'">arm64</InstallerPlatform>
     <InstallerPlatform Condition="'$(InstallerPlatform)' == ''">x64</InstallerPlatform>
-    <OutputName>PlateCarree-$(InstallerPlatform)</OutputName>
+    <OutputName>$(SolutionName)-$(InstallerPlatform)</OutputName>
     <!--
       ICE03 checks each table's data against its column's format. The Windows App SDK's XAML libraries list about
       90 languages in their version resource, more than the File table's Language column holds, and a few of its
@@ -31,10 +31,10 @@
     <!--
       Publish the app self-contained for the installer's architecture, so the target machine needs neither the
       .NET runtime nor the Windows App SDK runtime (the app bundles that already). The publish output is available
-      to the .wxs files as !(bindpath.PlateCarree). The app picks its runtime identifier from its platform. The
+      to the .wxs files as !(bindpath.Application). The app picks its runtime identifier from its platform. The
       self-contained build has folders of its own, so its files don't mix with the everyday build's.
     -->
-    <ProjectReference Include="..\..\src\PlateCarree\PlateCarree.csproj"
+    <ProjectReference Include="..\src\Application\Application.csproj"
                       Publish="true"
                       SetPlatform="Platform=$(Platform)"
                       AdditionalProperties="SelfContained=true;OutputPath=bin\$(Platform)\$(Configuration)\self-contained\;IntermediateOutputPath=obj\$(Platform)\$(Configuration)\self-contained\" />
