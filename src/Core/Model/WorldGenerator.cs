@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using PlateCarree.Model.Import;
 using PlateCarree.Model.Procedural;
 using PlateCarree.Model.World;
 
@@ -86,6 +88,37 @@ namespace PlateCarree.Model
 
         /// <summary>The most detailed height map's width in pixels.</summary>
         internal int HeightDetail => Math.Max(Topography.Width, Bathymetry?.Width ?? 0);
+
+        /// <summary>
+        /// Reads the maps a setup from maps names, from PNG files (see <see cref="PngReader"/>): each whole or as its
+        /// tiles, in its projection, and with the setup's brightness directions. A map the setup doesn't name, or
+        /// names only some tiles of, is left out. For other image formats, decode them yourself into
+        /// <see cref="MapImage"/>s.
+        /// </summary>
+        /// <exception cref="ArgumentException">The setup names no topography map.</exception>
+        /// <exception cref="InvalidDataException">A file isn't a PNG image, or is damaged.</exception>
+        public static WorldMaps Load(WorldSetup setup)
+        {
+            ArgumentNullException.ThrowIfNull(setup);
+            Map topography = Load(setup.TopographyPath, setup.IsTopographySplit, setup.TopographyTiles, setup.TopographyProjection, greyscale: true)
+                ?? throw new ArgumentException("The setup names no topography map.", nameof(setup));
+            return new WorldMaps(topography,
+                Load(setup.BathymetryPath, setup.IsBathymetrySplit, setup.BathymetryTiles, setup.BathymetryProjection, greyscale: true),
+                Load(setup.VegetationPath, setup.IsVegetationSplit, setup.VegetationTiles, setup.VegetationProjection, greyscale: false))
+            {
+                IsTopographyBrightHigh = setup.IsTopographyBrightHigh,
+                IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep,
+            };
+        }
+
+        private static Map Load(string path, bool split, string[] tiles, string projection, bool greyscale)
+        {
+            if (split)
+                return tiles == null || tiles.Length != MapTiles.Columns * MapTiles.Rows || tiles.Any(string.IsNullOrEmpty) ? null
+                    : new TiledMap(MapTiles.Columns, MapTiles.Rows, tiles.Select(tile => PngReader.Read(tile, greyscale)).ToList());
+            return string.IsNullOrEmpty(path) ? null
+                : PngReader.Read(path, greyscale, Projection.Projections.Find(projection) ?? Projection.Projections.PlateCarree);
+        }
     }
 
     /// <summary>
@@ -197,8 +230,9 @@ namespace PlateCarree.Model
         }
 
         /// <summary>
-        /// The world a saved setup describes: from its procedural settings, or from <paramref name="maps"/>, which a
-        /// setup from maps needs (it holds only the maps' paths; load them first).
+        /// The world a saved setup describes (see <see cref="WorldSetup.Load"/>): from its procedural settings, or from
+        /// its maps. The maps are read from the PNG files the setup names (see <see cref="WorldMaps.Load"/>) unless
+        /// <paramref name="maps"/> gives them already decoded; the setup's brightness directions apply either way.
         /// </summary>
         public static GeneratedWorld Generate(WorldSetup setup, WorldMaps maps = null, IProgress<GenerationProgress> progress = null)
         {
@@ -206,7 +240,7 @@ namespace PlateCarree.Model
             WorldOptions options = WorldOptions.From(setup);
             if (setup.Procedural != null)
                 return FromSeed(setup.Procedural, options, progress);
-            ArgumentNullException.ThrowIfNull(maps);
+            maps ??= WorldMaps.Load(setup);
             return FromMaps(maps with { IsTopographyBrightHigh = setup.IsTopographyBrightHigh, IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep }, options, progress);
         }
     }

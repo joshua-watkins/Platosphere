@@ -3300,6 +3300,44 @@ rerun, as it has before.
 
 **Verified:** builds for x64 and ARM64. Locally all tests pass: Core 313 on each framework, Application 192,
 Gui 21. With `CI=true`, `dotnet test` runs Core and Application and skips Gui.
+
+## 73. Step 4: Core reads PNG maps itself
+
+Core already took decoded pixels (`MapImage`). Only the app could decode them, with Windows' codecs, which a
+library on .NET 8 or off Windows can't reach. Now:
+- **`PngReader.Read(path or stream, greyscale, projection)`** reads a PNG straight into a `MapImage`:
+  - Every colour type (grey, RGB, palette, grey with alpha, RGBA) and every bit depth (1 to 16).
+  - All five row filters, and data split over any number of IDAT chunks.
+  - A height map becomes 16-bit grey from a 16-bit image, and 8-bit grey otherwise. A colour map becomes BGRA.
+  - Gamma, colour profiles and transparency are ignored, as the app ignores them.
+  - Decoding goes a row at a time into the map, so it needs only the map's own memory.
+  - Checksums are checked; a damaged or cut-short file throws `InvalidDataException`.
+  - **Interlaced PNGs aren't read** (`NotSupportedException`). They're rare for maps, and reading them would
+    mean holding all seven passes.
+- **`WorldMaps.Load(setup)`** reads the maps a setup names, whole or as tiles, in their projections. So
+  `WorldGenerator.Generate(setup)` now works on a setup from maps without being handed the maps.
+
+**The app uses it too, for PNGs.** Checking Core's reader against Windows' found that **Windows' decoder
+rounds 16-bit grey**: 16,510 of the 65,536 values came back one level off, through its conversion to 16-bit
+colour. Core's reader is exact, and on an 8192 × 4096 16-bit map it took 0.4–0.5 s against Windows' 1.0–1.2 s.
+Colour maps take about the same either way. So `ProjectionPicker.DecodeAsync` now reads PNGs with Core,
+and a world from the same files is the same in the app and in a program. Other formats, and interlaced PNGs,
+still go to Windows' codecs. One difference from before: 16-bit colour PNGs read as colour now round to 8
+bits (v × 255 / 65535), where Windows' rounding came out one level higher about half the time.
+
+**Tests:**
+- Core, 21:
+  - Each colour type and depth, against PNGs written by a separate encoder in the test that uses all five
+    filters and two IDAT chunks.
+  - What `PngWriter` writes reads back.
+  - Damage, truncation, interlacing and a palette index out of range.
+  - `Generate` from a setup naming a PNG and eight PNG tiles.
+- Application, 4:
+  - Every 16-bit value survives the app's decoding.
+  - The app reads a PNG as Core does.
+  - An interlaced PNG and a BMP still open, through Windows.
+
+**Verified:** builds for x64 and ARM64. All tests pass: Core 334 on each framework, Application 196, Gui 21.
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

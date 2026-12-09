@@ -310,7 +310,7 @@ app keeps its list in `%LOCALAPPDATA%\PlateCarree`, or in the folder the
 | Project | What's in it |
 | --- | --- |
 | `src\Application` | The WinUI 3 app: views, view models, file dialogs. |
-| `src\Core` | The model, with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation (`WorldGenerator`: from a seed or from maps, in one call), the `.xtw` and `.ptw` formats, and the exports (glTF, OBJ, SVG and heightmaps). |
+| `src\Core` | The model, with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation (`WorldGenerator`: from a seed or from maps, in one call), reading PNG maps (`PngReader`), the `.xtw` and `.ptw` formats, and the exports (glTF, OBJ, SVG and heightmaps). |
 | `src\Rendering` | The Direct3D 11 renderer (through Vortice), with no UI: it draws to a swap chain the app attaches to its window, or to an image. |
 | `pub` | The WiX installer, `Setup.wixproj`. |
 | `tests\Core`, `tests\Application`, `tests\Gui` | The tests above. |

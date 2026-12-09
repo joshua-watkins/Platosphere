@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PlateCarree.Model;
+using PlateCarree.Model.Export;
 using PlateCarree.Model.Procedural;
 using PlateCarree.Model.Projection;
 using PlateCarree.Model.World;
@@ -162,10 +164,55 @@ namespace PlateCarree.Tests
             Assert.IsNotNull(WorldGenerator.Generate(procedural).Procedural);
 
             WorldSetup fromMaps = new() { Geometry = Geometry.Cube, Resolution = 4, Highest = 3, IsTopographyBrightHigh = false };
-            Assert.ThrowsExactly<ArgumentNullException>(() => WorldGenerator.Generate(fromMaps));
+            Assert.ThrowsExactly<ArgumentException>(() => WorldGenerator.Generate(fromMaps), "No topography map is named.");
             GeneratedWorld world = WorldGenerator.Generate(fromMaps, new WorldMaps(WestWhite));
             Assert.AreEqual(3f, world.Elevation(90, 0), 1e-4f);
             Assert.AreEqual(Geometry.Cube, world.Options.Geometry);
+        }
+
+        /// <summary>Writes a map as a 16-bit grey PNG, its grey given by longitude and latitude.</summary>
+        private static void WriteGrey(string path, int width, int height, Func<float, float, ushort> level)
+        {
+            ushort[] values = new ushort[width * height];
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                    values[y * width + x] = level(-180 + (x + 0.5f) * 360f / width, 90 - (y + 0.5f) * 180f / height);
+            using FileStream file = File.Create(path);
+            PngWriter.WriteGrey16(file, values, width, height);
+        }
+
+        [TestMethod]
+        public void Generate_ReadsTheMapsTheSetupNames()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "WorldGeneratorTests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string topography = Path.Combine(folder, "topography.png");
+                WriteGrey(topography, 16, 8, (longitude, _) => longitude < 0 ? (ushort)65535 : (ushort)0);
+                // The bathymetry in eight 90° tiles, each its own grey: tile A1 (north-west) is the deepest.
+                string[] tiles = MapTiles.Names.Select(name => Path.Combine(folder, $"bathymetry {name}.png")).ToArray();
+                for (int i = 0; i < tiles.Length; i++)
+                {
+                    ushort level = i == 0 ? (ushort)65535 : (ushort)0;
+                    WriteGrey(tiles[i], 4, 4, (_, _) => level);
+                }
+                WorldSetup setup = new()
+                {
+                    Geometry = Geometry.Octahedron, Resolution = 4, Highest = 5, Deepest = 8,
+                    TopographyPath = topography, IsBathymetrySplit = true, BathymetryTiles = tiles, IsBathymetryBrightDeep = true,
+                };
+
+                GeneratedWorld world = WorldGenerator.Generate(setup);
+                Assert.AreEqual(5f, world.Elevation(-90, -45), 1e-3f);
+                Assert.AreEqual(0f, world.Elevation(90, -45), 1e-3f);
+                Assert.AreEqual(5f - 8f, world.Elevation(-135, 45), 1e-3f, "Tile A1 is deep.");
+                Assert.IsInstanceOfType<TiledMap>(WorldMaps.Load(setup).Bathymetry);
+            }
+            finally
+            {
+                Directory.Delete(folder, recursive: true);
+            }
         }
     }
 }

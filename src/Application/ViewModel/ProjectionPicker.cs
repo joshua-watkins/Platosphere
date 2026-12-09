@@ -11,6 +11,7 @@ using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
 using Microsoft.UI.Xaml.Media.Imaging;
 using PlateCarree.Model;
+using PlateCarree.Model.Import;
 
 namespace PlateCarree.ViewModel
 {
@@ -388,12 +389,30 @@ namespace PlateCarree.ViewModel
         /// values are data. Throws if the file can't be read or decoded.
         /// </summary>
         /// <remarks>
-        /// Windows' decoder can't give grey pixels, so a greyscale map is decoded as colour and averaged to grey, a
-        /// strip at a time: a 21,600-pixel 16-bit tile would take 3.7 GB decoded whole, more than an array can hold.
-        /// Decoding in strips takes no longer than all at once.
+        /// <para>
+        /// A PNG is read by Core's own reader (<see cref="PngReader"/>), as a program using Core would read it, so a
+        /// world from the same maps is the same either way. It's also exact: Windows' decoder rounds about a quarter
+        /// of 16-bit grey values by one level, and takes twice as long over them. An interlaced PNG, which Core's
+        /// reader can't read, goes to Windows'.
+        /// </para>
+        /// <para>
+        /// Windows' decoder can't give grey pixels, so a greyscale map in any other format is decoded as colour and
+        /// averaged to grey, a strip at a time: a 21,600-pixel 16-bit tile would take 3.7 GB decoded whole, more than
+        /// an array can hold. Decoding in strips takes no longer than all at once.
+        /// </para>
         /// </remarks>
         public static async Task<MapImage> DecodeAsync(string path, bool greyscale, Model.Projection.Projection projection)
         {
+            if (await Task.Run(() => PngReader.IsPng(path)))
+            {
+                try
+                {
+                    return await Task.Run(() => PngReader.Read(path, greyscale, projection));
+                }
+                catch (NotSupportedException) // Interlaced.
+                {
+                }
+            }
             StorageFile storageFile = await StorageFile.GetFileFromPathAsync(path);
             using IRandomAccessStream file = await storageFile.OpenAsync(FileAccessMode.Read);
             BitmapDecoder decoder = await BitmapDecoder.CreateAsync(file);
