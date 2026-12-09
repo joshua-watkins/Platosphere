@@ -3,33 +3,27 @@
     <Platform Name="ARM64" />
     <Platform Name="x64" />
   </Configurations>
-  <Folder Name="/src/">
-    <Project Path="src/Application/Application.csproj">
-      <Platform Solution="*|ARM64" Project="ARM64" />
-      <Platform Solution="*|x64" Project="x64" />
-    </Project>
-    <Project Path="src/Core/Core.csproj" />
-    <Project Path="src/Rendering/Rendering.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Application/Application.Tests.csproj">
-      <Platform Solution="*|ARM64" Project="ARM64" />
-      <Platform Solution="*|x64" Project="x64" />
-    </Project>
-    <Project Path="tests/Core/Core.Tests.csproj" />
-    <Project Path="tests/Gui/Gui.Tests.csproj">
-      <Platform Solution="*|ARM64" Project="ARM64" />
-      <Platform Solution="*|x64" Project="x64" />
-    </Project>
-  </Folder>
   <Folder Name="/docs/">
     <File Path="Directory.Build.props" />
     <File Path="docs/worklog.md" />
     <File Path="LICENSE.md" />
-    <File Path="src/Core/README.md" />
     <File Path="README.md" />
+    <File Path="src/Core/README.md" />
   </Folder>
-  <Folder Name="/pub/">
-    <Project Path="pub/Setup.wixproj" Type="b7dd6f7e-def8-4e67-b5b7-07ef123db6f0" />
-  </Folder>
+  <Project Path="pub/Setup.wixproj" Type="b7dd6f7e-def8-4e67-b5b7-07ef123db6f0" />
+  <Project Path="src/Application/Application.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="src/Core/Core.csproj" />
+  <Project Path="src/Rendering/Rendering.csproj" />
+  <Project Path="tests/Application/Application.Tests.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="tests/Core/Core.Tests.csproj" />
+  <Project Path="tests/Gui/Gui.Tests.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
 </Solution>

@@ -3464,6 +3464,17 @@ was in use while the test dragged the window with the mouse: these tests need th
 
 **Verified:** builds for x64 and ARM64 with no warnings. Core 334 on each framework and Application 198 pass, and
 Gui 21 pass on two runs with nothing else using the desktop.
+
+## 78. The solution lists its projects directly
+
+`Tellurion.slnx` had solution folders mirroring the directories: `/src/`, `/tests/` and `/pub/`. Now the seven
+projects sit directly under the solution, and the paths on disk already say where each one is. One folder is
+left, `/docs/`, for the files that aren't in a project: `Directory.Build.props`, the worklog, `LICENSE.md` and
+the two READMEs. A `.slnx` can only list a file inside a folder.
+
+**Verified:** `dotnet sln list` shows the seven projects. The ARM64 build succeeds with no warnings. The x64
+build compiled, but couldn't copy its libraries into the app's folder while a copy of Tellurion was running
+from there.
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since
