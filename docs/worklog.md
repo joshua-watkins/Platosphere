@@ -3122,6 +3122,31 @@ The map's legend moved from the side panel to the bottom right corner of the vie
 **Verified** in the running app, on a generated world with its 17 biomes. All tests pass, including the 21
 UI tests.
 
+### 65. src, tests and pub folders
+
+The projects moved out of the repository's root, as you asked. The installer went into `pub/`:
+
+```
+src/    PlateCarree, PlateCarree.Core, PlateCarree.Rendering, Wavefront Formats
+tests/  PlateCarree.Tests, PlateCarree.App.Tests, PlateCarree.UITests
+pub/    PlateCarree.Installer
+tools/  docs/  PlateCarree.slnx  README.md
+```
+
+- **Moved with `git mv`**, so each file keeps its history.
+- **Paths updated** in:
+  - the solution and the project references;
+  - the Preferences test that finds `src\PlateCarree\Assets` by walking up;
+  - the default paths of the scripts in `tools`;
+  - the README.
+- **Names unchanged.** The projects and namespaces keep "PlateCarree" until the rename.
+- **Built outputs moved too.** The app is now at `src\PlateCarree\bin\...` and the installer at
+  `pub\PlateCarree.Installer\bin\...`.
+- Older sections of this log still give the old paths; they were right at the time.
+
+**Verified:** x64 and ARM64 build, including the installer. All tests pass: App 132, Core 361 and UI 21.
+Every script in `tools` points at a folder that exists.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

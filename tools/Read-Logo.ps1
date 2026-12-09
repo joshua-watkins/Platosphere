@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Reads the vector logo, PlateCarree\Assets\Logo.svg, for the scripts that draw from it (Make-AppIcon.ps1 and
+    Reads the vector logo, src\PlateCarree\Assets\Logo.svg, for the scripts that draw from it (Make-AppIcon.ps1 and
     Make-InstallerImages.ps1). Dot-source it, then call Read-Logo.
 
 .DESCRIPTION

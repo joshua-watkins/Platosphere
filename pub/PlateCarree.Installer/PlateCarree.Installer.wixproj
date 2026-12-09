@@ -34,7 +34,7 @@
       to the .wxs files as !(bindpath.PlateCarree). The app picks its runtime identifier from its platform. The
       self-contained build has folders of its own, so its files don't mix with the everyday build's.
     -->
-    <ProjectReference Include="..\PlateCarree\PlateCarree.csproj"
+    <ProjectReference Include="..\..\src\PlateCarree\PlateCarree.csproj"
                       Publish="true"
                       SetPlatform="Platform=$(Platform)"
                       AdditionalProperties="SelfContained=true;OutputPath=bin\$(Platform)\$(Configuration)\self-contained\;IntermediateOutputPath=obj\$(Platform)\$(Configuration)\self-contained\" />

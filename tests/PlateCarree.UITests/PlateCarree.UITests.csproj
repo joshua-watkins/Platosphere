@@ -29,9 +29,9 @@
 
   <ItemGroup>
     <!-- Built first, but not loaded: the tests run its .exe. -->
-    <ProjectReference Include="..\PlateCarree\PlateCarree.csproj" ReferenceOutputAssembly="false" OutputItemType="AppUnderTest" />
+    <ProjectReference Include="..\..\src\PlateCarree\PlateCarree.csproj" ReferenceOutputAssembly="false" OutputItemType="AppUnderTest" />
     <!-- To write packaged worlds for the tests to open. -->
-    <ProjectReference Include="..\PlateCarree.Core\PlateCarree.Core.csproj" />
+    <ProjectReference Include="..\..\src\PlateCarree.Core\PlateCarree.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

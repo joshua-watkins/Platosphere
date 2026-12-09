@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\PlateCarree\PlateCarree.csproj" />
+    <ProjectReference Include="..\..\src\PlateCarree\PlateCarree.csproj" />
   </ItemGroup>
 
 </Project>

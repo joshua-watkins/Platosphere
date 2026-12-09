@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    Draws the app's icon, PlateCarree\Assets\PlateCarree.ico, and its XAML logo, PlateCarree\View\Logo.xaml, from
-    the vector logo, PlateCarree\Assets\Logo.svg.
+    Draws the app's icon, src\PlateCarree\Assets\PlateCarree.ico, and its XAML logo, src\PlateCarree\View\Logo.xaml, from
+    the vector logo, src\PlateCarree\Assets\Logo.svg.
 
 .DESCRIPTION
     Logo.svg is read by Read-Logo.ps1 (see there for the form it takes). The icon is drawn from it with
@@ -20,12 +20,12 @@
 #>
 [CmdletBinding()]
 param(
-    [string] $Assets = (Join-Path $PSScriptRoot '..\PlateCarree\Assets'),
+    [string] $Assets = (Join-Path $PSScriptRoot '..\src\PlateCarree\Assets'),
     # The drawing to make the icon from, and where to write it.
     [string] $SvgFile = (Join-Path $Assets 'Logo.svg'),
     [string] $Icon = (Join-Path $Assets 'PlateCarree.ico'),
     # Where to write the logo's XAML control; empty to skip it.
-    [string] $Xaml = (Join-Path $PSScriptRoot '..\PlateCarree\View\Logo.xaml'),
+    [string] $Xaml = (Join-Path $PSScriptRoot '..\src\PlateCarree\View\Logo.xaml'),
     [int[]] $Sizes = @(16, 20, 24, 32, 40, 48, 64, 256),
     # The largest size whose lines are outlined so they don't fade; 0 for solid shapes, which don't need it.
     [int] $OutlineUpTo = 64
