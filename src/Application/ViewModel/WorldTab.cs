@@ -319,40 +319,24 @@ namespace PlateCarree.ViewModel
             {
                 (world, heights, texture, maps, made, layers, relief, mesh) = await Task.Run(() =>
                 {
-                    World world = World.Create(geometry, resolution);
-                    GeneratedHeights heights = null;
-                    Lazy<Texture> texture = null, shown = null;
-                    BakedMaps maps = null;
-                    ProceduralWorld made = null;
-                    Dictionary<MapLayer, Lazy<Texture>> layers = null;
-                    if (procedural != null)
-                    {
-                        made = Generator.Generate(world, procedural, (geoid.A + geoid.B + geoid.C) / 3, highest, deepest, tilt, stages);
-                        world.ApplyHeights(geoid, made.Elevations, made.Colours);
-                        maps = made.Maps;
-                        if (maps != null)
-                        {
-                            heights = new GeneratedHeights(maps.Elevation, maps.Width, geoid, highest, deepest);
-                            // Each layer is baked the first time it's shown.
-                            ProceduralWorld baked = made;
-                            layers = made.Layers.ToDictionary(l => l, l => new Lazy<Texture>(() => new Texture(baked.Bake(l), maps.Width, maps.Height)));
-                            texture = layers[MapLayer.Terrain];
-                            shown = layers.GetValueOrDefault(layer) ?? texture;
-                        }
-                    }
-                    else
-                    {
-                        stages.Report(new GenerationProgress("Sampling the maps", 0));
-                        Func<float, float, float> topographyHeight = (lon, lat) => highest * Level(topography, brightIsHigh, lon, lat);
-                        Func<float, float, float> bathymetryHeight = (lon, lat) => bathymetry == null ? 0f : -deepest * Level(bathymetry, brightIsDeep, lon, lat);
-                        heights = new GeneratedHeights((lon, lat) => topographyHeight(lon, lat) + bathymetryHeight(lon, lat),
-                            Math.Max(topography.Width, bathymetry?.Width ?? 0), geoid, highest, deepest);
-                        // The vertices are sampled from the maps at their full detail; the texture is the vegetation map
-                        // shrunk to what a graphics card holds, made once, when it's first shown.
-                        texture = shown = vegetation == null ? null : new Lazy<Texture>(() => new Texture(vegetation.ToPlateCarreeTexture(Rendering.Mesh.MaxTextureSize)));
-                        world.ApplyMaps(geoid, topographyHeight, bathymetryHeight,
-                            (lon, lat, channel) => vegetation == null ? 1f : vegetation.GetChannel(lon, lat, channel));
-                    }
+                    WorldOptions options = new() { Geometry = geometry, Resolution = resolution, Axes = geoid, Highest = highest, Deepest = deepest, Tilt = tilt };
+                    Model.GeneratedWorld generated = procedural != null
+                        ? WorldGenerator.FromSeed(procedural, options, stages)
+                        : WorldGenerator.FromMaps(new WorldMaps(topography, bathymetry, vegetation)
+                            { IsTopographyBrightHigh = brightIsHigh, IsBathymetryBrightDeep = brightIsDeep }, options, stages);
+                    World world = generated.Mesh;
+                    ProceduralWorld made = generated.Procedural;
+                    BakedMaps maps = made?.Maps;
+                    GeneratedHeights heights = generated.Elevation == null ? null
+                        : new GeneratedHeights(generated.Elevation, generated.HeightDetail, geoid, highest, deepest);
+                    // Each layer is made the first time it's shown: a procedural one baked, the vegetation map shrunk to
+                    // what a graphics card holds.
+                    Dictionary<MapLayer, Lazy<Texture>> layers = generated.Layers.ToDictionary(l => l,
+                        l => new Lazy<Texture>(() => new Texture(generated.Texture(l, Rendering.Mesh.MaxTextureSize).Value)));
+                    Lazy<Texture> texture = layers.GetValueOrDefault(MapLayer.Terrain);
+                    Lazy<Texture> shown = layers.GetValueOrDefault(layer) ?? texture;
+                    if (made == null)
+                        layers = null;
                     if (shaded && heights != null)
                         progress.Report(new GenerationProgress("Shading the relief", stagesShare));
                     Rendering.Relief relief = shaded && heights != null ? heights.ToRelief() : null;
@@ -1406,16 +1390,6 @@ namespace PlateCarree.ViewModel
                     OnPropertyChanged(nameof(IsBathymetryBrightDeep));
                 }
             }
-        }
-
-        /// <summary>
-        /// A height or depth map's level at a coordinate, from 0 (sea level) to 1 (the highest or deepest it shows):
-        /// its brightness, or the reverse when <paramref name="brightIsFar"/> is false.
-        /// </summary>
-        private static float Level(Map map, bool brightIsFar, float longitude, float latitude)
-        {
-            float brightness = map.GetBrightness(longitude, latitude);
-            return brightIsFar ? brightness : 1f - brightness;
         }
 
         public bool IsTopographyLoaded => TopographyPicker.IsComplete;

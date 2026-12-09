@@ -3255,6 +3255,39 @@ Three classes were about the app, not about worlds, so they don't belong in a pa
 
 **Verified:** builds. All tests pass: Core 343 on each of net10.0 and net8.0, Application 150, Gui 21.
 
+## 71. Step 2: generating a world is one call into Core
+
+Until now the view model put a world together itself: it made the mesh, ran the stages or sampled the maps,
+applied the heights and made the textures. A program using Core would have had to repeat all of that. Now
+`PlateCarree.Model.WorldGenerator` does it:
+- `FromSeed(settings, options, progress)` runs the procedural stages;
+- `FromMaps(maps, options, progress)` samples a topography map, and optionally bathymetry and vegetation maps;
+- `Generate(setup, maps, progress)` does whichever a saved `WorldSetup` describes. A setup from maps holds only
+  paths, so the caller passes the loaded maps (step 4 lets Core load them itself).
+
+- **`WorldOptions`** holds the shape: solid, resolution, axes, highest, deepest and tilt. It defaults to an
+  Earth-like world on the octahedron at resolution 8, and `From(setup)` reads a setup's.
+- **`WorldMaps`** holds the maps and which way their brightness runs. The brightness-to-height rule (`Level`)
+  moved here from the view model.
+- **`GeneratedWorld`** is the result:
+  - `Mesh`, the world;
+  - `Elevation`, the heights between the vertices, and `HeightDetail`, how detailed they are;
+  - `SampleHeights(width, height)`, a 16-bit grid of them;
+  - `Layers` and `Texture(layer, maxSize)`, the textures;
+  - `Legend(layer)`;
+  - `Procedural`, the procedural details (null from maps).
+- **The view model** makes one call and keeps only display: the relief shading (which needs the renderer's
+  `Relief`), the lazy textures and the legend. A procedural world on the latitude-longitude grid is refused
+  by Core now as well as by the UI.
+- **What users see is unchanged.** The same steps run in the same order, with the same progress.
+
+**Tests:** 12 new Core tests: a seed is repeatable, each layer is a texture, not baking leaves no textures,
+progress is in order, bright or dark topography and bathymetry give the right heights, vegetation colours the
+mesh, a missing topography map is refused, and `Generate` follows a setup.
+
+**Verified:** builds for x64 and ARM64. All tests pass: Core 355 on each of net10.0 and net8.0,
+Application 150, Gui 21. `AMissingMap_IsReported_AndTheRestOfTheSetupStillOpens` failed once and passed on
+rerun, as it has before.
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since
