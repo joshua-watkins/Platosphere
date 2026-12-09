@@ -22,7 +22,7 @@
     -->
     <CustomAction Id="LaunchApp" FileRef="PlateCarreeExe" ExeCommand="" Return="asyncNoWait" />
 
-    <!-- Drawn from the logo by tools\Make-InstallerImages.ps1. -->
+    <!-- Drawn from the logo by tools\Make-SetupImages.ps1. -->
     <WixVariable Id="WixUIDialogBmp" Value="Assets\Dialog.bmp" />
     <WixVariable Id="WixUIBannerBmp" Value="Assets\Banner.bmp" />
   </Fragment>

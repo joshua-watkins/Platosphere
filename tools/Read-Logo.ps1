@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Reads the vector logo, src\PlateCarree\Assets\Logo.svg, for the scripts that draw from it (Make-AppIcon.ps1 and
-    Make-InstallerImages.ps1). Dot-source it, then call Read-Logo.
+    Make-SetupImages.ps1). Dot-source it, then call Read-Logo.
 
 .DESCRIPTION
     Logo.svg is the logo as vector paths: the globe's back lines (id "back"), then its front lines (id "front"),

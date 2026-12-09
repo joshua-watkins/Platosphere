@@ -12,7 +12,7 @@
     <Platform Solution="*|x64" Project="x64" />
   </Project>
   <Project Path="src/PlateCarree.Core/PlateCarree.Core.csproj" />
-  <Project Path="pub/PlateCarree.Installer/PlateCarree.Installer.wixproj" Type="b7dd6f7e-def8-4e67-b5b7-07ef123db6f0">
+  <Project Path="pub/PlateCarree.Setup/PlateCarree.Setup.wixproj" Type="b7dd6f7e-def8-4e67-b5b7-07ef123db6f0">
     <Platform Solution="*|ARM64" Project="ARM64" />
     <Platform Solution="*|x64" Project="x64" />
   </Project>

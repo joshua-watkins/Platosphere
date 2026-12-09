@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Draws the installer's two images from the vector logo: pub\PlateCarree.Installer\Assets\Banner.bmp and Dialog.bmp.
+    Draws the installer's two images from the vector logo: pub\PlateCarree.Setup\Assets\Banner.bmp and Dialog.bmp.
 
 .DESCRIPTION
     The installer's dialogs (WiX's WixUI) show two bitmaps of fixed sizes, which Windows Installer stretches with
@@ -15,12 +15,12 @@
     The logo is drawn as Make-AppIcon.ps1 draws the icon: antialiased, from Logo.svg, in its own colours, which
     read on light and dark backgrounds alike.
 
-    Run it again after changing the logo:  pwsh tools\Make-InstallerImages.ps1
+    Run it again after changing the logo:  pwsh tools\Make-SetupImages.ps1
 #>
 [CmdletBinding()]
 param(
     [string] $Logo = (Join-Path $PSScriptRoot '..\src\PlateCarree\Assets\Logo.svg'),
-    [string] $Output = (Join-Path $PSScriptRoot '..\pub\PlateCarree.Installer\Assets')
+    [string] $Output = (Join-Path $PSScriptRoot '..\pub\PlateCarree.Setup\Assets')
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Read-Logo.ps1')

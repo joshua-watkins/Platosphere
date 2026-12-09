@@ -3164,6 +3164,28 @@ You asked whether the Wavefront Formats project was used at all.
 **Verified:** x64 and ARM64 build. All tests pass, including the OBJ writer's. One UI test, the one that
 opens the menus with the real mouse, failed once and passed when run again.
 
+### 67. The installer project is called Setup
+
+As you asked, `pub\PlateCarree.Installer` is now `pub\PlateCarree.Setup`, and its project is
+`PlateCarree.Setup.wixproj`.
+
+- The script that draws the installer's images is renamed to match: `tools\Make-SetupImages.ps1`.
+- The MSIs keep their names, `PlateCarree-x64.msi` and `PlateCarree-arm64.msi`.
+- Mentions of Windows Installer, Microsoft's engine that runs MSIs, are unchanged.
+
+**Verified:** x64 and ARM64 build, and both MSIs are made fresh from the renamed project.
+
+**Open questions you raised, answered but not acted on:**
+- **Core stays its own project.** It's the model with no UI and no GPU, in plain .NET. That keeps its 361
+  tests fast and free of WinUI. It's also what a command-line tool, an engine plugin or a server would
+  reuse.
+- **The three test projects test different layers:**
+  - Tests: Core and Rendering, plain .NET.
+  - App.Tests: the view models. It must target Windows and x64 or ARM64, because the app does.
+  - UITests: the built app, driven from outside through UI Automation.
+  - They could be one project, at the cost of making the model tests Windows-only. The recommendation:
+    keep UITests apart, and rename Tests to Core.Tests.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since
