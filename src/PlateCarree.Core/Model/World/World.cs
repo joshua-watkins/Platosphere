@@ -258,7 +258,7 @@ namespace PlateCarree.Model.World
         /// </summary>
         public void ExportObj(Stream stream)
         {
-            using Wavefront.WavefrontObjectWriter writer = new Wavefront.WavefrontObjectWriter(stream, leaveOpen: true);
+            using Export.WavefrontObjectWriter writer = new Export.WavefrontObjectWriter(stream, leaveOpen: true);
             writer.WriteComment(string.Create(CultureInfo.InvariantCulture, $"PlateCarree world: {Geometry}, {VertexList.Count} vertices, {Faces.Count} faces. +Z is north."));
 
             bool hasColors = Colors.Count == VertexList.Count;

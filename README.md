@@ -307,9 +307,8 @@ app keeps its list in `%LOCALAPPDATA%\PlateCarree`, or in the folder the
 | Project | What's in it |
 | --- | --- |
 | `src\PlateCarree` | The WinUI 3 app: views, view models, file dialogs. |
-| `src\PlateCarree.Core` | The model, with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation, and the `.xtw` and `.ptw` formats. |
+| `src\PlateCarree.Core` | The model, with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation, the `.xtw` and `.ptw` formats, and the exports (glTF, OBJ, SVG and heightmaps). |
 | `src\PlateCarree.Rendering` | The Direct3D 11 renderer (through Vortice), with no UI: it draws to a swap chain the app attaches to its window, or to an image. |
-| `src\Wavefront Formats` | Writes Wavefront OBJ files. |
 | `pub\PlateCarree.Installer` | The WiX installer. |
 | `tests\PlateCarree.Tests`, `tests\PlateCarree.App.Tests`, `tests\PlateCarree.UITests` | The tests above. |
 | `tools` | Scripts that generate files kept in the repository; run them again after changing what they read. |

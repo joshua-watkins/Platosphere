@@ -6,8 +6,8 @@ using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PlateCarree.Model.Export;
 using PlateCarree.Model.World;
-using Wavefront;
 
 namespace PlateCarree.Tests
 {

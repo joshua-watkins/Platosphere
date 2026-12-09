@@ -3147,6 +3147,23 @@ tools/  docs/  PlateCarree.slnx  README.md
 **Verified:** x64 and ARM64 build, including the installer. All tests pass: App 132, Core 361 and UI 21.
 Every script in `tools` points at a folder that exists.
 
+### 66. The OBJ writer moves into Core; the Wavefront project is gone
+
+You asked whether the Wavefront Formats project was used at all.
+
+- **Only one of its classes was used:** `WavefrontObjectWriter`, behind the OBJ export.
+- **The rest were empty stubs** from the original UWP app. The OBJ reader and the material reader and
+  writer only wrapped `StreamReader` and `StreamWriter`, and nothing used them.
+- **What changed:**
+  - The writer moved to `src\PlateCarree.Core\Model\Export\`, beside the glTF and SVG writers, keeping
+    its history.
+  - Its namespace changed from `Wavefront` to `PlateCarree.Model.Export`.
+  - The stubs and the project are deleted, along with its references from the app, Core and the tests.
+  - The `WavefrontFormats.dll` assembly, and its odd `System.IO` root namespace, went with the project.
+
+**Verified:** x64 and ARM64 build. All tests pass, including the OBJ writer's. One UI test, the one that
+opens the menus with the real mouse, failed once and passed when run again.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

@@ -3,9 +3,9 @@ using System.IO;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PlateCarree.Model;
+using PlateCarree.Model.Export;
 using PlateCarree.Model.Projection;
 using PlateCarree.Model.World;
-using Wavefront;
 
 namespace PlateCarree.Tests
 {

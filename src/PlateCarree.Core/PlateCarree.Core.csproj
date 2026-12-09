@@ -12,8 +12,4 @@
     <InternalsVisibleTo Include="PlateCarree.Tests" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\Wavefront Formats\Wavefront Formats.csproj" />
-  </ItemGroup>
-
 </Project>
