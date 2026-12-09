@@ -280,17 +280,25 @@ namespace PlateCarree.Tests
         [TestMethod]
         public void Generating_ReportsEachStageInTurn()
         {
-            List<string> stages = new List<string>();
-            Generator.Generate(World.Create(Geometry.Octahedron, 3), new ProceduralSettings { ErosionPasses = 1 }, 6371, 8.848f, 8, 23.44f, new Reporter(stages.Add));
+            List<GenerationProgress> steps = new List<GenerationProgress>();
+            Generator.Generate(World.Create(Geometry.Octahedron, 3), new ProceduralSettings { ErosionPasses = 30 }, 6371, 8.848f, 8, 23.44f, new Reporter(steps.Add));
 
             CollectionAssert.AreEqual(new[] { "Noise", "Tectonic plates", "Climate", "Erosion", "Climate", "Rivers and lakes", "Biomes", "Baking the maps" },
-                stages.Select(s => s.Split(':', ',')[0]).ToArray());
+                steps.Select(s => s.Stage.Split(':', ',')[0]).ToArray());
+            Assert.AreEqual(0, steps[0].Fraction);
+            for (int i = 1; i < steps.Count; i++)
+                Assert.IsGreaterThan(steps[i - 1].Fraction, steps[i].Fraction, "always further along");
+            Assert.IsLessThan(1, steps[^1].Fraction, "baking still to do");
+
+            List<GenerationProgress> longer = new List<GenerationProgress>();
+            Generator.Generate(World.Create(Geometry.Octahedron, 3), new ProceduralSettings { ErosionPasses = 200, Bake = false }, 6371, 8.848f, 8, 23.44f, new Reporter(longer.Add));
+            Assert.IsGreaterThan(steps[4].Fraction, longer[4].Fraction, "more erosion passes take more of the bar");
         }
 
         /// <summary>Reports straight away, on the generating thread, unlike <see cref="Progress{T}"/>.</summary>
-        private sealed class Reporter(Action<string> report) : IProgress<string>
+        private sealed class Reporter(Action<GenerationProgress> report) : IProgress<GenerationProgress>
         {
-            public void Report(string value) => report(value);
+            public void Report(GenerationProgress value) => report(value);
         }
 
         [TestMethod]

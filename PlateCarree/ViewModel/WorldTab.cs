@@ -305,12 +305,15 @@ namespace PlateCarree.ViewModel
             Dictionary<MapLayer, Lazy<Texture>> layers;
             int generation = ++generationCount;
             // Reports come back on this (the UI) thread; one from a Generate that's been overtaken is ignored.
-            IProgress<string> progress = new Progress<string>(stage =>
+            IProgress<GenerationProgress> progress = new Progress<GenerationProgress>(step =>
             {
                 if (generation == generationCount)
-                    GenerationStage = stage;
+                    ShowProgress(step.Stage, step.Fraction);
             });
-            GenerationStage = "Building the mesh";
+            // The stages take the first part of the bar; relief and the mesh the rest.
+            double stagesShare = procedural != null ? 0.85 : 0.5;
+            IProgress<GenerationProgress> stages = new ScaledProgress(progress, stagesShare);
+            ShowProgress("Building the mesh", 0);
             SetBusy(true);
             try
             {
@@ -324,7 +327,7 @@ namespace PlateCarree.ViewModel
                     Dictionary<MapLayer, Lazy<Texture>> layers = null;
                     if (procedural != null)
                     {
-                        made = Generator.Generate(world, procedural, (geoid.A + geoid.B + geoid.C) / 3, highest, deepest, tilt, progress);
+                        made = Generator.Generate(world, procedural, (geoid.A + geoid.B + geoid.C) / 3, highest, deepest, tilt, stages);
                         world.ApplyHeights(geoid, made.Elevations, made.Colours);
                         maps = made.Maps;
                         if (maps != null)
@@ -339,7 +342,7 @@ namespace PlateCarree.ViewModel
                     }
                     else
                     {
-                        progress.Report("Sampling the maps");
+                        stages.Report(new GenerationProgress("Sampling the maps", 0));
                         Func<float, float, float> topographyHeight = (lon, lat) => highest * Level(topography, brightIsHigh, lon, lat);
                         Func<float, float, float> bathymetryHeight = (lon, lat) => bathymetry == null ? 0f : -deepest * Level(bathymetry, brightIsDeep, lon, lat);
                         heights = new GeneratedHeights((lon, lat) => topographyHeight(lon, lat) + bathymetryHeight(lon, lat),
@@ -351,9 +354,9 @@ namespace PlateCarree.ViewModel
                             (lon, lat, channel) => vegetation == null ? 1f : vegetation.GetChannel(lon, lat, channel));
                     }
                     if (shaded && heights != null)
-                        progress.Report("Shading the relief");
+                        progress.Report(new GenerationProgress("Shading the relief", stagesShare));
                     Rendering.Relief relief = shaded && heights != null ? heights.ToRelief() : null;
-                    progress.Report("Drawing the world");
+                    progress.Report(new GenerationProgress("Drawing the world", stagesShare + (1 - stagesShare) * (shaded ? 0.6 : 0)));
                     return (world, heights, texture, maps, made, layers, relief, BuildMesh(world, textured ? shown : null, relief));
                 });
             }
@@ -495,8 +498,8 @@ namespace PlateCarree.ViewModel
             GeneratedHeights heights = generatedHeights;
             int build = ++meshBuild;
             if (!IsGenerating) // A Generate under way says what it's doing.
-                GenerationStage = texture != null && texture == generatedLayers?.GetValueOrDefault(MapLayer) && !texture.IsValueCreated
-                    ? $"Drawing the {MapLayerNames[(int)MapLayer].ToLowerInvariant()} map" : "Redrawing";
+                ShowProgress(texture != null && texture == generatedLayers?.GetValueOrDefault(MapLayer) && !texture.IsValueCreated
+                    ? $"Drawing the {MapLayerNames[(int)MapLayer].ToLowerInvariant()} map" : "Redrawing", null);
             SetBusy(true);
             try
             {
@@ -1473,7 +1476,7 @@ namespace PlateCarree.ViewModel
         public AsyncRelayCommand<Rendering.MeshRenderer> GenerateWorld { get; private set; }
 
         private string generationStage = "";
-        /// <summary>What generating or redrawing is doing now, shown under the spinner over the view while <see cref="IsGenerating"/>.</summary>
+        /// <summary>What generating or redrawing is doing now, shown under the progress bar over the view while <see cref="IsGenerating"/>.</summary>
         public string GenerationStage
         {
             get => generationStage;
@@ -1485,6 +1488,50 @@ namespace PlateCarree.ViewModel
                     OnPropertyChanged(nameof(GenerationStage));
                 }
             }
+        }
+
+        private double generationPercent;
+        /// <summary>Roughly how far generating has got, from 0 to 100, from what each stage usually takes.</summary>
+        public double GenerationPercent
+        {
+            get => generationPercent;
+            private set
+            {
+                if (value != generationPercent)
+                {
+                    generationPercent = value;
+                    OnPropertyChanged(nameof(GenerationPercent));
+                }
+            }
+        }
+
+        private bool isGenerationIndeterminate;
+        /// <summary>True when there's no telling how far along it is, as for a redraw: the bar just moves.</summary>
+        public bool IsGenerationIndeterminate
+        {
+            get => isGenerationIndeterminate;
+            private set
+            {
+                if (value != isGenerationIndeterminate)
+                {
+                    isGenerationIndeterminate = value;
+                    OnPropertyChanged(nameof(IsGenerationIndeterminate));
+                }
+            }
+        }
+
+        /// <summary>Shows a stage under the bar, and how far along it is (0 to 1), or null if that can't be told.</summary>
+        private void ShowProgress(string stage, double? fraction)
+        {
+            GenerationStage = stage;
+            IsGenerationIndeterminate = fraction == null;
+            GenerationPercent = Math.Round(100 * Math.Clamp(fraction ?? 0, 0, 1), 1);
+        }
+
+        /// <summary>Passes reports on with their fractions scaled into the first <paramref name="share"/> of the bar.</summary>
+        private sealed class ScaledProgress(IProgress<GenerationProgress> to, double share) : IProgress<GenerationProgress>
+        {
+            public void Report(GenerationProgress value) => to.Report(value with { Fraction = value.Fraction * share });
         }
 
         private bool isGenerating;

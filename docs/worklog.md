@@ -3055,6 +3055,30 @@ twice: once before erosion and once after. Rivers take 15 ms, and drawing them i
   - Generate says what it's doing while it runs.
 - One app test was removed: the export errors without baking can no longer happen.
 
+### 62. A linear progress bar in the overlay
+
+You'd pictured the spinner over a transparent background. Since the overlay is a box covering the view
+anyway, it now shows a linear bar that fills as the stages run, in place of the spinner.
+
+- **The generator reports how far along it is**, as `GenerationProgress(Stage, Fraction)`.
+  - Each stage's share of the bar is its typical time at resolution 8, measured on two seeds: noise 0.25 s,
+    plates 0.65 s, climate 1 s, erosion 0.015 s a pass, climate again 0.5 s, rivers and biomes 0.05 s each,
+    baking 0.65 s.
+  - So 200 erosion passes take more of the bar than 30 do. Stages that don't run take none.
+- **The app gives the stages the first 85% of the bar.**
+  - Shading the relief starts at 85%, and drawing the world at 94% (85% without relief).
+  - A world from maps has no stages, so sampling its maps takes the first half of the bar.
+- **A redraw has no stages to count**, so its bar is indeterminate. Choosing a layer you haven't shown
+  yet is a redraw.
+- The bar is only as accurate as those typical times. On a slower machine, or at another resolution,
+  each stage's share stays the same: the bar still moves steadily, just not at a constant speed.
+
+**Verified:**
+- Screenshots in the running app show the bar at about 6% with "Tectonic plates" under it, then about
+  43% at "Erosion".
+- The test of the stage reports now also checks the fractions: they start at 0 and always increase, and
+  more erosion passes take more of the bar.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

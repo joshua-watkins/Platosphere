@@ -33,6 +33,9 @@ namespace PlateCarree.Model.Procedural
         };
     }
 
+    /// <summary>What generating a world is doing, and roughly how far along it is, from 0 to 1.</summary>
+    public readonly record struct GenerationProgress(string Stage, double Fraction);
+
     /// <summary>A line of a map's legend: a colour and what it stands for.</summary>
     public sealed record LegendEntry(string Label, byte Red, byte Green, byte Blue)
     {
@@ -93,8 +96,8 @@ namespace PlateCarree.Model.Procedural
         /// <param name="world">The mesh to build on, before maps or heights are applied.</param>
         /// <param name="radius">The world's mean radius in km, for distances.</param>
         /// <param name="tilt">Axial tilt in degrees, for the climate.</param>
-        /// <param name="progress">Told what each stage does as it starts, such as "Tectonic plates".</param>
-        public static ProceduralWorld Generate(World.World world, ProceduralSettings settings, float radius, float highest, float deepest, float tilt, IProgress<string> progress = null)
+        /// <param name="progress">Told what each stage does as it starts, such as "Tectonic plates", and how far along that is.</param>
+        public static ProceduralWorld Generate(World.World world, ProceduralSettings settings, float radius, float highest, float deepest, float tilt, IProgress<GenerationProgress> progress = null)
         {
             ArgumentNullException.ThrowIfNull(world);
             ArgumentNullException.ThrowIfNull(settings);
@@ -109,13 +112,25 @@ namespace PlateCarree.Model.Procedural
                 clock.Restart();
             }
 
-            void Report(string stage) => progress?.Report(stage);
+            // How far along each stage starts: their weights are about their times on Earth-like settings, in
+            // seconds at resolution 8, with erosion's growing with its passes.
+            bool erodes = settings.Erosion && settings.ErosionPasses > 0, relieved = settings.Noise || settings.Plates;
+            const float NoiseTime = 0.25f, PlatesTime = 0.65f, ClimateTime = 1f, ErosionPassTime = 0.015f, ReclimateTime = 0.5f, RiversTime = 0.05f, BiomesTime = 0.05f, BakeTime = 0.65f;
+            float total = (settings.Noise ? NoiseTime : 0) + (settings.Plates ? PlatesTime : 0) + (settings.Climate ? ClimateTime : 0)
+                + (erodes ? ErosionPassTime * settings.ErosionPasses + (settings.Climate ? ReclimateTime : 0) : 0)
+                + (relieved ? RiversTime : 0) + BiomesTime + (settings.Bake ? BakeTime : 0);
+            float done = 0;
+            void Report(string stage, float time)
+            {
+                progress?.Report(new GenerationProgress(stage, done / total));
+                done += time;
+            }
 
             Planet planet = new Planet(world.GetDirections(), world.GetIndexBuffer(), radius);
             float[] relief = new float[planet.Count];
             if (settings.Noise)
             {
-                Report("Noise: hills and basins");
+                Report("Noise: hills and basins", NoiseTime);
                 float[] noise = NoiseStage.Relief(planet, settings);
                 // On its own, noise is the relief; with plates, it's the detail on them.
                 float weight = settings.Plates ? 0.7f : 1f;
@@ -125,30 +140,30 @@ namespace PlateCarree.Model.Procedural
             }
             if (settings.Plates)
             {
-                Report("Tectonic plates: continents and mountains");
+                Report("Tectonic plates: continents and mountains", PlatesTime);
                 float[] plates = PlateStage.Relief(planet, settings, out _);
                 for (int i = 0; i < relief.Length; i++)
                     relief[i] += plates[i];
                 Time("b plates");
             }
-            bool hasRelief = settings.Noise || settings.Plates;
+            bool hasRelief = relieved;
             if (hasRelief)
                 Shaping.Apply(planet, relief, settings.LandShare, highest, deepest);
             else
                 Array.Fill(planet.Height, -Math.Min(deepest, 4f)); // No relief: an even sea floor.
             if (settings.Climate)
             {
-                Report("Climate: ocean currents, temperature, rain and cloud");
+                Report("Climate: ocean currents, temperature, rain and cloud", ClimateTime);
                 ClimateStage.Apply(planet, tilt, settings.Seed);
                 Time("c climate");
             }
-            if (settings.Erosion && settings.ErosionPasses > 0)
+            if (erodes)
             {
-                Report("Erosion: valleys and basins");
+                Report("Erosion: valleys and basins", ErosionPassTime * settings.ErosionPasses);
                 ErosionStage.Apply(planet, settings.ErosionPasses);
                 if (settings.Climate)
                 {
-                    Report("Climate, on the eroded ground");
+                    Report("Climate, on the eroded ground", ReclimateTime);
                     ClimateStage.Apply(planet, tilt, settings.Seed); // The temperatures follow the new heights.
                 }
                 Time("d erosion");
@@ -157,11 +172,11 @@ namespace PlateCarree.Model.Procedural
                 ClimateStage.ApplyPlain(planet, tilt);
             if (hasRelief)
             {
-                Report("Rivers and lakes");
+                Report("Rivers and lakes", RiversTime);
                 HydrologyStage.Apply(planet);
                 Time("rivers");
             }
-            Report("Biomes");
+            Report("Biomes", BiomesTime);
             float[] colours = Colouring.Apply(planet);
             Dictionary<Biome, float> shares = Shares(planet);
 
@@ -169,7 +184,7 @@ namespace PlateCarree.Model.Procedural
             Func<MapLayer, byte[]> bake = _ => null;
             if (settings.Bake)
             {
-                Report("Baking the maps");
+                Report("Baking the maps", BakeTime);
                 int width = BakedMaps.WidthFor(planet.Count);
                 Func<Vector3, int, int, int, float, float, float, Sample> sampler = Sampler(planet, settings, width);
                 maps = BakedMaps.Bake(planet.Directions, planet.Indices, width, Source(sampler, MapLayer.Terrain));

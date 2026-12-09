@@ -187,8 +187,8 @@ A procedural world's panel has its seed (with a button for a random one), a
 share of land, the number of plates, the noise's
 roughness and the number of erosion passes. Its Base list leaves out the
 latitude-longitude grid, and it starts at Earth's tilt and resolution 8.
-While a world is generated or redrawn, a spinner over the view says which
-stage is running.
+While a world is generated or redrawn, a progress bar over the view shows how
+far along it is, with the stage running written under it.
 
 Shown as a texture, a procedural world's **Map** list picks what the map
 shows: the terrain, the biomes, the yearly mean temperature, rainfall, the
