@@ -3233,6 +3233,13 @@ pub/    Setup.wixproj and its .wxs files and Assets
 - The exe, its `.pri` file and the MSI keep their names.
 - All 514 tests pass, including the 21 Gui tests.
 
+### 69. The libraries target net10.0 and net8.0
+
+- **Core and Rendering** build for both `net10.0` and `net8.0`. The code compiled for .NET 8 unchanged.
+- **The Core tests run on both**, so a .NET 8 caller gets tested behaviour, not only code that compiles.
+  All 361 pass on each.
+- **The app and its tests stay on .NET 10.** The app picks the `net10.0` build of Core.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

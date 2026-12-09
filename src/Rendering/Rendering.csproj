@@ -5,7 +5,7 @@
     framework: it presents to a swap chain that the host attaches to its own surface, or renders off-screen.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net8.0</TargetFrameworks>
     <AssemblyName>$(SolutionName).Rendering</AssemblyName>
     <RootNamespace>$(SolutionName).Rendering</RootNamespace>
     <Nullable>disable</Nullable>
