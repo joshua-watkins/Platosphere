@@ -133,6 +133,11 @@ namespace PlateCarree.Model.Procedural
             // Each vertex's distance (in radians) to its own plate's border, and which border vertex that is.
             (float[] distance, int[] nearest) = planet.Spread(border, planet.Angle, (a, b) => plate[a] == plate[b], limit: 0.4f);
 
+            // An island arc rises in stretches along the border, from nothing to its full height, so it's a chain
+            // of islands rather than one long one. Its height levels off for fast plates, as the ridge's does.
+            Noise chainNoise = new Noise(settings.Seed, 12);
+            float Chain(int b) => Math.Clamp(0.3f + 1.4f * chainNoise.Fractal(planet.Directions[b] * 6f, 2, 0.5f), 0, 1);
+
             float[] relief = new float[planet.Count];
             Parallel.For(0, planet.Count, i =>
             {
@@ -155,12 +160,14 @@ namespace PlateCarree.Model.Procedural
                         else if (plate[i] < across[b])
                             h -= c * 1.0f * Bump(d, 0, 0.025f); // The plate that dives.
                         else
-                            h += c * 0.8f * Bump(d, 0.04f, 0.03f); // An arc of islands on the other.
+                            h += 0.45f * MathF.Tanh(c / 0.6f) * Chain(b) * Bump(d, 0.04f, 0.03f); // An arc of islands on the other.
                     }
                     else if (land)
                         h += c * 0.4f * Bump(d, 0, 0.035f); // A rift valley.
                     else
-                        h -= c * 0.45f * Bump(d, 0, 0.09f); // A mid-ocean ridge (c is negative).
+                        // A mid-ocean ridge (c is negative): a broad rise that, however fast the plates part, stays
+                        // under the sea but for the odd island where the noise lifts it, as Iceland is.
+                        h += 0.12f * MathF.Tanh(-c / 0.5f) * Bump(d, 0, 0.09f);
                 }
                 relief[i] = h;
             });

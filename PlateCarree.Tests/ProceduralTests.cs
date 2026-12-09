@@ -44,6 +44,48 @@ namespace PlateCarree.Tests
         }
 
         [TestMethod]
+        public void PlateBorders_SeldomMakeStripsOfLand()
+        {
+            // Mid-ocean ridges stay under the sea and island arcs break into chains, so, with plates alone, little
+            // of the land lies within a few steps of a plate's border; most of what does is ranges where continents
+            // meet.
+            double nearBorders = 0;
+            for (int seed = 1; seed <= 4; seed++)
+            {
+                World mesh = World.Create(Geometry.Octahedron, 7);
+                ProceduralSettings settings = new ProceduralSettings { Seed = seed, Noise = false, Climate = false, Erosion = false, Bake = false };
+                float[] h = Generator.Generate(mesh, settings, 6371, 8.848f, 8, 23.44f).Elevations;
+                Planet planet = new Planet(mesh.GetDirections(), mesh.GetIndexBuffer(), 1);
+                PlateStage.Relief(planet, settings, out int[] plate);
+                int[] steps = new int[planet.Count];
+                Array.Fill(steps, int.MaxValue);
+                Queue<int> queue = new Queue<int>();
+                for (int i = 0; i < planet.Count; i++)
+                    for (int n = planet.NeighbourStart[i]; n < planet.NeighbourStart[i + 1]; n++)
+                        if (plate[planet.Neighbours[n]] != plate[i] && steps[i] != 0)
+                        {
+                            steps[i] = 0;
+                            queue.Enqueue(i);
+                        }
+                while (queue.TryDequeue(out int i))
+                    for (int n = planet.NeighbourStart[i]; n < planet.NeighbourStart[i + 1]; n++)
+                        if (steps[planet.Neighbours[n]] == int.MaxValue)
+                        {
+                            steps[planet.Neighbours[n]] = steps[i] + 1;
+                            queue.Enqueue(planet.Neighbours[n]);
+                        }
+                int land = 0, near = 0;
+                for (int i = 0; i < planet.Count; i++)
+                    if (h[i] > 0)
+                    {
+                        land++;
+                        near += steps[i] <= 3 ? 1 : 0;
+                    }
+                nearBorders += (double)near / land / 4;
+            }
+            Assert.IsLessThan(0.28, nearBorders, "about 24%; 32% when ridges rose as land");
+        }
+        [TestMethod]
         public void WithNoReliefStage_TheWorldIsAnEvenSeaFloor()
         {
             ProceduralWorld world = Make(new ProceduralSettings { Noise = false, Plates = false, Climate = false, Erosion = false, Bake = false });
@@ -124,7 +166,7 @@ namespace PlateCarree.Tests
             // Earth-like, from one seed: the land's ice is where summer freezes, which the interiors' hot summers
             // keep it out of, so it isn't a circle: at some latitudes there's both ice and ice-free land.
             ProceduralWorld world = Make(new ProceduralSettings { Seed = 11, Erosion = false, Bake = false }, level: 6);
-            World mesh = World.Create(Geometry.Octahedron, 6);
+            World mesh = World.Create(Geometry.Octahedron, 7);
             float[] directions = mesh.GetDirections();
             float[] colours = world.Colours;
             int mixedBands = 0;

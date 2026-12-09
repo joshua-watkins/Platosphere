@@ -3079,6 +3079,37 @@ anyway, it now shows a linear bar that fills as the stages run, in place of the 
 - The test of the stage reports now also checks the fractions: they start at 0 and always increase, and
   more erosion passes take more of the bar.
 
+### 63. Fewer strips of land along plate borders
+
+You saw too many long, thin strips of land along the plate borders. I measured where the land on ocean
+crust comes from, over six seeds, with the plate stage temporarily instrumented:
+
+| Raised by | Share of all land |
+| --- | --- |
+| Mid-ocean ridges | 10–22% |
+| Island arcs | 6–10% |
+| Everything else together | about 4% |
+
+Both rose with how fast the plates met or parted, so on a fast border they climbed well above the ocean
+floor (±0.3 in raw relief) and broke the surface along the whole border.
+
+- **Mid-ocean ridges stay underwater.** A ridge now rises at most 0.12, approached smoothly (`tanh`) as the
+  plates part faster. It's still a broad rise on the sea floor, but it reaches the surface only where the
+  noise lifts it too, as at Iceland.
+- **Island arcs are chains, not strips.**
+  - Their height levels off for fast plates, at most 0.45.
+  - Noise along the border (stream 12) raises them in stretches, from nothing to full height, so they
+    break into islands.
+- Continental collisions, coastal ranges, trenches and rifts are unchanged.
+
+**Measured.** With plates alone, the share of land within three steps of a plate border fell from 32% to
+24%, averaged over four seeds. Most of what's left is ranges where continents meet. A new test keeps it
+under 28%.
+
+**Seen.** Twelve seeds at resolution 7, before and after. Most worlds now have no strips along their
+borders, and a few have one chain of islands. The land share is unchanged, since sea level is still set
+by it, so the land the strips held went to the continents.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

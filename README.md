@@ -70,7 +70,7 @@ from stages run on the mesh, all of which always run:
 
 - **a. Noise:** fractal noise, for rough ground everywhere.
 - **b. Plates:** tectonic plates, for continents, and for mountain ranges,
-  rifts, trenches and ridges where the plates meet.
+  rifts, trenches, chains of islands and undersea ridges where the plates meet.
 - **c. Climate:** ocean currents, turned into gyres by the winds, carry
   warmth poleward along the west of each ocean and cold towards the equator
   along its east. Each place gets a yearly mean temperature from latitude,
