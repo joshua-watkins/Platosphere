@@ -6,7 +6,7 @@
     project on its own uses this, so keep the two the same. Renaming the product starts here and with the .slnx.
   -->
   <PropertyGroup>
-    <SolutionName Condition="'$(SolutionName)' == '' or '$(SolutionName)' == '*Undefined*'">Tellurion</SolutionName>
+    <SolutionName Condition="'$(SolutionName)' == '' or '$(SolutionName)' == '*Undefined*'">Platosphere</SolutionName>
   </PropertyGroup>
 
   <!--

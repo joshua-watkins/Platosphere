@@ -4,10 +4,10 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.World;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.World;
 
-namespace Tellurion.Core.Tests
+namespace Platosphere.Core.Tests
 {
     [TestClass]
     public class WorldPackageTests
@@ -17,7 +17,7 @@ namespace Tellurion.Core.Tests
         [TestInitialize]
         public void CreateFolder()
         {
-            folder = Path.Combine(Path.GetTempPath(), "Tellurion.Core.Tests", Guid.NewGuid().ToString("N"));
+            folder = Path.Combine(Path.GetTempPath(), "Platosphere.Core.Tests", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
         }
 

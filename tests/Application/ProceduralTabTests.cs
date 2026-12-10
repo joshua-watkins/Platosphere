@@ -4,13 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.Procedural;
-using Tellurion.Core.Model.World;
-using Tellurion.Rendering;
-using Tellurion.ViewModel;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.Procedural;
+using Platosphere.Core.Model.World;
+using Platosphere.Rendering;
+using Platosphere.ViewModel;
 
-namespace Tellurion.Application.Tests
+namespace Platosphere.Application.Tests
 {
     /// <summary>A procedural world's tab: its settings, generating it, and what it saves and exports.</summary>
     [TestClass]

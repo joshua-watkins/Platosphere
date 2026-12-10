@@ -1,8 +1,8 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Core.Model;
+using Platosphere.Core.Model;
 
-namespace Tellurion.Core.Tests
+namespace Platosphere.Core.Tests
 {
     [TestClass]
     public class HeightGridTests

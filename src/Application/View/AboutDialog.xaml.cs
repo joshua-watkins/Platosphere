@@ -1,9 +1,9 @@
 using System.Reflection;
 using Microsoft.UI.Xaml.Controls;
 
-namespace Tellurion.View
+namespace Platosphere.View
 {
-    /// <summary>Help > About Tellurion: the logo, version, licence, what the app is built with, and its GitHub page.</summary>
+    /// <summary>Help > About Platosphere: the logo, version, licence, what the app is built with, and its GitHub page.</summary>
     public sealed partial class AboutDialog : ContentDialog
     {
         public AboutDialog()

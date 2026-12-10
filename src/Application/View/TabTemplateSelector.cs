@@ -1,7 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace Tellurion.View
+namespace Platosphere.View
 {
     public class TabTemplateSelector : DataTemplateSelector
     {

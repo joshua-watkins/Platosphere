@@ -8,7 +8,7 @@
     <RootNamespace>$(SolutionName)</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Built from the logo by tools\Make-AppIcon.ps1. Explorer and shortcuts show it; the window sets it too. -->
-    <ApplicationIcon>Assets\Tellurion.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\Platosphere.ico</ApplicationIcon>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>

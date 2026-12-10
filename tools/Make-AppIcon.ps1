@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Draws the app's icon, src\Application\Assets\Tellurion.ico, and its XAML logo, src\Application\View\Logo.xaml, from
+    Draws the app's icon, src\Application\Assets\Platosphere.ico, and its XAML logo, src\Application\View\Logo.xaml, from
     the vector logo, src\Application\Assets\Logo.svg.
 
 .DESCRIPTION
@@ -23,7 +23,7 @@ param(
     [string] $Assets = (Join-Path $PSScriptRoot '..\src\Application\Assets'),
     # The drawing to make the icon from, and where to write it.
     [string] $SvgFile = (Join-Path $Assets 'Logo.svg'),
-    [string] $Icon = (Join-Path $Assets 'Tellurion.ico'),
+    [string] $Icon = (Join-Path $Assets 'Platosphere.ico'),
     # Where to write the logo's XAML control; empty to skip it.
     [string] $Xaml = (Join-Path $PSScriptRoot '..\src\Application\View\Logo.xaml'),
     [int[]] $Sizes = @(16, 20, 24, 32, 40, 48, 64, 256),

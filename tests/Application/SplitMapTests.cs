@@ -3,15 +3,15 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.Projection;
-using Tellurion.Core.Model.World;
-using Tellurion.ViewModel;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.Projection;
+using Platosphere.Core.Model.World;
+using Platosphere.ViewModel;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.Storage.Streams;
 
-namespace Tellurion.Application.Tests
+namespace Platosphere.Application.Tests
 {
     [TestClass]
     public class SplitMapTests : FileTests

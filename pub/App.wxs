@@ -2,13 +2,13 @@
   <Fragment>
     <ComponentGroup Id="AppComponents" Directory="INSTALLFOLDER">
       <Component>
-        <File Id="TellurionExe" Name="Tellurion.exe" Source="!(bindpath.Application)Tellurion.exe" KeyPath="yes">
+        <File Id="PlatosphereExe" Name="Platosphere.exe" Source="!(bindpath.Application)Platosphere.exe" KeyPath="yes">
           <Shortcut Id="StartMenuShortcut"
                     Directory="ProgramMenuFolder"
                     Name="!(loc.ProductName)"
                     Description="!(loc.Description)"
                     WorkingDirectory="INSTALLFOLDER"
-                    Icon="Tellurion.ico"
+                    Icon="Platosphere.ico"
                     Advertise="yes" />
         </File>
 
@@ -16,12 +16,12 @@
           Double-clicking a world file opens it: the app takes the file's path as its first argument. Explorer
           shows each type's description.
         -->
-        <ProgId Id="Tellurion.SetupFile" Description="!(loc.SetupFileDescription)" Icon="Tellurion.ico" Advertise="yes">
+        <ProgId Id="Platosphere.SetupFile" Description="!(loc.SetupFileDescription)" Icon="Platosphere.ico" Advertise="yes">
           <Extension Id="xtw">
             <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
           </Extension>
         </ProgId>
-        <ProgId Id="Tellurion.PackageFile" Description="!(loc.PackageFileDescription)" Icon="Tellurion.ico" Advertise="yes">
+        <ProgId Id="Platosphere.PackageFile" Description="!(loc.PackageFileDescription)" Icon="Platosphere.ico" Advertise="yes">
           <Extension Id="ptw">
             <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
           </Extension>
@@ -35,7 +35,7 @@
     -->
     <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
       <Files Include="!(bindpath.Application)**">
-        <Exclude Files="!(bindpath.Application)Tellurion.exe" />
+        <Exclude Files="!(bindpath.Application)Platosphere.exe" />
         <Exclude Files="!(bindpath.Application)**\*.pdb" />
       </Files>
     </ComponentGroup>

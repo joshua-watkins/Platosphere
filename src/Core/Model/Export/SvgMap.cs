@@ -7,7 +7,7 @@ using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Tellurion.Core.Model.Export
+namespace Platosphere.Core.Model.Export
 {
     /// <summary>What an SVG map shows, and how.</summary>
     public sealed record SvgMapOptions
@@ -78,7 +78,7 @@ namespace Tellurion.Core.Model.Export
             using StreamWriter w = new StreamWriter(stream, new UTF8Encoding(false), 1 << 16, leaveOpen: true) { NewLine = "\n" };
             w.WriteLine(string.Create(c, $"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">"""));
             w.WriteLine($"  <title>{Escape(name)}</title>");
-            w.WriteLine(string.Create(c, $"  <desc>{Escape(options.Projection)} map centred on {options.CentreLatitude:0.##}°, {options.CentreLongitude:0.##}°, from Tellurion: contours every {options.ContourInterval * 1000:0.##} m, every fifth heavier.</desc>"));
+            w.WriteLine(string.Create(c, $"  <desc>{Escape(options.Projection)} map centred on {options.CentreLatitude:0.##}°, {options.CentreLongitude:0.##}°, from Platosphere: contours every {options.ContourInterval * 1000:0.##} m, every fifth heavier.</desc>"));
             w.WriteLine("""
                   <style>
                     .ocean { fill: #d6eaf8; stroke: none; }

@@ -1,6 +1,6 @@
 using System;
 
-namespace Tellurion.Rendering
+namespace Platosphere.Rendering
 {
     /// <summary>
     /// GPU-ready mesh data: interleaved vertices plus a triangle index list.

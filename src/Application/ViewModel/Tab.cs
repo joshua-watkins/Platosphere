@@ -1,7 +1,7 @@
 ﻿using System;
 using System.ComponentModel;
 
-namespace Tellurion.ViewModel
+namespace Platosphere.ViewModel
 {
     public abstract class Tab : INotifyPropertyChanged
     {

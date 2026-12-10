@@ -1,7 +1,7 @@
 using Microsoft.UI.Xaml.Controls;
-using Tellurion.ViewModel;
+using Platosphere.ViewModel;
 
-namespace Tellurion.View
+namespace Platosphere.View
 {
     /// <summary>File > Export...: the format, and its options. The choices go straight into the tab's settings.</summary>
     public sealed partial class ExportDialog : ContentDialog

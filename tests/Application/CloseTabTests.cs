@@ -2,18 +2,18 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.World;
-using Tellurion.Rendering;
-using Tellurion.ViewModel;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.World;
+using Platosphere.Rendering;
+using Platosphere.ViewModel;
 
-namespace Tellurion.Application.Tests
+namespace Platosphere.Application.Tests
 {
     [TestClass]
     public class CloseTabTests : FileTests
     {
         [ClassCleanup]
-        public static void ReleasePackageFolders() => Tellurion.App.PackageWorkspace.Dispose();
+        public static void ReleasePackageFolders() => Platosphere.App.PackageWorkspace.Dispose();
 
         private static (Main Main, WorldTab[] Tabs) ThreeTabs(int active)
         {
@@ -119,7 +119,7 @@ namespace Tellurion.Application.Tests
             File.WriteAllBytes(PathOf("topo.png"), new byte[] { 1, 2, 3 }); // Never decoded: it fails to load, which is fine here.
             using (FileStream output = File.Create(PathOf("world.ptw")))
                 WorldPackage.Save(output, new WorldSetup() { Geometry = Geometry.Cube, TopographyPath = PathOf("topo.png") });
-            string root = Tellurion.App.PackageWorkspace.Root;
+            string root = Platosphere.App.PackageWorkspace.Root;
             string[] before = Directory.Exists(root) ? Directory.GetDirectories(root) : [];
             (WorldTab tab, _) = await WorldTab.OpenAsync(PathOf("world.ptw"));
             Main main = new Main();

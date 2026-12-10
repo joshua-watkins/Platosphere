@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
-namespace Tellurion.Rendering
+namespace Platosphere.Rendering
 {
     /// <summary>
     /// A camera that orbits a focus point at a given radius.

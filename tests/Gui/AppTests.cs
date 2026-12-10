@@ -4,10 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Windows.Automation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.World;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.World;
 
-namespace Tellurion.Gui.Tests
+namespace Platosphere.Gui.Tests
 {
     /// <summary>
     /// The app as the user sees it: started from its .exe, driven through UI Automation. File dialogs can't be
@@ -24,7 +24,7 @@ namespace Tellurion.Gui.Tests
         [TestInitialize]
         public void CreateFolder()
         {
-            folder = Path.Combine(Path.GetTempPath(), "Tellurion.Gui.Tests", Guid.NewGuid().ToString("N"));
+            folder = Path.Combine(Path.GetTempPath(), "Platosphere.Gui.Tests", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             foreach (string map in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "TestData")))
                 File.Copy(map, Path.Combine(folder, Path.GetFileName(map)));
@@ -116,7 +116,7 @@ namespace Tellurion.Gui.Tests
         {
             app = AppSession.Launch(DataFolder);
 
-            app.WaitForName("Tellurion World Generator");
+            app.WaitForName("Platosphere World Generator");
             Assert.IsTrue(app.IsEnabled("From maps"));
             Assert.IsTrue(app.IsEnabled("Open file..."));
         }
@@ -261,12 +261,12 @@ namespace Tellurion.Gui.Tests
         private bool GenerateIsRunning() => !app.IsEnabled("Generate World");
 
         /// <summary>
-        /// Saves a capture for a person to look at, when the TELLURION_UITEST_CAPTURES environment variable names
+        /// Saves a capture for a person to look at, when the PLATOSPHERE_UITEST_CAPTURES environment variable names
         /// a folder. Tests don't need it; it's for checking how things look.
         /// </summary>
         private void SaveCapture(Bitmap capture, string name)
         {
-            string captures = Environment.GetEnvironmentVariable("TELLURION_UITEST_CAPTURES");
+            string captures = Environment.GetEnvironmentVariable("PLATOSPHERE_UITEST_CAPTURES");
             if (!string.IsNullOrEmpty(captures))
             {
                 Directory.CreateDirectory(captures);
@@ -394,7 +394,7 @@ namespace Tellurion.Gui.Tests
             app.WaitForName("Generate World"); // The remaining tab is shown.
 
             app.CloseTab("Test world");
-            app.WaitForName("Tellurion World Generator");
+            app.WaitForName("Platosphere World Generator");
             Assert.IsEmpty(app.TabNames());
             Assert.IsFalse(app.HasExited);
         }
@@ -433,7 +433,7 @@ namespace Tellurion.Gui.Tests
                 return false;
             }, shown => shown, "the prompt to show again");
             app.Invoke("Save");
-            app.WaitForName("Tellurion World Generator"); // Saved and closed: back to the start.
+            app.WaitForName("Platosphere World Generator"); // Saved and closed: back to the start.
             StringAssert.Contains(File.ReadAllText(setup), "<Tilt>10</Tilt>");
         }
 
@@ -476,7 +476,7 @@ namespace Tellurion.Gui.Tests
         public void ClosingAPackagedWorldsTab_RemovesItsExtractedMaps()
         {
             string package = WritePackage();
-            string workspace = Path.Combine(Path.GetTempPath(), "Tellurion", "Packages");
+            string workspace = Path.Combine(Path.GetTempPath(), "Platosphere", "Packages");
             string[] foldersBefore = Directory.Exists(workspace) ? Directory.GetDirectories(workspace) : [];
             app = AppSession.Launch(DataFolder, package);
             AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
@@ -510,7 +510,7 @@ namespace Tellurion.Gui.Tests
         public void APackagedWorld_OpensFromATemporaryCopy_ThatIsRemovedOnClose()
         {
             string package = WritePackage();
-            string workspace = Path.Combine(Path.GetTempPath(), "Tellurion", "Packages");
+            string workspace = Path.Combine(Path.GetTempPath(), "Platosphere", "Packages");
             string[] foldersBefore = Directory.Exists(workspace) ? Directory.GetDirectories(workspace) : [];
 
             app = AppSession.Launch(DataFolder, package);

@@ -4,17 +4,17 @@ using System.IO;
 using System.IO.Compression;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.World;
-using Tellurion.ViewModel;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.World;
+using Platosphere.ViewModel;
 
-namespace Tellurion.Application.Tests
+namespace Platosphere.Application.Tests
 {
     [TestClass]
     public class WorldTabTests : FileTests
     {
         [ClassCleanup]
-        public static void ReleasePackageFolders() => Tellurion.App.PackageWorkspace.Dispose();
+        public static void ReleasePackageFolders() => Platosphere.App.PackageWorkspace.Dispose();
 
         /// <summary>The settings' notifications; the undo history's aren't what these tests are about.</summary>
         private static List<string> RecordChanges(WorldTab tab)
@@ -286,7 +286,7 @@ namespace Tellurion.Application.Tests
         public async Task SavingAPackagedWorldAsASetupCopiesItsMapsBesideIt()
         {
             // A map that came out of a package lives in the app's temporary workspace.
-            string extracted = Path.Combine(Tellurion.App.PackageWorkspace.CreateFolder(), "topography.png");
+            string extracted = Path.Combine(Platosphere.App.PackageWorkspace.CreateFolder(), "topography.png");
             File.WriteAllText(extracted, "map");
             WorldTab tab = new WorldTab(Geometry.Cube);
             tab.TopographyPicker.Relocate(extracted);

@@ -5,7 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 
-namespace Tellurion.Core.Model.Export
+namespace Platosphere.Core.Model.Export
 {
     /// <summary>
     /// A world's heights as an Unreal Engine landscape heightmap: 16-bit greyscale, plate carrée, a vertex at each
@@ -81,7 +81,7 @@ namespace Tellurion.Core.Model.Export
         {
             (double x, double z) = TrueScale(equatorialRadius, width, range);
             return string.Create(CultureInfo.InvariantCulture, $"""
-                {name}: Unreal Engine landscape heightmap from Tellurion.
+                {name}: Unreal Engine landscape heightmap from Platosphere.
 
                 Size: {width} x {height} vertices ({(width - 1) / 127} x {(height - 1) / 127} components of 127 quads), plate carrée:
                 the left and right columns are both 180° (the date line), the top row the north pole, the bottom the south pole.

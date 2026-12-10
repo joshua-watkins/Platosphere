@@ -2,10 +2,10 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.World;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.World;
 
-namespace Tellurion.Core.Tests
+namespace Platosphere.Core.Tests
 {
     [TestClass]
     public class WorldSetupTests

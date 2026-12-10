@@ -1,7 +1,7 @@
 ﻿<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" 
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:Tellurion">
+    xmlns:local="using:Platosphere">
     <SolidColorBrush Color="#fdf6e3" x:Key="PrimaryBackgroundBrush"/>
     <SolidColorBrush Color="#eee8d5" x:Key="SecondaryBackgroundBrush"/>
     <!-- AKA Comments -->

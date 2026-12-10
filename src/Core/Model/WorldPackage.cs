@@ -4,7 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 
-namespace Tellurion.Core.Model
+namespace Platosphere.Core.Model
 {
     /// <summary>
     /// A packaged world (.ptw): a zip holding the setup and copies of its map images, so it can be moved or shared

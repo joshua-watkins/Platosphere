@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
-using Tellurion.Core.Model.World;
+using Platosphere.Core.Model.World;
 
-namespace Tellurion.ViewModel
+namespace Platosphere.ViewModel
 {
     /// <summary>
     /// The shapes a world's mesh can be built on, by the names the Base lists show. WinUI 3 can't display boxed .NET

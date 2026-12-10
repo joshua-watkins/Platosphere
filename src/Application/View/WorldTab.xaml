@@ -1,9 +1,9 @@
 ﻿<UserControl
-    x:Class="Tellurion.View.WorldTab"
+    x:Class="Platosphere.View.WorldTab"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:v="using:Tellurion.View"
-    xmlns:vm="using:Tellurion.ViewModel">
+    xmlns:v="using:Platosphere.View"
+    xmlns:vm="using:Platosphere.ViewModel">
     <UserControl.Resources>
         <!-- The boxes for typing a slider's value. -->
         <x:Double x:Key="ValueBoxWidth">80</x:Double>

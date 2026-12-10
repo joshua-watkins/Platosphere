@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Tellurion.Core.Model.Import;
-using Tellurion.Core.Model.Procedural;
-using Tellurion.Core.Model.World;
+using Platosphere.Core.Model.Import;
+using Platosphere.Core.Model.Procedural;
+using Platosphere.Core.Model.World;
 
-namespace Tellurion.Core.Model
+namespace Platosphere.Core.Model
 {
     /// <summary>
     /// The shape of a world to generate: the solid its mesh is built on and how finely, the ellipsoid it's wrapped

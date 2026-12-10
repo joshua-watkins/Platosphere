@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
-using Tellurion.Core.Model.Export;
+using Platosphere.Core.Model.Export;
 
-namespace Tellurion.ViewModel
+namespace Platosphere.ViewModel
 {
     /// <summary>The formats File > Export... writes. Saving a world is separate: it keeps the settings, not the mesh.</summary>
     public enum ExportFormat

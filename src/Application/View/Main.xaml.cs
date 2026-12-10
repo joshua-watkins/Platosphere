@@ -3,7 +3,7 @@ using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using Tellurion.ViewModel;
+using Platosphere.ViewModel;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -13,7 +13,7 @@ using Windows.Foundation;
 using Windows.Graphics;
 using Windows.System;
 
-namespace Tellurion.View
+namespace Platosphere.View
 {
     /// <summary>
     /// The window's content: the title bar with its menus, and the open tabs, or the start panel when none are open.
@@ -139,7 +139,7 @@ namespace Tellurion.View
         }
         /// <summary>The names View > App icon shows for <see cref="State.Preferences.AppIcons"/>, in the same order.</summary>
         private static readonly string[] AppIconNames =
-            { "Tellurion logo", "Americas", "Atlantic", "Europe and Africa", "North America", "Asia and Australia", "Pacific",
+            { "Platosphere logo", "Americas", "Atlantic", "Europe and Africa", "North America", "Asia and Australia", "Pacific",
               "Line drawing, coarse", "Line drawing, medium", "Line drawing, fine" };
 
         /// <summary>View > App icon: the logo, one of six views of the Earth or one of three line drawings of it, kept as a preference.</summary>

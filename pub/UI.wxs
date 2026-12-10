@@ -6,7 +6,7 @@
       LICENSE.md, made into RTF by Setup.wixproj, which sets WixUILicenseRtf.
     -->
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
-    <UI Id="TellurionUI">
+    <UI Id="PlatosphereUI">
       <!-- The last page offers to start the app, ticked, after installing (not after a repair or removal). -->
       <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp"
                Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
@@ -16,7 +16,7 @@
     <!--
       Runs the installed exe from the dialog's own process, as the user and not elevated, and doesn't wait for it.
     -->
-    <CustomAction Id="LaunchApp" FileRef="TellurionExe" ExeCommand="" Return="asyncNoWait" />
+    <CustomAction Id="LaunchApp" FileRef="PlatosphereExe" ExeCommand="" Return="asyncNoWait" />
 
     <!-- Drawn from the logo by tools\Make-SetupImages.ps1. -->
     <WixVariable Id="WixUIDialogBmp" Value="Assets\Dialog.bmp" />

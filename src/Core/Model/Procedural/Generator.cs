@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
 
-namespace Tellurion.Core.Model.Procedural
+namespace Platosphere.Core.Model.Procedural
 {
     /// <summary>What a procedural world's map can show.</summary>
     public enum MapLayer

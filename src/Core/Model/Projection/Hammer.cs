@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Tellurion.Core.Model.Projection
+namespace Platosphere.Core.Model.Projection
 {
     /// <summary>
     /// Hammer (Hammer–Aitoff) equal-area projection. The map is a 2:1 ellipse;

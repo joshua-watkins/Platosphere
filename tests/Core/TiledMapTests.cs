@@ -2,10 +2,10 @@ using System;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.Projection;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.Projection;
 
-namespace Tellurion.Core.Tests
+namespace Platosphere.Core.Tests
 {
     [TestClass]
     public class TiledMapTests

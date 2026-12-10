@@ -7,10 +7,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using Windows.Storage;
 using Windows.Storage.Pickers;
-using Tellurion.Core.Model;
-using Tellurion.State;
+using Platosphere.Core.Model;
+using Platosphere.State;
 
-namespace Tellurion.ViewModel
+namespace Platosphere.ViewModel
 {
     public class Main : INotifyPropertyChanged
     {

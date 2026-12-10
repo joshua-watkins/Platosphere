@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Tellurion.Core.Model.World
+namespace Platosphere.Core.Model.World
 {
     internal class PlatonicSolidWorld : World
     {

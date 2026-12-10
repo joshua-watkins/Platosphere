@@ -1,7 +1,7 @@
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 
-namespace Tellurion
+namespace Platosphere
 {
     /// <summary>
     /// The application window. Its one page draws its own title bar, and the window asks to save unsaved changes

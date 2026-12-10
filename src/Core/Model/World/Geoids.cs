@@ -1,4 +1,4 @@
-﻿namespace Tellurion.Core.Model.World
+﻿namespace Platosphere.Core.Model.World
 {
     internal static class Geoids
     {

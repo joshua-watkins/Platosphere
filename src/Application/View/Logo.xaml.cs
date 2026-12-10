@@ -2,7 +2,7 @@ using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace Tellurion.View
+namespace Platosphere.View
 {
     /// <summary>The app's logo, a wireframe globe, drawn as vectors in the theme's colours at any size.</summary>
     public sealed partial class Logo : UserControl

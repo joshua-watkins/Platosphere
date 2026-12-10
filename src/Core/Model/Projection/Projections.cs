@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Tellurion.Core.Model.Projection
+namespace Platosphere.Core.Model.Projection
 {
     /// <summary>The projections a map can be drawn in.</summary>
     public static class Projections

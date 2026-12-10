@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 
-namespace Tellurion.Core.Model
+namespace Platosphere.Core.Model
 {
     /// <summary>
     /// A map of a whole world and the projection it's drawn in, sampled by geographic coordinate. Samples are

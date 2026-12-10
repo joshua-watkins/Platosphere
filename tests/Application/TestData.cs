@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace Tellurion.Application.Tests
+namespace Platosphere.Application.Tests
 {
     /// <summary>
     /// Gives the tests a data folder of their own, so the worlds they open and save never reach the user's recent
@@ -11,11 +11,11 @@ namespace Tellurion.Application.Tests
     [TestClass]
     public static class TestData
     {
-        public static string Folder { get; } = Path.Combine(Path.GetTempPath(), "Tellurion.Application.Tests", "data-" + Guid.NewGuid().ToString("N"));
+        public static string Folder { get; } = Path.Combine(Path.GetTempPath(), "Platosphere.Application.Tests", "data-" + Guid.NewGuid().ToString("N"));
 
         [AssemblyInitialize]
         public static void UseATemporaryDataFolder(TestContext context)
-            => Environment.SetEnvironmentVariable("TELLURION_DATA_FOLDER", Folder);
+            => Environment.SetEnvironmentVariable("PLATOSPHERE_DATA_FOLDER", Folder);
 
         [AssemblyCleanup]
         public static void DeleteIt()

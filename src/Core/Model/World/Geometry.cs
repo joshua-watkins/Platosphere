@@ -1,4 +1,4 @@
-﻿namespace Tellurion.Core.Model.World
+﻿namespace Platosphere.Core.Model.World
 {
     /// <summary>
     /// What a world's mesh is subdivided from: a solid whose faces are split into triangles, each step four times as

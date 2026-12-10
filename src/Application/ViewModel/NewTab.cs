@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.ObjectModel;
 
-namespace Tellurion.ViewModel
+namespace Platosphere.ViewModel
 {
     /// <summary>
     /// The start panel: start a world, open one, or reopen a recent one. It's shown on its own when no tabs are open

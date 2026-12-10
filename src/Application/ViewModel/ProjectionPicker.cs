@@ -10,10 +10,10 @@ using Windows.Storage;
 using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
 using Microsoft.UI.Xaml.Media.Imaging;
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.Import;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.Import;
 
-namespace Tellurion.ViewModel
+namespace Platosphere.ViewModel
 {
     /// <summary>
     /// One of a world's maps: a single image, or (split) the eight tiles A1 to D2 of a map too large for one. Each

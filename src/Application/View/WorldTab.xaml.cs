@@ -6,12 +6,12 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Tellurion.Rendering;
+using Platosphere.Rendering;
 using Vortice.Mathematics;
 using Vortice.WinUI;
 using Windows.Globalization.NumberFormatting;
 
-namespace Tellurion.View
+namespace Platosphere.View
 {
     public sealed partial class WorldTab : UserControl
     {

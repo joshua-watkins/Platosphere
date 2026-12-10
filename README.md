@@ -1,16 +1,16 @@
-# Tellurion
+# Platosphere
 
-**Tellurion World Generator** makes 3D worlds. From a seed, it grows one: tectonic
+**Platosphere World Generator** makes 3D worlds. From a seed, it grows one: tectonic
 plates, climate, erosion, rivers and biomes. From flat maps of a world's
 topography, and optionally its ocean depths and vegetation, it builds one: every
 point raised or lowered by the maps and coloured by them. Either way it's a mesh
 of the whole sphere, shaped to a real ellipsoid. You can look around the result in
 the app and export it for use elsewhere, or make worlds from your own program
-with its library, `Tellurion.Core`.
+with its library, `Platosphere.Core`.
 
-(A tellurion is a clockwork model of the Earth turning and circling the Sun.
-The app was called Plate Carrée, after the map projection, until it did more
-than read maps.)
+(Platosphere: a sphere made from a Platonic solid, which is how the app builds
+every world. It was called Plate Carrée, after the map projection, until it
+did more than read maps, and briefly Tellurion.)
 
 It's the start of a terrain generation engine, and a thought project: a place
 to work out how a world described in two dimensions becomes one you can stand
@@ -251,7 +251,7 @@ there's only the preview. Turning the view doesn't count as an unsaved change
 on its own.
 
 A world file can be opened from the command line,
-`Tellurion.exe path\to\world.xtw`, which is also what double-clicking one
+`Platosphere.exe path\to\world.xtw`, which is also what double-clicking one
 does once the app is installed.
 
 ## Requirements
@@ -270,16 +270,16 @@ easiest way to work on the app, and the **HeatWave** extension opens the
 installer project; neither is needed to build from the command line.
 
 ```powershell
-dotnet build Tellurion.slnx -p:Platform=x64      # or -p:Platform=ARM64
+dotnet build Platosphere.slnx -p:Platform=x64      # or -p:Platform=ARM64
 ```
 
 The app runs straight from its build folder, with nothing to install:
-`src\Application\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\Tellurion.exe`.
+`src\Application\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\Platosphere.exe`.
 
 The solution build also makes the **installer**,
-`pub\bin\x64\Debug\en-US\Tellurion-x64.msi` (or
-`Tellurion-arm64.msi`). It installs the app for all users, by default in
-`Program Files\Tellurion`, adds it to the Start menu, and associates `.xtw`
+`pub\bin\x64\Debug\en-US\Platosphere-x64.msi` (or
+`Platosphere-arm64.msi`). It installs the app for all users, by default in
+`Program Files\Platosphere`, adds it to the Start menu, and associates `.xtw`
 and `.ptw` files with it. Its pages are WiX's standard ones: a welcome, a
 choice of folder, and a last page that can start the app. It's built with **WiX Toolset 7**; building it means
 accepting WiX's Open Source Maintenance Fee EULA, which the project does with
@@ -287,7 +287,7 @@ accepting WiX's Open Source Maintenance Fee EULA, which the project does with
 
 ## The library
 
-`src\Core` is also a NuGet package, **Tellurion.Core**, for making worlds from
+`src\Core` is also a NuGet package, **Platosphere.Core**, for making worlds from
 your own program on .NET 8 or 10, on any platform:
 
 ```csharp
@@ -304,7 +304,7 @@ dotnet pack src\Core\Core.csproj -c Release -o pub\packages
 ## Testing
 
 ```powershell
-dotnet test Tellurion.slnx -p:Platform=x64
+dotnet test Platosphere.slnx -p:Platform=x64
 ```
 
 There are three test projects:
@@ -320,21 +320,21 @@ There are three test projects:
   windows, so they need a signed-in, unlocked desktop. On a build server
   (where `CI` or `TF_BUILD` is set) the project isn't a test project and
   `dotnet test` passes it by; to skip them locally, add
-  `--filter "TestCategory!=UI"`. Set `TELLURION_UITEST_CAPTURES` to a folder
+  `--filter "TestCategory!=UI"`. Set `PLATOSPHERE_UITEST_CAPTURES` to a folder
   to keep screenshots from the tests that take them.
 
 The tests keep their own recent worlds list, so they never change yours. The
-app keeps its list in `%LOCALAPPDATA%\Tellurion`, or in the folder the
-`TELLURION_DATA_FOLDER` environment variable names. The first time Tellurion
-runs, it copies the list and preferences from `%LOCALAPPDATA%\PlateCarree`,
-where the app kept them under its old name.
+app keeps its list in `%LOCALAPPDATA%\Platosphere`, or in the folder the
+`PLATOSPHERE_DATA_FOLDER` environment variable names. The first time Platosphere
+runs, it copies the list and preferences from `%LOCALAPPDATA%\Tellurion` or
+`%LOCALAPPDATA%\PlateCarree`, where the app kept them under its old names.
 
 ## Project layout
 
 | Project | What's in it |
 | --- | --- |
 | `src\Application` | The WinUI 3 app: views, view models, file dialogs. |
-| `src\Core` | The library, Tellurion.Core (a NuGet package), with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation (`WorldGenerator`: from a seed or from maps, in one call), reading PNG maps (`PngReader`), the `.xtw` and `.ptw` formats, and the exports (glTF, OBJ, SVG and heightmaps). |
+| `src\Core` | The library, Platosphere.Core (a NuGet package), with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation (`WorldGenerator`: from a seed or from maps, in one call), reading PNG maps (`PngReader`), the `.xtw` and `.ptw` formats, and the exports (glTF, OBJ, SVG and heightmaps). |
 | `src\Rendering` | The Direct3D 11 renderer (through Vortice), with no UI: it draws to a swap chain the app attaches to its window, or to an image. |
 | `pub` | The WiX installer, `Setup.wixproj`. |
 | `tests\Core`, `tests\Application`, `tests\Gui` | The tests above. |
@@ -344,7 +344,7 @@ where the app kept them under its old name.
 The app's look is generated by the scripts in `tools`:
 
 - **The logo:** `src\Application\Assets\Logo.svg` is the logo as vectors.
-  `tools\Make-AppIcon.ps1` draws the app's icon (`Tellurion.ico`) and its XAML
+  `tools\Make-AppIcon.ps1` draws the app's icon (`Platosphere.ico`) and its XAML
   logo (`View\Logo.xaml`) from it, and `tools\Make-SetupImages.ps1` the
   installer's banner and side image (`pub\Assets`).
 - **The alternative icons:** `src\Application\Assets\Globes` holds six views of the

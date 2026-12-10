@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Tellurion.Core.Model
+namespace Platosphere.Core.Model
 {
     internal struct Vertex : IEquatable<Vertex>
     {

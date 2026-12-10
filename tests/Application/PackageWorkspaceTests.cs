@@ -1,9 +1,9 @@
 using System;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.State;
+using Platosphere.State;
 
-namespace Tellurion.Application.Tests
+namespace Platosphere.Application.Tests
 {
     [TestClass]
     public class PackageWorkspaceTests
@@ -11,7 +11,7 @@ namespace Tellurion.Application.Tests
         private string root;
 
         [TestInitialize]
-        public void CreateRoot() => root = Path.Combine(Path.GetTempPath(), "Tellurion.Core.Tests", Guid.NewGuid().ToString("N"));
+        public void CreateRoot() => root = Path.Combine(Path.GetTempPath(), "Platosphere.Core.Tests", Guid.NewGuid().ToString("N"));
 
         [TestCleanup]
         public void DeleteRoot()

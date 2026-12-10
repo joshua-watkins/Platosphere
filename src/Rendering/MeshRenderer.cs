@@ -11,7 +11,7 @@ using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.Mathematics;
 
-namespace Tellurion.Rendering
+namespace Platosphere.Rendering
 {
     /// <summary>
     /// Renders a <see cref="Mesh"/> with Direct3D 11. It draws either to a composition swap chain, which the host

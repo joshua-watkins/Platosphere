@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Rendering;
+using Platosphere.Rendering;
 using Vortice.Mathematics;
 
-namespace Tellurion.Application.Tests
+namespace Platosphere.Application.Tests
 {
     /// <summary>
     /// Renders off-screen with the WARP software rasterizer, so results don't depend on the GPU, and checks where
@@ -247,11 +247,11 @@ namespace Tellurion.Application.Tests
         /// green elsewhere, so a triangle that interpolated back across the map would show a streak of green.
         /// </summary>
         [TestMethod]
-        [DataRow(Tellurion.Core.Model.World.Geometry.Icosahedron)]
-        [DataRow(Tellurion.Core.Model.World.Geometry.Projection)]
-        public void TexturedWorld_ShowsNoSeamAtTheDateLine(Tellurion.Core.Model.World.Geometry geometry)
+        [DataRow(Platosphere.Core.Model.World.Geometry.Icosahedron)]
+        [DataRow(Platosphere.Core.Model.World.Geometry.Projection)]
+        public void TexturedWorld_ShowsNoSeamAtTheDateLine(Platosphere.Core.Model.World.Geometry geometry)
         {
-            Tellurion.Core.Model.World.World world = Tellurion.Core.Model.World.World.Create(geometry, 4);
+            Platosphere.Core.Model.World.World world = Platosphere.Core.Model.World.World.Create(geometry, 4);
             (float[] vertices, float[] coordinates, int[] indices) = world.GetTexturedBuffers();
             const int textureWidth = 64, textureHeight = 32;
             byte[] texture = new byte[textureWidth * textureHeight * 4];
@@ -383,7 +383,7 @@ namespace Tellurion.Application.Tests
             for (int row = 0; row < height; row++)
                 for (int column = 0; column < width; column++)
                     heights[row * width + column] = (ushort)Math.Round(32767.5 * (1 + Math.Sin(((column + 0.5) / width * 2 - 1) * Math.PI)));
-            Tellurion.Core.Model.World.World world = Tellurion.Core.Model.World.World.Create(Tellurion.Core.Model.World.Geometry.Icosahedron, 5);
+            Platosphere.Core.Model.World.World world = Platosphere.Core.Model.World.World.Create(Platosphere.Core.Model.World.Geometry.Icosahedron, 5);
             float[] vertices = world.GetVertexBuffer(), colors = new float[vertices.Length];
             Array.Fill(colors, 0.5f);
 

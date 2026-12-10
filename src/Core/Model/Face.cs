@@ -1,4 +1,4 @@
-﻿namespace Tellurion.Core.Model
+﻿namespace Platosphere.Core.Model
 {
     internal struct Face
     {

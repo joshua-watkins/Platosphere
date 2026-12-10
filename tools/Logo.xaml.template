@@ -1,5 +1,5 @@
 <UserControl
-    x:Class="Tellurion.View.Logo"
+    x:Class="Platosphere.View.Logo"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     AutomationProperties.AccessibilityView="Raw" IsTabStop="False" SizeChanged="AdjustStroke">

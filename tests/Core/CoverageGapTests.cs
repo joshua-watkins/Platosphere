@@ -2,12 +2,12 @@ using System;
 using System.IO;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.Export;
-using Tellurion.Core.Model.Projection;
-using Tellurion.Core.Model.World;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.Export;
+using Platosphere.Core.Model.Projection;
+using Platosphere.Core.Model.World;
 
-namespace Tellurion.Core.Tests
+namespace Platosphere.Core.Tests
 {
     /// <summary>Behaviour the other test classes didn't reach, found by measuring coverage.</summary>
     [TestClass]

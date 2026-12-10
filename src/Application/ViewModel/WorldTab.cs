@@ -5,12 +5,12 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.Procedural;
-using Tellurion.Core.Model.World;
-using Geometry = Tellurion.Core.Model.World.Geometry;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.Procedural;
+using Platosphere.Core.Model.World;
+using Geometry = Platosphere.Core.Model.World.Geometry;
 
-namespace Tellurion.ViewModel
+namespace Platosphere.ViewModel
 {
     public class WorldTab : Tab
     {

@@ -1,4 +1,4 @@
-namespace Tellurion.Rendering
+namespace Platosphere.Rendering
 {
     public enum MeshType
     {

@@ -1,7 +1,7 @@
-# Tellurion.Core
+# Platosphere.Core
 
 Generates 3D worlds, from a seed or from maps: the library behind the
-Tellurion World Generator app. It has no UI and no platform code, so it runs
+Platosphere World Generator app. It has no UI and no platform code, so it runs
 wherever .NET 8 or .NET 10 does.
 
 - **From a seed:** tectonic plates, climate, erosion, rivers and biomes,
@@ -17,10 +17,10 @@ wherever .NET 8 or .NET 10 does.
 ## A world from a seed
 
 ```csharp
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.Export;
-using Tellurion.Core.Model.Procedural;
-using Tellurion.Core.Model.World;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.Export;
+using Platosphere.Core.Model.Procedural;
+using Platosphere.Core.Model.World;
 
 GeneratedWorld world = WorldGenerator.FromSeed(
     new ProceduralSettings { Seed = 42, PlateCount = 10, LandShare = 0.35f },
@@ -48,7 +48,7 @@ its axial tilt. Its defaults are Earth's.
 ## A world from maps
 
 ```csharp
-using Tellurion.Core.Model.Import;
+using Platosphere.Core.Model.Import;
 
 var maps = new WorldMaps(
     PngReader.Read("topography.png", greyscale: true),

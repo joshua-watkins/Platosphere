@@ -3505,6 +3505,27 @@ from there.
 **Verified:** the ARM64 installer builds with no warnings. Its `LicenseAgreementDlg` holds the RTF made from
 `LICENSE.md`, and Welcome's Next leads to it on a fresh install.
 
+## 80. Tellurion becomes Platosphere
+
+The trademark search in section 79 found a live registration for TELLURION in class 9, and an active project of
+the name on GitHub. You chose **Platosphere** (a sphere made from a Platonic solid, which is how every world is
+built) from names with no NuGet package and no GitHub repository or account of the name. The .com is taken, which
+you said doesn't matter.
+
+- **Everything named Tellurion is now Platosphere**, as section 75 did for Plate Carrée: the solution
+  (`Platosphere.slnx`), every namespace (`Platosphere.Core.Model.…`), the package (`Platosphere.Core`), the app
+  and its exe, the icon file, the installer (`Platosphere-x64.msi`, Program Files\Platosphere), the environment
+  variables (`PLATOSPHERE_DATA_FOLDER`, `PLATOSPHERE_UITEST_CAPTURES`) and the README. The sections above keep
+  the names they had at the time.
+- **The installer's upgrade code stays pinned**, so Platosphere replaces an installed Tellurion or Plate Carrée.
+- **Saved data:** the first run copies `%LOCALAPPDATA%\Tellurion`, or failing that `%LOCALAPPDATA%\PlateCarree`,
+  into `%LOCALAPPDATA%\Platosphere`. A new test checks the more recent name wins when both exist.
+- **Unchanged:** the GitHub URLs (you're renaming the repository), the `.xtw` and `.ptw` extensions, and the
+  Plate Carrée projection's saved name, "PlateCarree".
+
+**Verified:** builds for x64 with no warnings; Core 334 on each framework, Application 199 and Gui 21 pass. The
+installer builds as `Platosphere-x64.msi`, and the package packs as `Platosphere.Core.0.1.0.nupkg`.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

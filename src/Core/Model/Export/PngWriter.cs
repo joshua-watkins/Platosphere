@@ -4,7 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 
-namespace Tellurion.Core.Model.Export
+namespace Platosphere.Core.Model.Export
 {
     /// <summary>
     /// Writes PNG images: 8-bit RGB for textures, and 16-bit greyscale for heightmaps, which Windows' own encoder

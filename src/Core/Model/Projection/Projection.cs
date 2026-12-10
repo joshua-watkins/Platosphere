@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Tellurion.Core.Model.Projection
+namespace Platosphere.Core.Model.Projection
 {
     /// <summary>
     /// Maps between geographic coordinates and normalized image coordinates.

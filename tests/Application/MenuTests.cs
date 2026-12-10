@@ -2,14 +2,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Tellurion.Core.Model;
-using Tellurion.Core.Model.Projection;
-using Tellurion.Core.Model.World;
-using Tellurion.Rendering;
-using Tellurion.State;
-using Tellurion.ViewModel;
+using Platosphere.Core.Model;
+using Platosphere.Core.Model.Projection;
+using Platosphere.Core.Model.World;
+using Platosphere.Rendering;
+using Platosphere.State;
+using Platosphere.ViewModel;
 
-namespace Tellurion.Application.Tests
+namespace Platosphere.Application.Tests
 {
     /// <summary>The menu bar's commands that act on the window's tabs rather than one tab's controls.</summary>
     [TestClass]

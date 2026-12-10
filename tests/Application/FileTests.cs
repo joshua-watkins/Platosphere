@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace Tellurion.Application.Tests
+namespace Platosphere.Application.Tests
 {
     /// <summary>A temporary folder per test, deleted afterwards.</summary>
     public abstract class FileTests
@@ -12,7 +12,7 @@ namespace Tellurion.Application.Tests
         [TestInitialize]
         public void CreateFolder()
         {
-            Folder = Path.Combine(Path.GetTempPath(), "Tellurion.Application.Tests", Guid.NewGuid().ToString("N"));
+            Folder = Path.Combine(Path.GetTempPath(), "Platosphere.Application.Tests", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Folder);
         }
 
