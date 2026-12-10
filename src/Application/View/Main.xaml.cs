@@ -189,7 +189,7 @@ namespace Platosphere.View
         }
 
         /// <summary>The project's home on GitHub, where its README and issues are.</summary>
-        public const string GitHubPage = "https://github.com/joshua-watkins/PlateCarree";
+        public const string GitHubPage = "https://github.com/joshua-watkins/Platosphere";
 
         private void ShowDocumentation(object sender, RoutedEventArgs e) => _ = Launcher.LaunchUriAsync(new Uri(GitHubPage + "#readme"));
 

@@ -17,7 +17,7 @@
     <Product>$(SolutionName)</Product>
     <Authors>Joshua Watkins</Authors>
     <Copyright>Copyright (c) 2026 Joshua Watkins</Copyright>
-    <RepositoryUrl>https://github.com/joshua-watkins/PlateCarree</RepositoryUrl>
+    <RepositoryUrl>https://github.com/joshua-watkins/Platosphere</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <IsPackable>false</IsPackable>
   </PropertyGroup>

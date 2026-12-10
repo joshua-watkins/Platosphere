@@ -3520,8 +3520,9 @@ you said doesn't matter.
 - **The installer's upgrade code stays pinned**, so Platosphere replaces an installed Tellurion or Plate Carrée.
 - **Saved data:** the first run copies `%LOCALAPPDATA%\Tellurion`, or failing that `%LOCALAPPDATA%\PlateCarree`,
   into `%LOCALAPPDATA%\Platosphere`. A new test checks the more recent name wins when both exist.
-- **Unchanged:** the GitHub URLs (you're renaming the repository), the `.xtw` and `.ptw` extensions, and the
-  Plate Carrée projection's saved name, "PlateCarree".
+- **The GitHub repository** is now `joshua-watkins/Platosphere` (you renamed it). The About link, the Help
+  menu's GitHub page and the package's `RepositoryUrl` point there, and so does the local clone's `origin`.
+- **Unchanged:** the `.xtw` and `.ptw` extensions, and the Plate Carrée projection's saved name, "PlateCarree".
 
 **Verified:** builds for x64 with no warnings; Core 334 on each framework, Application 199 and Gui 21 pass. The
 installer builds as `Platosphere-x64.msi`, and the package packs as `Platosphere.Core.0.1.0.nupkg`.
