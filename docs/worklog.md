@@ -3479,8 +3479,8 @@ from there.
 ## 79. The licence, in the app and the installer
 
 - **About:** the licence line, which said none had been chosen, now reads "MIT licence. Copyright © 2026 Joshua
-  Watkins.\" The logo's artwork is licensed for complete, unattributed use, so `LICENSE.md` needs no exception
-  for the logo files.
+  Watkins." The logo's artwork is licensed for complete, unattributed use, so the credit for it is gone: from
+  About and from the comments in the globe icons' SVGs. `LICENSE.md` needs no exception for the logo files.
 - **The installer's licence page is back**, between Welcome and the install folder (section 48 skipped it). It
   shows `LICENSE.md` itself: `Setup.wixproj` turns the file into the RTF WixUI needs (`obj\License.rtf`) and
   hands it over as `WixUILicenseRtf`. A small inline task does the conversion: blank lines separate
