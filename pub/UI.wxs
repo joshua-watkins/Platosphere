@@ -2,15 +2,11 @@
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Fragment>
     <!--
-      The installer's pages: WiX's InstallDir set, which lets the user choose the install folder. It has no licence
-      yet, so its licence page is skipped: Welcome goes straight to the folder, and the folder's Back to Welcome.
-      Windows Installer follows the last NewDialog event of a button, so these, ordered after WixUI's own, win.
+      The installer's pages: WiX's InstallDir set: Welcome, the licence, the install folder. The licence page shows
+      LICENSE.md, made into RTF by Setup.wixproj, which sets WixUILicenseRtf.
     -->
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
     <UI Id="TellurionUI">
-      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
-      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
-
       <!-- The last page offers to start the app, ticked, after installing (not after a repair or removal). -->
       <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp"
                Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />

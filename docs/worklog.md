@@ -3475,6 +3475,36 @@ the two READMEs. A `.slnx` can only list a file inside a folder.
 **Verified:** `dotnet sln list` shows the seven projects. The ARM64 build succeeds with no warnings. The x64
 build compiled, but couldn't copy its libraries into the app's folder while a copy of Tellurion was running
 from there.
+
+## 79. The licence, in the app and the installer
+
+- **About:** the licence line, which said none had been chosen, now reads "MIT licence. Copyright © 2026 Joshua
+  Watkins.\" The logo's artwork is licensed for complete, unattributed use, so `LICENSE.md` needs no exception
+  for the logo files.
+- **The installer's licence page is back**, between Welcome and the install folder (section 48 skipped it). It
+  shows `LICENSE.md` itself: `Setup.wixproj` turns the file into the RTF WixUI needs (`obj\License.rtf`) and
+  hands it over as `WixUILicenseRtf`. A small inline task does the conversion: blank lines separate
+  paragraphs, the lines within one are joined so the page wraps them, and `\ { }` are escaped. Changing
+  `LICENSE.md` rewrites the RTF, and WiX rebuilds the MSI because it tracks the files it binds.
+- **The copyright holder**, Joshua Watkins, is confirmed. You'll rename the GitHub repository yourself; the
+  About link, the Help menu's GitHub page and the package's `RepositoryUrl` still point at `PlateCarree`.
+
+**Name checks for Tellurion** (2026-12-10; a search, not legal advice):
+
+- **Trademark:** one live US registration for TELLURION, owned by Tellurion Mobile (Tempe, Arizona): serial
+  97001027, registered 2022-09-27 in class 9, which covers software. Two other filings of theirs are dead.
+  Class 9 overlaps a desktop app, so a lawyer's look is worth it before any commercial release; for a free
+  open-source project the risk is low, but not nil.
+- **Software of the same name:** a popular macOS terminal for AI coding agents on GitHub
+  (`steventsvik/Tellurion`, about 150 stars), and a 2007 planetary visualization at UIC's Electronic
+  Visualization Laboratory, which is close to this app's subject. Nothing named Tellurion in the Microsoft
+  Store turned up.
+- **NuGet:** `Tellurion` and `Tellurion.Core` are both free. `Tellurian.Geospatial` (with an *a*) exists.
+- **Domains:** `tellurion.com` (registered since 1998), `.app`, `.dev`, `.org` and `.io` are all taken.
+
+**Verified:** the ARM64 installer builds with no warnings. Its `LicenseAgreementDlg` holds the RTF made from
+`LICENSE.md`, and Welcome's Next leads to it on a fresh install.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

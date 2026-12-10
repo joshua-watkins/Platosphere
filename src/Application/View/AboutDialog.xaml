@@ -20,7 +20,7 @@
         <StackPanel Spacing="4">
             <TextBlock Text="Licence" Style="{StaticResource BodyStrongTextBlockStyle}"/>
             <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource SecondaryContentBrush}"
-                       Text="No licence has been chosen yet: all rights are reserved by the author."/>
+                       Text="MIT licence. Copyright © 2026 Joshua Watkins."/>
         </StackPanel>
         <StackPanel Spacing="4">
             <TextBlock Text="Built with" Style="{StaticResource BodyStrongTextBlockStyle}"/>

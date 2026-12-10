@@ -48,4 +48,38 @@
     <RemoveDir Directories="$(IntermediateOutputPath)publish\" />
   </Target>
 
+  <!--
+    The licence page shows the repository's LICENSE.md, which WixUI needs as RTF. Blank lines separate its
+    paragraphs, and the lines within one are joined, so the page wraps them to its own width. RTF's special
+    characters (\ { }) are escaped; the file is plain ASCII. The RTF is rewritten only when LICENSE.md changes,
+    and the installer is rebuilt when the RTF does, because WiX tracks the files it binds.
+  -->
+  <PropertyGroup>
+    <LicenseFile>$(MSBuildThisFileDirectory)..\LICENSE.md</LicenseFile>
+    <LicenseRtf>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'License.rtf'))</LicenseRtf>
+  </PropertyGroup>
+  <UsingTask TaskName="MarkdownToRtf" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Source ParameterType="System.String" Required="true" />
+      <Destination ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var text = File.ReadAllText(Source).Trim();
+        text = Regex.Replace(text, @"[\\{}]", @"\$&");
+        text = Regex.Replace(text, @"\r?\n(\s*\r?\n)+", @"\par\par ");
+        text = Regex.Replace(text, @"\r?\n", " ");
+        Directory.CreateDirectory(Path.GetDirectoryName(Destination));
+        File.WriteAllText(Destination, @"{\rtf1\ansi\deff0{\fonttbl{\f0\fswiss Segoe UI;}}\f0\fs17 " + text + @"\par}");
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="MakeLicenseRtf" BeforeTargets="CoreCompile" Inputs="$(LicenseFile)" Outputs="$(LicenseRtf)">
+    <MarkdownToRtf Source="$(LicenseFile)" Destination="$(LicenseRtf)" />
+    <ItemGroup>
+      <BindVariable Include="WixUILicenseRtf=$(LicenseRtf)" />
+    </ItemGroup>
+  </Target>
+
 </Project>
