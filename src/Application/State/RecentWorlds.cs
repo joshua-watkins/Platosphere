@@ -19,10 +19,22 @@ namespace Platosphere.State
         private List<string> paths = new List<string>();
 
         /// <param name="file">Where the list is kept. It needn't exist yet; its folder is created when it's saved.</param>
-        public RecentWorlds(string file)
+        /// <param name="defaults">
+        /// What the list starts with when there's no file yet, the first time the app runs: the worlds it comes with,
+        /// in order. The worlds opened and saved later push them off the end, and once removed they stay removed.
+        /// </param>
+        public RecentWorlds(string file, IEnumerable<string> defaults = null)
         {
             this.file = Path.GetFullPath(file ?? throw new ArgumentNullException(nameof(file)));
             Reload();
+            if (defaults != null && !File.Exists(this.file))
+            {
+                foreach (string path in defaults.Select(Path.GetFullPath))
+                    if (paths.Count < MaxCount && !paths.Any(p => SamePath(p, path)))
+                        paths.Add(path);
+                if (paths.Count > 0)
+                    SaveAndNotify();
+            }
         }
 
         /// <summary>Full paths, newest first.</summary>

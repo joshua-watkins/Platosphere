@@ -110,6 +110,11 @@ opened or saved. Each world is a tab; **+** opens a new tab with the same
 panel, and each tab's **×** closes it (File > Close tab, Ctrl+W, does the
 same). With every tab closed, the start panel comes back.
 
+The installed app comes with five worlds, which start the **Recent** list: Earth (a packaged world, built from
+maps) and four grown from seeds, Beauty, Northern, Balanced and Southern. The worlds you open and save
+push them off the list. They can be changed and saved elsewhere, but not saved over: Save asks where to save.
+They're installed in the app's `Worlds` folder, from `pub\Worlds`.
+
 A dot after a tab's name means it has unsaved changes. Closing it, or the
 window, asks whether to save them first.
 

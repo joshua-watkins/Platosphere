@@ -52,10 +52,13 @@ namespace Platosphere
             }
         }
 
+        /// <summary>The worlds the app comes with, in the Worlds folder beside it once installed.</summary>
+        public static State.DefaultWorlds DefaultWorlds { get; } = new State.DefaultWorlds(System.IO.Path.Combine(AppContext.BaseDirectory, "Worlds"));
+
         private static State.RecentWorlds recentWorlds;
-        /// <summary>The worlds opened or saved most recently, kept between runs.</summary>
+        /// <summary>The worlds opened or saved most recently, kept between runs. The first run starts it with the default worlds.</summary>
         public static State.RecentWorlds RecentWorlds
-            => recentWorlds ??= new State.RecentWorlds(System.IO.Path.Combine(DataFolder, "recent.txt"));
+            => recentWorlds ??= new State.RecentWorlds(System.IO.Path.Combine(DataFolder, "recent.txt"), DefaultWorlds.Paths);
 
         private static State.Preferences preferences;
         /// <summary>The app's own settings, such as its icon, kept between runs.</summary>

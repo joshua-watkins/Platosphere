@@ -3649,6 +3649,45 @@ major.minor.days-since-2000.revision, all in UTC; I checked against a test packa
 **Verified:** builds with no warnings; Core 334 on each framework, Application 200 and Gui 21 pass. The exe,
 Core and Rendering show the same version, and the MSI's ProductVersion is the exe's. Once, a solution build's
 installer step failed with files missing from the app's publish folder; it didn't recur in three more solution builds.
+(It was the editor: section 87.)
+
+## 87. The installer's publish folder vanishing mid-build
+
+**Solution builds sometimes failed in the installer step**, with the app's files missing from its publish folder
+or WiX's cabinet step crashing ("The pipe is being closed"). After the failures the folder was gone entirely,
+though the build had emptied it only once, at its start. The cause was the editor: VS Code's C# tooling runs
+background (design-time) builds of each project whenever a project file changes, and for Setup.wixproj that ran
+`CleanAppPublish`, which empties the folder. Updating Setup.wixproj's timestamp after a good build deleted the
+folder within 10 seconds. That's why the failures followed edits to the installer or `Directory.Build.props`.
+`CleanAppPublish` now skips design-time builds (`DesignTimeBuild`), which publish nothing anyway; the folder now
+survives the same test. One build also failed once on a locked resource file (`PRI175`, MakePri) in the app
+project; it didn't recur.
+
+## 88. Default worlds
+
+**The installed app comes with five worlds, which start the recent list**: Earth (a packaged world from maps,
+7.1 MB with its three 4096 x 2048 maps) and four grown from seeds (Beauty, Northern, Balanced and Southern, under
+1 KB each), as you supplied them. They're in `pub\Worlds`, copied from your desktop, and the installer puts them
+in a `Worlds` folder beside the app. A build that isn't installed has none.
+
+- **The recent list:** the first run, with no list yet, starts it with them in the order you gave, Earth first.
+  Worlds you open and save push them off the end, as any older entry; removed or cleared, they stay gone, since
+  the list is then written. With no default worlds (a build that isn't installed) the list isn't written, so an
+  install can still start it later. An existing list isn't changed, so to see them on a machine that already has
+  one, delete `%LOCALAPPDATA%\Platosphere\recent.txt`.
+- **Not saved over:** saving a default world always asks where (Save works as Save As), and choosing the default
+  worlds' folder is refused with a message. The installed folder is read-only to a user anyway; this makes the
+  rule the app's, not only Windows'.
+- **Opening one leaves its place on the list**, so the defaults don't jump to the top and the user's own worlds
+  still push them out. One that's been taken off the list goes back on top when opened, as any world.
+- **The order** is in `State\DefaultWorlds.cs` (`FileNames`); a test checks that `pub\Worlds` holds exactly those
+  files, that each reads, and that Earth brings its three maps. Decoding the maps needs the app's UI thread, so
+  the tests don't; you've opened Earth in the app.
+- **No credit for the maps:** they're public domain, and nothing suggests NASA endorses the app, as you decided.
+
+**Verified:** builds with no warnings; Core 334 on each framework, Application 212 (12 new) and Gui 21 pass. The
+MSI holds the five worlds in `INSTALLFOLDER\Worlds`. Earth's saved view is textured (`textured="true"`) since
+your re-save.
 
 ## Considerations for your review (third round)
 

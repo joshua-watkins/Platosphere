@@ -113,6 +113,17 @@ namespace Platosphere.ViewModel
             return recent;
         }
 
+        private DefaultWorlds defaults;
+        /// <summary>
+        /// The worlds the app comes with, which can be saved elsewhere but not over. By default the app's own; tests
+        /// give their own.
+        /// </summary>
+        public DefaultWorlds Defaults
+        {
+            get => defaults ??= App.DefaultWorlds;
+            set => defaults = value;
+        }
+
         private void RefreshRecentWorlds(object sender, EventArgs e)
         {
             recentWorlds ??= new ObservableCollection<RecentWorld>();
@@ -180,14 +191,18 @@ namespace Platosphere.ViewModel
         }
 
         /// <summary>
-        /// Saves a world tab to its file, or asks where first if it has none (or <paramref name="choosePath"/>).
-        /// Returns false if the user cancelled the dialog. Failures throw.
+        /// Saves a world tab to its file, or asks where first if it has none, if it's one of the default worlds, or if
+        /// <paramref name="choosePath"/>. Returns false if the user cancelled the dialog. Failures throw, including
+        /// choosing the default worlds' folder.
         /// </summary>
         private async Task<bool> SaveAsync(WorldTab worldTab, bool choosePath)
         {
-            string path = choosePath || worldTab.SaveFilePath == null ? await PickSavePath(worldTab) : worldTab.SaveFilePath;
+            string path = choosePath || worldTab.SaveFilePath == null || Defaults.Contains(worldTab.SaveFilePath)
+                ? await PickSavePath(worldTab) : worldTab.SaveFilePath;
             if (path == null)
                 return false;
+            if (Defaults.Contains(path))
+                throw new InvalidOperationException("The worlds that come with the app can't be saved over. Save it in another folder.");
             await worldTab.SaveAsync(path);
             Recent.Add(path);
             return true;
@@ -300,13 +315,15 @@ namespace Platosphere.ViewModel
 
         /// <summary>
         /// Opens a world file in a new tab, in <paramref name="replacing"/>'s place if that's given and still open,
-        /// and puts it at the top of the recent list.
+        /// and puts it at the top of the recent list. A default world already on the list keeps its place, so the
+        /// worlds the user opens and saves still push the defaults off the end.
         /// </summary>
         public async Task OpenFileAsync(string path, Tab replacing = null)
         {
             (WorldTab tab, List<string> problems) = await WorldTab.OpenAsync(path);
             Replace(replacing, tab);
-            Recent.Add(path);
+            if (!Defaults.Contains(path) || !Recent.Paths.Any(p => string.Equals(p, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase)))
+                Recent.Add(path);
             if (problems.Count > 0)
                 await App.ShowMessageAsync("Some maps couldn't be loaded", string.Join("\n\n", problems));
         }

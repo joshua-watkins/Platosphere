@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<World version="1">
+  <Name></Name>
+  <Geometry>Octahedron</Geometry>
+  <Resolution auto="false">8</Resolution>
+  <Tilt>23.44</Tilt>
+  <Ellipsoid name="WGS84" a="6378.137" b="6378.137" c="6356.752" />
+  <Heights highest="8.848" deepest="8" />
+  <View latitude="8.796641" longitude="-25.730158" textured="true" relief="true" exaggeration="10" distance="30021.611" />
+  <Procedural seed="493984399" landShare="0.29" plates="14" roughness="0.5" erosionPasses="30">
+    <Stages noise="true" plates="true" climate="true" erosion="true" bake="true" />
+  </Procedural>
+  <Maps>
+    <Topography brightIsHigh="true" projection="PlateCarree" split="false" />
+    <Bathymetry brightIsDeep="false" projection="PlateCarree" split="false" />
+    <Vegetation projection="PlateCarree" split="false" />
+  </Maps>
+</World>

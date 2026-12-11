@@ -46,5 +46,13 @@
         <Exclude Files="!(bindpath.Application)**\*.pdb" />
       </Files>
     </ComponentGroup>
+
+    <!--
+      The worlds the app comes with (pub\Worlds), in a Worlds folder beside it. The first run puts them on the recent
+      list; they can be saved elsewhere, not over (State\DefaultWorlds.cs).
+    -->
+    <ComponentGroup Id="DefaultWorlds" Directory="INSTALLFOLDER" Subdirectory="Worlds">
+      <Files Include="$(sys.SOURCEFILEDIR)Worlds\*" />
+    </ComponentGroup>
   </Fragment>
 </Wix>

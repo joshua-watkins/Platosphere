@@ -35,6 +35,7 @@
     <Feature Id="Main">
       <ComponentGroupRef Id="AppComponents" />
       <ComponentGroupRef Id="ApplicationFiles" />
+      <ComponentGroupRef Id="DefaultWorlds" />
     </Feature>
   </Package>
 </Wix>
