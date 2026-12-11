@@ -48,41 +48,7 @@ namespace Platosphere
                 string folder = Environment.GetEnvironmentVariable("PLATOSPHERE_DATA_FOLDER");
                 if (!string.IsNullOrEmpty(folder))
                     return folder;
-                string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                folder = System.IO.Path.Combine(local, "Platosphere");
-                // The most recent name first: once the folder exists, the second copy does nothing.
-                CopyDataFolder(System.IO.Path.Combine(local, "Tellurion"), folder);
-                CopyDataFolder(System.IO.Path.Combine(local, "PlateCarree"), folder);
-                return folder;
-            }
-        }
-
-        /// <summary>
-        /// The app was called Plate Carrée, then Tellurion, before it was Platosphere, and kept its files in a folder
-        /// of each name. The first time Platosphere looks for its own folder and there isn't one, an old folder's
-        /// files are copied into it, so the recent worlds and preferences carry over. They're copied, not moved, so
-        /// nothing is lost if the copy fails partway; a file that can't be copied is left behind.
-        /// </summary>
-        public static void CopyDataFolder(string oldFolder, string newFolder)
-        {
-            if (System.IO.Directory.Exists(newFolder) || !System.IO.Directory.Exists(oldFolder))
-                return;
-            try
-            {
-                System.IO.Directory.CreateDirectory(newFolder);
-                foreach (string file in System.IO.Directory.GetFiles(oldFolder))
-                {
-                    try
-                    {
-                        System.IO.File.Copy(file, System.IO.Path.Combine(newFolder, System.IO.Path.GetFileName(file)));
-                    }
-                    catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
-                    {
-                    }
-                }
-            }
-            catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
-            {
+                return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Platosphere");
             }
         }
 

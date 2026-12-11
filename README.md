@@ -325,9 +325,7 @@ There are three test projects:
 
 The tests keep their own recent worlds list, so they never change yours. The
 app keeps its list in `%LOCALAPPDATA%\Platosphere`, or in the folder the
-`PLATOSPHERE_DATA_FOLDER` environment variable names. The first time Platosphere
-runs, it copies the list and preferences from `%LOCALAPPDATA%\Tellurion` or
-`%LOCALAPPDATA%\PlateCarree`, where the app kept them under its old names.
+`PLATOSPHERE_DATA_FOLDER` environment variable names.
 
 ## Project layout
 

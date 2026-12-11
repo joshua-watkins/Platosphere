@@ -3558,6 +3558,9 @@ Application 203 and Gui 21 pass.
   no longer open, and the installer no longer registers those extensions. An older file can be opened again by
   renaming it to the new extension: the contents are the same, except that a package's `world.xtw` must be
   renamed inside the zip to `world.xwd`.
+- **The old data folders aren't copied any more**, also at your request: the app no longer looks in
+  `%LOCALAPPDATA%\Tellurion` or `%LOCALAPPDATA%\PlateCarree` (sections 75 and 80), so a first run starts with
+  an empty recent list and the default preferences. The old folders are left where they are.
 - **The descriptions** in the About dialog and the installer (Start menu shortcut, Programs and Features) said
   the app builds worlds from maps. They now lead with growing a world from a seed, as the README does.
 - **The package icon:** `Make-AppIcon.ps1` also draws `src\Core\icon.png`, Latitudes at 128 pixels, which
