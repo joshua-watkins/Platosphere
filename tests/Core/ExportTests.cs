@@ -46,7 +46,7 @@ namespace Platosphere.Core.Tests
             MemoryStream raw = new MemoryStream();
             new ZLibStream(idat, CompressionMode.Decompress).CopyTo(raw);
             byte[] filtered = raw.ToArray();
-            int bpp = (colourType == 2 ? 3 : 1) * bitDepth / 8, stride = width * bpp;
+            int bpp = (colourType switch { 2 => 3, 6 => 4, _ => 1 }) * bitDepth / 8, stride = width * bpp;
             byte[] pixels = new byte[stride * height];
             for (int row = 0; row < height; row++)
             {
@@ -87,6 +87,18 @@ namespace Platosphere.Core.Tests
             var png = ReadPng(stream.ToArray());
             Assert.AreEqual((2, 2, 8, 2), (png.Width, png.Height, png.BitDepth, png.ColourType));
             CollectionAssert.AreEqual(new byte[] { 3, 2, 1, 30, 20, 10, 120, 110, 100, 9, 8, 7 }, png.Pixels);
+        }
+
+        [TestMethod]
+        public void PngRgba_KeepsTransparency()
+        {
+            byte[] bgra = { 1, 2, 3, 255, 10, 20, 30, 128, 100, 110, 120, 0, 7, 8, 9, 255 };
+            MemoryStream stream = new MemoryStream();
+            PngWriter.WriteRgbaFromBgra(stream, bgra, 2, 2);
+
+            var png = ReadPng(stream.ToArray());
+            Assert.AreEqual((2, 2, 8, 6), (png.Width, png.Height, png.BitDepth, png.ColourType));
+            CollectionAssert.AreEqual(new byte[] { 3, 2, 1, 255, 30, 20, 10, 128, 120, 110, 100, 0, 9, 8, 7, 255 }, png.Pixels);
         }
 
         #endregion

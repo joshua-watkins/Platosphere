@@ -3689,6 +3689,33 @@ in a `Worlds` folder beside the app. A build that isn't installed has none.
 MSI holds the five worlds in `INSTALLFOLDER\Worlds`. Earth's saved view is textured (`textured="true"`) since
 your re-save.
 
+## 89. Recent worlds as a row of pictures
+
+**The start panel's Recent list is now a row of cards, scrolling sideways**: each world's picture as last seen,
+with its name below, an × to remove it, and its full path as the tooltip. A world with no picture shows its file
+name in the picture's place, as you asked.
+
+- **The cache** (`State\WorldPreviews.cs`): `%LOCALAPPDATA%\Platosphere\Previews`, as you chose, one 384-pixel
+  PNG per world, named by a hash of its full path, so the world files are unchanged. A moved world loses its
+  picture until it's next seen. Each run deletes the pictures of worlds that are neither on the list nor default
+  worlds.
+- **When a picture is taken:** when a world is saved, when its tab closes and when the window closes, but only of
+  a generated world (`WorldTab.CapturePreview`): the renderer draws it off-screen with the view's camera, tilt and
+  relief, on a transparent background, so the card's colour shows around the globe.
+- **The default worlds' pictures** are in `pub\Worlds\Previews`, and the installer puts them in
+  `Worlds\Previews`. An installer for every user can't write to each user's own folder, so the app copies them
+  into the cache when it runs, unless a world already has a picture (one taken since).
+- **Making those pictures:** `tools\Make-WorldPreviews.ps1` runs `Platosphere.exe --preview <world> <picture>`,
+  which opens and generates the world with no window, saves its picture and exits (0 if saved, 1 if not). It runs
+  in the app because reading maps needs its UI thread. The pictures use each world's saved camera, so Earth's is
+  a close-up of North America, as you saved it; the seeded worlds were saved fully zoomed out, so their globes
+  fill about half the card.
+- **Core:** `PngWriter.WriteRgbaFromBgra`, for the transparency.
+
+**Verified:** builds with no warnings; Core 335 on each framework, Application 219 (7 new) and Gui 21 pass. I
+looked at the panel in the app with the five default worlds and one without a picture: the cards show the
+pictures and the file name, and the row scrolls to the sixth.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

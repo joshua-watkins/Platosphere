@@ -105,15 +105,17 @@ world is built from the settings at the moment you pressed Generate.
 ## Using the app
 
 The app opens to the start panel. Start a world **From maps** or
-**Procedural** (from a random seed), open a saved one, or pick one from the **Recent** list of worlds you've
-opened or saved. Each world is a tab; **+** opens a new tab with the same
+**Procedural** (from a random seed), open a saved one, or pick one from the **Recent** row of worlds you've
+opened or saved: each card shows the world as you last saw it, or its file name if it hasn't been generated
+since. The pictures are kept in `%LOCALAPPDATA%\Platosphere\Previews`. Each world is a tab; **+** opens a new tab with the same
 panel, and each tab's **×** closes it (File > Close tab, Ctrl+W, does the
 same). With every tab closed, the start panel comes back.
 
 The installed app comes with five worlds, which start the **Recent** list: Earth (a packaged world, built from
 maps) and four grown from seeds, Beauty, Northern, Balanced and Southern. The worlds you open and save
 push them off the list. They can be changed and saved elsewhere, but not saved over: Save asks where to save.
-They're installed in the app's `Worlds` folder, from `pub\Worlds`.
+They're installed in the app's `Worlds` folder, from `pub\Worlds`, with their pictures in `Worlds\Previews`
+(drawn by `tools\Make-WorldPreviews.ps1`, which runs `Platosphere.exe --preview <world> <picture.png>`).
 
 A dot after a tab's name means it has unsaved changes. Closing it, or the
 window, asks whether to save them first.

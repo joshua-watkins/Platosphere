@@ -54,5 +54,12 @@
     <ComponentGroup Id="DefaultWorlds" Directory="INSTALLFOLDER" Subdirectory="Worlds">
       <Files Include="$(sys.SOURCEFILEDIR)Worlds\*" />
     </ComponentGroup>
+    <!--
+      Their pictures for the recent list (tools\Make-WorldPreviews.ps1). The app copies them into each user's own
+      cache, %LOCALAPPDATA%\Platosphere\Previews, which an installer for every user can't write to.
+    -->
+    <ComponentGroup Id="DefaultWorldPreviews" Directory="INSTALLFOLDER" Subdirectory="Worlds\Previews">
+      <Files Include="$(sys.SOURCEFILEDIR)Worlds\Previews\*.png" />
+    </ComponentGroup>
   </Fragment>
 </Wix>

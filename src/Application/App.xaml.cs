@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -60,6 +61,26 @@ namespace Platosphere
         public static State.RecentWorlds RecentWorlds
             => recentWorlds ??= new State.RecentWorlds(System.IO.Path.Combine(DataFolder, "recent.txt"), DefaultWorlds.Paths);
 
+        private static State.WorldPreviews worldPreviews;
+        /// <summary>
+        /// The pictures of worlds as last seen, for the recent list, in the data folder's Previews. The first time
+        /// it's used in a run, the default worlds get the pictures that come with them, and the pictures of worlds no
+        /// longer on the list are deleted.
+        /// </summary>
+        public static State.WorldPreviews WorldPreviews
+        {
+            get
+            {
+                if (worldPreviews == null)
+                {
+                    worldPreviews = new State.WorldPreviews(System.IO.Path.Combine(DataFolder, "Previews"));
+                    worldPreviews.AddDefaults(DefaultWorlds);
+                    worldPreviews.RemoveAllBut(RecentWorlds.Paths.Concat(DefaultWorlds.Paths));
+                }
+                return worldPreviews;
+            }
+        }
+
         private static State.Preferences preferences;
         /// <summary>The app's own settings, such as its icon, kept between runs.</summary>
         public static State.Preferences Preferences
@@ -80,14 +101,59 @@ namespace Platosphere
         protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
             PackageWorkspace.RemoveUnused(); // Left behind by copies of the app that crashed.
+            // Unpackaged apps don't get the command line in args.Arguments, so read the process's own.
+            string[] commandLine = Environment.GetCommandLineArgs();
+            if (commandLine.Length == 4 && commandLine[1] == "--preview")
+            {
+                MakePreviewAndExit(commandLine[2], commandLine[3]);
+                return;
+            }
             MainWindow = new MainWindow();
             MainWindow.Closed += (sender, e) => PackageWorkspace.Dispose();
             // A setup file passed on the command line (or by double-clicking an associated file) opens directly.
-            // Unpackaged apps don't get it in args.Arguments, so read the process's own command line.
-            string[] commandLine = Environment.GetCommandLineArgs();
             if (commandLine.Length > 1 && System.IO.File.Exists(commandLine[1]))
                 MainWindow.MainPage.OpenAtStartup(System.IO.Path.GetFullPath(commandLine[1]));
             MainWindow.Activate();
+        }
+
+        /// <summary>
+        /// Platosphere.exe --preview &lt;world&gt; &lt;picture.png&gt;: opens the world, generates it and saves its
+        /// picture as the recent list shows it, with no window, then exits: 0 if the picture was saved, 1 if not.
+        /// tools\Make-WorldPreviews.ps1 uses it for the default worlds' pictures. It runs here, on the UI thread,
+        /// because reading maps needs it.
+        /// </summary>
+        private static async void MakePreviewAndExit(string worldPath, string picturePath)
+        {
+            int exitCode = 1;
+            try
+            {
+                (ViewModel.WorldTab tab, var problems) = await ViewModel.WorldTab.OpenAsync(System.IO.Path.GetFullPath(worldPath));
+                foreach (string problem in problems)
+                    Console.Error.WriteLine(problem);
+                using Rendering.MeshRenderer renderer = new Rendering.MeshRenderer();
+                // What the view gives the renderer (View\WorldTab.xaml.cs): the saved camera, the tilt and the relief.
+                tab.Camera = renderer.Camera;
+                tab.Renderer = renderer;
+                renderer.ModelTransform = System.Numerics.Matrix4x4.CreateRotationX(MathF.PI * tab.Tilt / 180f);
+                renderer.ReliefExaggeration = tab.ReliefExaggeration;
+                await tab.GenerateWorld.ExecuteAsync(renderer);
+                byte[] pixels = problems.Count == 0 ? tab.CapturePreview(State.WorldPreviews.Size) : null;
+                if (pixels != null)
+                {
+                    using (System.IO.FileStream stream = System.IO.File.Create(picturePath))
+                        Core.Model.Export.PngWriter.WriteRgbaFromBgra(stream, pixels, State.WorldPreviews.Size, State.WorldPreviews.Size);
+                    exitCode = 0;
+                }
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine(e);
+            }
+            finally
+            {
+                PackageWorkspace.Dispose();
+            }
+            Environment.Exit(exitCode);
         }
 
         private static bool isShowingError;

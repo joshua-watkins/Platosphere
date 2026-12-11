@@ -7,7 +7,8 @@ using System.Text;
 namespace Platosphere.Core.Model.Export
 {
     /// <summary>
-    /// Writes PNG images: 8-bit RGB for textures, and 16-bit greyscale for heightmaps, which Windows' own encoder
+    /// Writes PNG images: 8-bit RGB for textures, RGBA for pictures with a transparent background, and 16-bit
+    /// greyscale for heightmaps, which Windows' own encoder
     /// can't be reached for from here. Each row is filtered with Paeth or Up, whichever suits it better, then the
     /// image is deflated, so files stay small without any library.
     /// </summary>
@@ -28,6 +29,24 @@ namespace Platosphere.Core.Model.Export
                     line[3 * x] = bgra[start + 4 * x + 2];
                     line[3 * x + 1] = bgra[start + 4 * x + 1];
                     line[3 * x + 2] = bgra[start + 4 * x];
+                }
+            });
+        }
+
+        /// <summary>Writes an RGBA image from BGRA pixels, top row first, keeping their transparency.</summary>
+        public static void WriteRgbaFromBgra(Stream stream, byte[] bgra, int width, int height)
+        {
+            ArgumentNullException.ThrowIfNull(bgra);
+            CheckSize(width, height, bgra.LongLength, 4);
+            Write(stream, width, height, bitDepth: 8, colourType: 6, bytesPerPixel: 4, (row, line) =>
+            {
+                long start = (long)row * width * 4;
+                for (int x = 0; x < width; x++)
+                {
+                    line[4 * x] = bgra[start + 4 * x + 2];
+                    line[4 * x + 1] = bgra[start + 4 * x + 1];
+                    line[4 * x + 2] = bgra[start + 4 * x];
+                    line[4 * x + 3] = bgra[start + 4 * x + 3];
                 }
             });
         }

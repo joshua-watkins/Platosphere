@@ -62,6 +62,8 @@ namespace Platosphere
         /// </summary>
         private async void ConfirmClose(AppWindow sender, AppWindowClosingEventArgs args)
         {
+            if (!isCloseConfirmed)
+                Page.VM.RememberAllPreviews(); // Each world as last seen, for the recent list next time.
             if (isCloseConfirmed || !Page.VM.HasUnsavedChanges)
                 return;
             args.Cancel = true;

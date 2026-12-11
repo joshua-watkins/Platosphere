@@ -29,24 +29,49 @@
             <TextBlock Text="Recent" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0"/>
             <TextBlock Text="Worlds you open or save will be listed here." Foreground="{ThemeResource SecondaryContentBrush}"
                        Visibility="{x:Bind Path=VM.HasNoRecentWorlds, Mode=OneWay}"/>
+            <!--
+              A row of cards, scrolling sideways: each world's picture as last seen (State\WorldPreviews.cs), or its
+              file name when there's none, with its name below. The full path is the tooltip.
+            -->
             <ListView AutomationProperties.AutomationId="RecentWorlds" AutomationProperties.Name="Recent worlds"
-                      ItemsSource="{x:Bind Path=VM.RecentWorlds}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OpenRecent">
+                      ItemsSource="{x:Bind Path=VM.RecentWorlds}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OpenRecent"
+                      ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                      ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Hidden">
+                <ListView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsStackPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ListView.ItemsPanel>
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                        <Setter Property="Padding" Value="6"/>
+                        <Setter Property="Margin" Value="0,0,6,0"/>
+                    </Style>
+                </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="vm:RecentWorld">
-                        <Grid Padding="0,6" ColumnSpacing="12" ToolTipService.ToolTip="{x:Bind Path=Path}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="{x:Bind Path=Name}" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                                <TextBlock Text="{x:Bind Path=Folder}" Foreground="{ThemeResource SecondaryContentBrush}" TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                            <Button Grid.Column="1" VerticalAlignment="Center" Background="Transparent" BorderThickness="0"
+                        <Grid Width="144" RowSpacing="6" ToolTipService.ToolTip="{x:Bind Path=Path}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="144"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Border CornerRadius="4" Background="{ThemeResource SecondaryBackgroundBrush}">
+                                <Grid>
+                                    <Image Source="{x:Bind v:NewTab.PreviewImage(PreviewPath)}" Stretch="Uniform"
+                                           Visibility="{x:Bind Path=HasPreview}" AutomationProperties.AccessibilityView="Raw"/>
+                                    <TextBlock Text="{x:Bind Path=FileName}" Visibility="{x:Bind Path=HasNoPreview}" Margin="8"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                               TextWrapping="Wrap" Foreground="{ThemeResource SecondaryContentBrush}"/>
+                                </Grid>
+                            </Border>
+                            <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="2" Padding="6"
+                                    Background="{ThemeResource PrimaryBackgroundBrush}" BorderThickness="0" CornerRadius="4"
                                     Click="RemoveRecent" ToolTipService.ToolTip="Remove from the list (the file is kept)"
                                     AutomationProperties.Name="Remove from the list">
-                                <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                                <FontIcon Glyph="&#xE711;" FontSize="10"/>
                             </Button>
+                            <TextBlock Grid.Row="1" Text="{x:Bind Path=Name}" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>

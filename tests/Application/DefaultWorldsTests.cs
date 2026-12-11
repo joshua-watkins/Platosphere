@@ -165,6 +165,9 @@ namespace Platosphere.Application.Tests
             string folder = FindInstallerWorlds();
             CollectionAssert.AreEquivalent(DefaultWorlds.FileNames.ToArray(), Directory.GetFiles(folder).Select(Path.GetFileName).ToArray(),
                 "pub\\Worlds holds exactly the default worlds");
+            CollectionAssert.AreEquivalent(DefaultWorlds.FileNames.Select(name => Path.ChangeExtension(name, ".png")).ToArray(),
+                Directory.GetFiles(Path.Combine(folder, "Previews")).Select(Path.GetFileName).ToArray(),
+                "pub\\Worlds\\Previews holds a picture of each (tools\\Make-WorldPreviews.ps1)");
 
             foreach (string path in new DefaultWorlds(folder).Paths)
             {

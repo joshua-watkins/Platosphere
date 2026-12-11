@@ -124,13 +124,47 @@ namespace Platosphere.ViewModel
             set => defaults = value;
         }
 
+        private WorldPreviews previews;
+        /// <summary>
+        /// The pictures of worlds as last seen, which the recent list shows. By default the app's own cache; tests
+        /// give their own.
+        /// </summary>
+        public WorldPreviews Previews
+        {
+            get => previews ??= App.WorldPreviews;
+            set => previews = value;
+        }
+
         private void RefreshRecentWorlds(object sender, EventArgs e)
         {
             recentWorlds ??= new ObservableCollection<RecentWorld>();
             recentWorlds.Clear();
             foreach (string path in recent.Paths)
-                recentWorlds.Add(new RecentWorld(path));
+                recentWorlds.Add(new RecentWorld(path, Previews.Find(path)));
             ClearRecent?.OnCanExecuteChanged();
+        }
+
+        /// <summary>
+        /// Keeps a picture of a world tab's generated world as it's shown, for the recent list: when it's saved, when
+        /// its tab closes and when the window closes. A world never generated, or never saved, has none to keep.
+        /// </summary>
+        public void RememberPreview(WorldTab tab)
+        {
+            if (tab?.SaveFilePath == null)
+                return;
+            byte[] pixels = tab.CapturePreview(WorldPreviews.Size);
+            if (pixels == null)
+                return;
+            Previews.Save(tab.SaveFilePath, pixels, WorldPreviews.Size, WorldPreviews.Size);
+            if (recent != null)
+                RefreshRecentWorlds(this, EventArgs.Empty);
+        }
+
+        /// <summary>Keeps a picture of every open world: the window is closing.</summary>
+        public void RememberAllPreviews()
+        {
+            foreach (WorldTab tab in OpenTabs.OfType<WorldTab>())
+                RememberPreview(tab);
         }
 
         private ObservableCollection<RecentWorld> recentWorlds;
@@ -205,6 +239,7 @@ namespace Platosphere.ViewModel
                 throw new InvalidOperationException("The worlds that come with the app can't be saved over. Save it in another folder.");
             await worldTab.SaveAsync(path);
             Recent.Add(path);
+            RememberPreview(worldTab);
             return true;
         }
 
@@ -339,6 +374,7 @@ namespace Platosphere.ViewModel
             if (index < 0)
                 return;
 
+            RememberPreview(tab as WorldTab); // While its renderer is still there.
             if (ActiveTab == tab)
                 ActiveTab = OpenTabs.Count == 1 ? null : OpenTabs[index + 1 < OpenTabs.Count ? index + 1 : index - 1];
             OpenTabs.RemoveAt(index);

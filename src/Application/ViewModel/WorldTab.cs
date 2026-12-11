@@ -981,6 +981,26 @@ namespace Platosphere.ViewModel
             packageFolder = null;
         }
 
+        /// <summary>
+        /// The generated world as the view shows it (the same camera, tilt and relief), drawn off-screen as a square
+        /// picture <paramref name="size"/> pixels wide on a transparent background: 32-bit BGRA, top row first. Null
+        /// until a world has been generated, or if it can't be drawn; a picture is never worth an error.
+        /// </summary>
+        public byte[] CapturePreview(int size)
+        {
+            if (GeneratedWorld == null || meshRenderer == null || IsClosed)
+                return null;
+            try
+            {
+                return meshRenderer.RenderToImage(size, size, new Vortice.Mathematics.Color4(0, 0, 0, 0));
+            }
+            catch (Exception e)
+            {
+                System.Diagnostics.Debug.WriteLine($"No preview of {Title}: {e}");
+                return null;
+            }
+        }
+
         /// <summary>The setup this tab would save.</summary>
         public WorldSetup ToSetup() => new WorldSetup()
         {
