@@ -97,7 +97,7 @@ namespace Platosphere
             => preferences ??= new State.Preferences(System.IO.Path.Combine(DataFolder, "preferences.txt"));
 
         /// <summary>
-        /// The icon file for one of <see cref="State.Preferences.AppIcons"/>: the logo's, or a globe's from
+        /// The icon file for one of <see cref="State.Preferences.AppIcons"/>: the logo's (Latitudes), or a globe's from
         /// Assets\Globes.
         /// </summary>
         public static string AppIconFile(string name) => name == State.Preferences.DefaultAppIcon

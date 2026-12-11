@@ -3527,6 +3527,28 @@ you said doesn't matter.
 **Verified:** builds for x64 with no warnings; Core 334 on each framework, Application 199 and Gui 21 pass. The
 installer builds as `Platosphere-x64.msi`, and the package packs as `Platosphere.Core.0.1.0.nupkg`.
 
+## 81. Latitudes, the logo
+
+You chose the medium line drawing as the app's icon and named it **Latitudes**. The old logo (the two-tone
+wireframe globe) and the coarse and fine line drawings are gone; the six views of the Earth stay as the
+alternatives in View > App icon.
+
+- **The drawing** moved from `Assets\Globes\LinesMedium.svg` to `Assets\Latitudes.svg`, which replaces
+  `Logo.svg` as the source of everything drawn from the logo:
+  - the exe's and installer's icon, `Platosphere.ico`, pixel for pixel the same as the old `LinesMedium.ico`;
+  - the logo the app draws in its title bar, start page and About dialog (`View\Logo.xaml`): now one even-odd
+    path in the theme's blue, so the code that outlined the old logo's thin lines at small sizes is gone;
+  - the installer's side image and banner.
+- **The tools** lost their outlining, which only the old logo needed: `Make-AppIcon.ps1` has no
+  `-OutlineUpTo` any more, and `Read-Logo.ps1` reads any drawing of one or more paths.
+- **The installer's side image said "Plate Carrée"**, missed by both renames because `Make-SetupImages.ps1`
+  drew the name itself. It now says Platosphere.
+- **Saved choices:** View > App icon lists Latitudes, then the six globes. A preference naming an icon that's
+  gone ("Logo", "LinesCoarse", "LinesMedium", "LinesFine") reads as Latitudes; a test checks each.
+
+**Verified:** builds for x64 and ARM64 with no warnings, and the installer builds. Core 334 on each framework,
+Application 203 and Gui 21 pass.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

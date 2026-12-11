@@ -23,10 +23,10 @@ namespace Platosphere.Application.Tests
         private string PreferencesFile => Path.Combine(folder, "settings", "preferences.txt");
 
         [TestMethod]
-        public void TheAppIcon_IsTheLogo_UntilChosen_AndIsKept()
+        public void TheAppIcon_IsLatitudes_UntilChosen_AndIsKept()
         {
             Preferences preferences = new Preferences(PreferencesFile);
-            Assert.AreEqual("Logo", preferences.AppIcon);
+            Assert.AreEqual("Latitudes", preferences.AppIcon);
             int changes = 0;
             preferences.Changed += (sender, e) => changes++;
 
@@ -38,15 +38,27 @@ namespace Platosphere.Application.Tests
         }
 
         [TestMethod]
-        public void AnUnknownIcon_IsIgnored_AndReadsAsTheLogo()
+        public void AnUnknownIcon_IsIgnored_AndReadsAsLatitudes()
         {
             Preferences preferences = new Preferences(PreferencesFile);
             preferences.AppIcon = "Mars";
-            Assert.AreEqual("Logo", preferences.AppIcon);
+            Assert.AreEqual("Latitudes", preferences.AppIcon);
 
             Directory.CreateDirectory(Path.GetDirectoryName(PreferencesFile));
             File.WriteAllLines(PreferencesFile, new[] { "AppIcon=Saturn", "Future=kept" });
-            Assert.AreEqual("Logo", new Preferences(PreferencesFile).AppIcon, "from a newer copy of the app");
+            Assert.AreEqual("Latitudes", new Preferences(PreferencesFile).AppIcon, "from a newer copy of the app");
+        }
+
+        [TestMethod]
+        [DataRow("Logo")]
+        [DataRow("LinesCoarse")]
+        [DataRow("LinesMedium")]
+        [DataRow("LinesFine")]
+        public void AnIconThatWasRemoved_ReadsAsLatitudes(string old)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(PreferencesFile));
+            File.WriteAllLines(PreferencesFile, new[] { "AppIcon=" + old });
+            Assert.AreEqual("Latitudes", new Preferences(PreferencesFile).AppIcon);
         }
 
         [TestMethod]
@@ -64,6 +76,8 @@ namespace Platosphere.Application.Tests
         public void EveryIcon_HasItsFiles()
         {
             string assets = FindAssets();
+            Assert.IsTrue(File.Exists(Path.Combine(assets, "Latitudes.svg")), "the logo's drawing");
+            Assert.IsTrue(File.Exists(Path.Combine(assets, "Platosphere.ico")), "the logo's icon");
             foreach (string name in Preferences.AppIcons)
             {
                 if (name == Preferences.DefaultAppIcon)

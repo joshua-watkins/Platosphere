@@ -1,13 +1,12 @@
 <#
 .SYNOPSIS
-    Reads the vector logo, src\Application\Assets\Logo.svg, for the scripts that draw from it (Make-AppIcon.ps1 and
-    Make-SetupImages.ps1). Dot-source it, then call Read-Logo.
+    Reads a vector drawing, such as the logo, src\Application\Assets\Latitudes.svg, for the scripts that draw from
+    it (Make-AppIcon.ps1 and Make-SetupImages.ps1). Dot-source it, then call Read-Logo.
 
 .DESCRIPTION
-    Logo.svg is the logo as vector paths: the globe's back lines (id "back"), then its front lines (id "front"),
-    each one <path> with a fill colour, an optional fill-opacity, an optional fill-rule (nonzero unless it's
-    evenodd, as the alternative globe icons' are) and path data in absolute M, L, C and Z
-    commands (the form it was converted to; this reads only that).
+    The drawing is one or more <path>s, drawn in order, each with a fill colour, an optional fill-opacity, an
+    optional fill-rule (nonzero unless it's evenodd, as the logo's and the globe icons' are) and path data in
+    absolute M, L, C and Z commands (the form they were converted to; this reads only that).
 
     Read-Logo returns the SVG document, its view box (x, y, width, height) and its layers, back first: each a
     System.Drawing GraphicsPath in the SVG's own units, with its colour.

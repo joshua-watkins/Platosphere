@@ -12,14 +12,14 @@
     - Banner.bmp, 493 x 58: the strip along the top of the other pages. Their title and description are drawn
       over its left part, so it's white, with the logo at the right.
 
-    The logo is drawn as Make-AppIcon.ps1 draws the icon: antialiased, from Logo.svg, in its own colours, which
-    read on light and dark backgrounds alike.
+    The logo is drawn as Make-AppIcon.ps1 draws the icon: antialiased, from Latitudes.svg, in its own colour,
+    which reads on light and dark backgrounds alike.
 
     Run it again after changing the logo:  pwsh tools\Make-SetupImages.ps1
 #>
 [CmdletBinding()]
 param(
-    [string] $Logo = (Join-Path $PSScriptRoot '..\src\Application\Assets\Logo.svg'),
+    [string] $Logo = (Join-Path $PSScriptRoot '..\src\Application\Assets\Latitudes.svg'),
     [string] $Output = (Join-Path $PSScriptRoot '..\pub\Assets')
 )
 $ErrorActionPreference = 'Stop'
@@ -46,13 +46,6 @@ function Draw-Logo([System.Drawing.Graphics] $target, [int] $x, [int] $y, [int] 
             $brush = New-Object System.Drawing.SolidBrush $layer.Colour
             $graphics.FillPath($brush, $layer.Path)
             $brush.Dispose()
-            # As in the icon: below 64 pixels the thinnest lines need a fraction of a pixel's outline to show.
-            if ($size -le 64) {
-                $pen = New-Object System.Drawing.Pen $layer.Colour, ([float](0.4 * $supersample / $scale))
-                $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-                $graphics.DrawPath($pen, $layer.Path)
-                $pen.Dispose()
-            }
         }
         $graphics.Dispose()
         $target.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
@@ -90,7 +83,7 @@ $font = New-Object System.Drawing.Font 'Segoe UI', 13, ([System.Drawing.FontStyl
 $format = New-Object System.Drawing.StringFormat
 $format.Alignment = [System.Drawing.StringAlignment]::Center
 $brush = New-Object System.Drawing.SolidBrush $panelText
-$graphics.DrawString("Plate Carr$([char]0xE9)e", $font, $brush, [System.Drawing.RectangleF]::new(0, 64 + $logoSize + 14, $panelWidth, 24), $format)
+$graphics.DrawString('Platosphere', $font, $brush, [System.Drawing.RectangleF]::new(0, 64 + $logoSize + 14, $panelWidth, 24), $format)
 $brush.Dispose(); $font.Dispose(); $format.Dispose(); $graphics.Dispose()
 Save-Bitmap $dialog 'Dialog.bmp'
 $dialog.Dispose()

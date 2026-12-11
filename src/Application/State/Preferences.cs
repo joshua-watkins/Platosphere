@@ -12,13 +12,16 @@ namespace Platosphere.State
     /// </summary>
     public sealed class Preferences
     {
-        /// <summary>The app icons there are: the logo, the six views of the Earth, then three line drawings of it (see Assets\Globes).</summary>
+        /// <summary>
+        /// The app icons there are: the logo, Latitudes, then six views of the Earth (see Assets\Globes). Names saved by
+        /// older copies of the app, such as "Logo" or "LinesMedium", read as the default.
+        /// </summary>
         public static IReadOnlyList<string> AppIcons { get; } = new[]
         {
-            "Logo", "Americas", "Atlantic", "EuropeAfrica", "NorthAmerica", "Asia", "Pacific", "LinesCoarse", "LinesMedium", "LinesFine",
+            "Latitudes", "Americas", "Atlantic", "EuropeAfrica", "NorthAmerica", "Asia", "Pacific",
         };
 
-        public const string DefaultAppIcon = "Logo";
+        public const string DefaultAppIcon = "Latitudes";
 
         private const string AppIconKey = "AppIcon";
 
