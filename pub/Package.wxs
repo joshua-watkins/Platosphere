@@ -21,6 +21,12 @@
     -->
     <Icon Id="Platosphere.ico" SourceFile="!(bindpath.Application)Assets\Platosphere.ico" />
     <Property Id="ARPPRODUCTICON" Value="Platosphere.ico" />
+    <!--
+      The install folder, for Installed apps (InstallLocation). Windows matches the Start menu's shortcut to the
+      installed app by it: without it Start offers no Uninstall, and Installed apps can't find the app's icon.
+      Set once the folder is known, after CostFinalize.
+    -->
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" Sequence="execute" />
 
     <!-- The installer's pages (UI.wxs). -->
     <UIRef Id="PlatosphereUI" />

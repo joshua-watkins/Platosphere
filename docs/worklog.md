@@ -3603,6 +3603,13 @@ chose: little or no scaling up at any display scaling up to 300%, and exactly ha
 **Verified:** builds with no warnings; Core 334 on each framework, Application 200 and Gui 21 pass. The
 installer's copy of the app now opens its window, and the MSI holds `Platosphere.pri`. Whether the
 uninstaller now shows Latitudes needs an install to see.
+
+**After your install:** launching from the last page and from the Start menu works. Installed apps still
+showed no icon, and right-clicking the Start menu shortcut offered no Uninstall. Windows links a Start menu
+entry to its installed app by the app's install location, which Windows Installer only records when the
+package sets `ARPINSTALLLOCATION`; this one didn't. Package.wxs now sets it to the install folder, after
+CostFinalize and before RegisterProduct writes the Installed apps entry. Installed apps finds a desktop app's
+icon the same way, so this may fix the icon too; both need an install to see.
 - **The descriptions** in the About dialog and the installer (Start menu shortcut, Programs and Features) said
   the app builds worlds from maps. They now lead with growing a world from a seed, as the README does.
 - **The package icon:** `Make-AppIcon.ps1` also draws `src\Core\icon.png`, Latitudes at 128 pixels, which
