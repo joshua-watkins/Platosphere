@@ -3,14 +3,17 @@
     Draws the installer's two images from the vector logo: pub\Assets\Banner.bmp and Dialog.bmp.
 
 .DESCRIPTION
-    The installer's dialogs (WiX's WixUI) show two bitmaps of fixed sizes, which Windows Installer stretches with
-    the dialog rather than redrawing:
+    The installer's dialogs (WiX's WixUI) show two bitmaps, which Windows Installer stretches to fit their place
+    in the dialog rather than redrawing. Their places are 493 x 312 and 493 x 58 pixels at 100% display scaling,
+    and grow with it, since the installer is DPI-aware (MSIDPIAWARE, in Package.wxs). So each is drawn -Scale
+    times larger, twice by default: Windows then scales it down, which stays sharp, rather than up, which blurs.
+    Layout below is in pixels at 100%.
 
-    - Dialog.bmp, 493 x 312: the background of the first and last pages. The page's text is drawn over its right
-      part, from about 165 pixels in, so that part stays white. The left part is a panel in Solarized's darkest
-      blue with the logo and the app's name.
-    - Banner.bmp, 493 x 58: the strip along the top of the other pages. Their title and description are drawn
-      over its left part, so it's white, with the logo at the right.
+    - Dialog.bmp: the background of the first and last pages. The page's text is drawn over its right part, from
+      about 165 pixels in, so that part stays white. The left part is a panel in Solarized's darkest blue with the
+      logo and the app's name.
+    - Banner.bmp: the strip along the top of the other pages. Their title and description are drawn over its left
+      part, so it's white, with the logo at the right.
 
     The logo is drawn as Make-AppIcon.ps1 draws the icon: antialiased, from Latitudes.svg, in its own colour,
     which reads on light and dark backgrounds alike.
@@ -20,7 +23,9 @@
 [CmdletBinding()]
 param(
     [string] $Logo = (Join-Path $PSScriptRoot '..\src\Application\Assets\Latitudes.svg'),
-    [string] $Output = (Join-Path $PSScriptRoot '..\pub\Assets')
+    [string] $Output = (Join-Path $PSScriptRoot '..\pub\Assets'),
+    # How many times larger than its place at 100% each image is drawn.
+    [int] $Scale = 2
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Read-Logo.ps1')
@@ -31,7 +36,7 @@ $viewBox = $logoData.ViewBox
 $panelColour = [System.Drawing.ColorTranslator]::FromHtml('#002b36')
 $panelText = [System.Drawing.ColorTranslator]::FromHtml('#93a1a1')
 
-<# Draws the logo into a square of $size pixels at ($x, $y), drawn 4 times larger and scaled down for clean edges. #>
+<# Draws the logo into a square of $size pixels at ($x, $y), in the image's own pixels, drawn 4 times larger and scaled down for clean edges. #>
 function Draw-Logo([System.Drawing.Graphics] $target, [int] $x, [int] $y, [int] $size) {
     $supersample = 4
     $large = New-Object System.Drawing.Bitmap ($size * $supersample), ($size * $supersample), ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
@@ -69,30 +74,30 @@ function Save-Bitmap([System.Drawing.Bitmap] $image, [string] $name) {
 New-Item -ItemType Directory -Force $Output | Out-Null
 
 # The first and last pages' background.
-$dialog = New-Object System.Drawing.Bitmap 493, 312, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+$dialog = New-Object System.Drawing.Bitmap (493 * $Scale), (312 * $Scale), ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
 $graphics = [System.Drawing.Graphics]::FromImage($dialog)
 $graphics.Clear([System.Drawing.Color]::White)
 $panelWidth = 164
 $brush = New-Object System.Drawing.SolidBrush $panelColour
-$graphics.FillRectangle($brush, 0, 0, $panelWidth, 312)
+$graphics.FillRectangle($brush, 0, 0, $panelWidth * $Scale, 312 * $Scale)
 $brush.Dispose()
 $logoSize = 112
-Draw-Logo $graphics ([int](($panelWidth - $logoSize) / 2)) 64 $logoSize
+Draw-Logo $graphics ([int](($panelWidth - $logoSize) / 2 * $Scale)) (64 * $Scale) ($logoSize * $Scale)
 $graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-$font = New-Object System.Drawing.Font 'Segoe UI', 13, ([System.Drawing.FontStyle]::Regular), ([System.Drawing.GraphicsUnit]::Pixel)
+$font = New-Object System.Drawing.Font 'Segoe UI', (13 * $Scale), ([System.Drawing.FontStyle]::Regular), ([System.Drawing.GraphicsUnit]::Pixel)
 $format = New-Object System.Drawing.StringFormat
 $format.Alignment = [System.Drawing.StringAlignment]::Center
 $brush = New-Object System.Drawing.SolidBrush $panelText
-$graphics.DrawString('Platosphere', $font, $brush, [System.Drawing.RectangleF]::new(0, 64 + $logoSize + 14, $panelWidth, 24), $format)
+$graphics.DrawString('Platosphere', $font, $brush, [System.Drawing.RectangleF]::new(0, (64 + $logoSize + 14) * $Scale, $panelWidth * $Scale, 24 * $Scale), $format)
 $brush.Dispose(); $font.Dispose(); $format.Dispose(); $graphics.Dispose()
 Save-Bitmap $dialog 'Dialog.bmp'
 $dialog.Dispose()
 
 # The other pages' top strip: white under the title, with the logo at the right.
-$banner = New-Object System.Drawing.Bitmap 493, 58, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+$banner = New-Object System.Drawing.Bitmap (493 * $Scale), (58 * $Scale), ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
 $graphics = [System.Drawing.Graphics]::FromImage($banner)
 $graphics.Clear([System.Drawing.Color]::White)
-Draw-Logo $graphics (493 - 48 - 8) 5 48
+Draw-Logo $graphics ((493 - 48 - 8) * $Scale) (5 * $Scale) (48 * $Scale)
 $graphics.Dispose()
 Save-Bitmap $banner 'Banner.bmp'
 $banner.Dispose()

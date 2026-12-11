@@ -24,6 +24,12 @@
 
     <!-- The installer's pages (UI.wxs). -->
     <UIRef Id="PlatosphereUI" />
+    <!--
+      Draws the pages at the display's scaling, so text stays sharp. Without it Windows draws them at 100% and
+      stretches the whole window, blurring everything. The images are drawn twice as large to match
+      (tools\Make-SetupImages.ps1).
+    -->
+    <Property Id="MSIDPIAWARE" Value="1" />
 
     <Feature Id="Main">
       <ComponentGroupRef Id="AppComponents" />

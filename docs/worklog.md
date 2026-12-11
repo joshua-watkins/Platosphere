@@ -3566,6 +3566,19 @@ Application 203 and Gui 21 pass.
   "password"). fileinfo.com lists neither `.pxw` nor `.ppw`, so worlds are now `.pxw` (Platosphere Extensible
   World) and `.ppw` (Platosphere Packaged World), and a package holds `world.pxw`. The descriptions stay
   "Extensible World" and "Packaged World". `.xwd` and `.pwd` aren't supported either.
+
+## 83. A sharp installer at high display scaling
+
+You found the installer fuzzy. This machine runs at 150% scaling, and the installer wasn't DPI-aware, so
+Windows drew its pages at 100% and stretched the whole window, text included. Its images were also drawn at
+their 100% size, 493 x 312 and 493 x 58, so even a sharp window would have scaled them up.
+
+- **`MSIDPIAWARE`** (Package.wxs) has Windows Installer draw the pages at the display's scaling.
+- **The images are drawn twice as large** (`Make-SetupImages.ps1 -Scale 2`, the default): 986 x 624 and
+  986 x 116. Windows scales them down to their place, which stays sharp at 150% and is exact at 200%.
+
+**Verified:** the installer builds with `MSIDPIAWARE` set, and the images look right at their new size. I
+haven't opened the installer to see its pages, as that's for you to do.
 - **The descriptions** in the About dialog and the installer (Start menu shortcut, Programs and Features) said
   the app builds worlds from maps. They now lead with growing a world from a seed, as the README does.
 - **The package icon:** `Make-AppIcon.ps1` also draws `src\Core\icon.png`, Latitudes at 128 pixels, which
