@@ -15,8 +15,8 @@
       .mui files use language IDs newer than ICE03 knows (1152, 1153, 1169). Windows Installer only uses a file's
       language to choose between two copies with the same version, so this doesn't affect installing.
       Some .NET runtime files are versioned without a language; that's expected for a self-contained app (ICE60).
-      The installer replaces an installed copy of the same version, which every build is until the app has a
-      version of its own (ICE61; see Package.wxs).
+      The installer replaces an installed copy of the same version, as builds on the same day are (ICE61; see
+      Package.wxs).
     -->
     <SuppressIces>ICE03;ICE60;ICE61</SuppressIces>
     <AcceptEula>wix7</AcceptEula>

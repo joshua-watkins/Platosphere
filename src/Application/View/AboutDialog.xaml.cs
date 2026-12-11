@@ -13,7 +13,7 @@ namespace Platosphere.View
         }
 
         /// <summary>
-        /// The app's version, with the commit it was built from when the build recorded one: "1.0.0 (aea5382)".
+        /// The app's version, with the commit it was built from when the build recorded one: "26.12.9841.10560 (aea5382)".
         /// </summary>
         public static string Version
         {

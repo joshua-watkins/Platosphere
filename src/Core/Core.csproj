@@ -15,11 +15,10 @@
     <NoWarn>$(NoWarn);CS1573</NoWarn>
   </PropertyGroup>
 
-  <!-- The package. Its version is 0.x until the API settles: a minor version can still change it. -->
+  <!-- The package. Its version is the build's date and time, as every assembly's is (Directory.Build.props). -->
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackageId>$(SolutionName).Core</PackageId>
-    <Version>0.1.0</Version>
     <Title>$(SolutionName) world generator</Title>
     <Description>Generates 3D worlds from a seed (tectonic plates, climate, erosion, rivers and biomes) or from topography, bathymetry and vegetation maps, and exports their meshes, heightmaps and maps. No UI or platform code.</Description>
     <PackageTags>world-generation;procedural-generation;terrain;planet;heightmap;worldbuilding;map-projection;mesh</PackageTags>

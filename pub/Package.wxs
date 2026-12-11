@@ -1,7 +1,8 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <!--
-    The app's version is its .exe's file version. It's 1.0.0 until the app project sets a Version, so every build
-    is the same version: MajorUpgrade allows that, and replaces the installed copy rather than adding another.
+    The app's version is its .exe's file version, the build's date and time (Directory.Build.props). Windows
+    Installer ignores the fourth part, the time, so builds on the same day are the same version: MajorUpgrade allows
+    that, and replaces the installed copy rather than adding another.
   -->
   <Package Id="Platosphere.WorldGenerator"
            UpgradeCode="{340CB335-5D2D-5A93-991F-547B9BD6DD6D}"
