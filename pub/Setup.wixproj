@@ -42,9 +42,11 @@
 
   <!--
     The installer takes every file in the app's publish folder, which publishing doesn't empty, so a file the app
-    no longer has would still be installed. Publish into an empty one.
+    no longer has would still be installed. Publish into an empty one. Not in the background builds an editor runs
+    to read the project (DesignTimeBuild): they publish nothing, and emptying the folder there broke any real build
+    running at the time, which then found the app's files missing.
   -->
-  <Target Name="CleanAppPublish" BeforeTargets="ResolveProjectReferences">
+  <Target Name="CleanAppPublish" BeforeTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'">
     <RemoveDir Directories="$(IntermediateOutputPath)publish\" />
   </Target>
 
