@@ -23,18 +23,17 @@
   </PropertyGroup>
 
   <!--
-    The version of every assembly, the Core package and the installer (which takes the exe's): year.month.day.time,
-    the scheme WiX's fun.AutoVersion uses, with the year (no century) and month (no leading zero) as major and minor.
-    The third part counts days since 1 January 2000 and the fourth is seconds since midnight halved, all in UTC: today
-    might be 26.12.9841.10560. Windows Installer compares only the first three parts, and wants the first two below
-    256 and the third below 65536. Pass -p:Version=... to set one by hand.
+    The version of every assembly, the Core package and the installer (which takes the exe's): year.month.day.build,
+    all in UTC. The year has no century and the month and day no leading zero. The build number is WiX's
+    fun.AutoVersion revision, seconds since midnight halved (fun.AutoVersion only runs inside WiX, so it's computed
+    here, the same way). 05:52 on 11 December 2026 is 26.12.11.10560. Windows Installer compares only the first three
+    parts, so builds on the same day are the same version to it. Pass -p:Version=... to set one by hand.
   -->
   <PropertyGroup Condition="'$(Version)' == ''">
     <!-- Read once, without a time zone, so every part comes from the same moment and none is shifted to local time. -->
     <_BuildTime>$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss'))</_BuildTime>
-    <_BuildDays>$([System.DateTime]::Parse($(_BuildTime)).Subtract($([System.DateTime]::Parse('2000-01-01'))).Days)</_BuildDays>
-    <_BuildSeconds>$([System.Math]::Floor($([MSBuild]::Divide($([System.DateTime]::Parse($(_BuildTime)).TimeOfDay.TotalSeconds), 2))))</_BuildSeconds>
-    <Version>$([MSBuild]::Modulo($([System.DateTime]::Parse($(_BuildTime)).Year), 100)).$([System.DateTime]::Parse($(_BuildTime)).Month).$(_BuildDays).$(_BuildSeconds)</Version>
+    <_BuildNumber>$([System.Math]::Floor($([MSBuild]::Divide($([System.DateTime]::Parse($(_BuildTime)).TimeOfDay.TotalSeconds), 2))))</_BuildNumber>
+    <Version>$([MSBuild]::Modulo($([System.DateTime]::Parse($(_BuildTime)).Year), 100)).$([System.DateTime]::Parse($(_BuildTime)).Month).$([System.DateTime]::Parse($(_BuildTime)).Day).$(_BuildNumber)</Version>
   </PropertyGroup>
 
 </Project>

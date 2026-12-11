@@ -3626,19 +3626,19 @@ now offers Uninstall needs an install to see. (It does: you checked.)
 
 ## 86. Versions from the build's date
 
-**Every assembly, the Core package and the installer now share one version, year.month.day.time**, set in
-`Directory.Build.props`. It's the scheme of WiX's `fun.AutoVersion`, with the year (no century) and month (no
-leading zero) as major and minor, as you chose: a build at 05:56:30 UTC on 11 December 2026 is
-`26.12.9841.10695`. The third part counts days since 1 January 2000 and the fourth is seconds since midnight
-halved, all in UTC, as `fun.AutoVersion` counts them (I checked against a test package). Before this the app was
+**Every assembly, the Core package and the installer now share one version, year.month.day.build**, set in
+`Directory.Build.props`, all in UTC, as you chose: the year without its century, the month and the day of the
+month without leading zeros, and as the build number the revision WiX's `fun.AutoVersion` gives, seconds since
+midnight halved. A build at 06:12:44 UTC on 11 December 2026 is `26.12.11.11182`. (`fun.AutoVersion` makes
+major.minor.days-since-2000.revision, all in UTC; I checked against a test package.) Before this the app was
 1.0.0 and Core 0.1.0.
 
-- **Why not `fun.AutoVersion` itself:** it versions only the installer, so the exe, About and the Core package
-  would have said otherwise. Computing it in MSBuild gives every assembly the version, and the installer keeps
-  taking the exe's, so the two match exactly.
-- **Why year.month, not year and day of the year:** Windows Installer wants a minor version below 256, and WiX
-  warns that versions beyond the limits behave unpredictably; day of the month would go backwards at each
-  month's end, and the installer would refuse it as a downgrade. The third part already identifies the day.
+- **Why not `fun.AutoVersion` itself:** it runs only inside WiX and versions only the installer, so the exe,
+  About and the Core package would have said otherwise. MSBuild computes the build number the same way and gives
+  every assembly the version, and the installer keeps taking the exe's, so the two match exactly.
+- **Why year.month.day, not year and day of the year:** Windows Installer wants a minor version below 256, and
+  WiX warns that versions beyond the limits behave unpredictably. With the month as minor, the day of the month
+  can't go backwards.
 - **Same-day builds:** Windows Installer ignores the fourth part, so they're the same version to it, and the
   installer still replaces a copy of the same version.
 - **Each project reads the clock when it's evaluated**, so in one build two assemblies could differ by a few
