@@ -3592,10 +3592,11 @@ project hasn't changed since section 27, when an extracted copy of the installer
 most likely the .NET SDK 11 that came with the Visual Studio update. `Application.csproj` now sets
 `EnableMsixTooling`, and the publish includes the file; the app stays unpackaged.
 
-**The uninstaller showed a generic icon.** Windows could read `Platosphere.ico`, but every size was stored as
-a PNG, and the format expects uncompressed bitmaps below 256 pixels; some of Windows, the installed apps list
-among them, falls back to a generic icon otherwise. `Make-AppIcon.ps1` now writes bitmaps below 256 and a
-PNG at 256, for the app's icon and the six globes'. Every size is pixel for pixel what it was.
+**The uninstaller showed a generic icon.** I changed `Make-AppIcon.ps1` to store the icons' sizes below 256 as
+bitmaps rather than PNGs, and later set `ARPINSTALLLOCATION`, to give Installed apps the icon and Start an
+Uninstall item. Neither showed the icon, and after these changes the Start menu shortcut no longer offered
+Uninstall, which it had before. You asked for both reverted: the icons, their script and Package.wxs are as
+they were before this section, and the uninstaller's icon can stay generic.
 
 **The installer's images are drawn at three times their 100% size** (1479 x 936 and 1479 x 174), as you
 chose: little or no scaling up at any display scaling up to 300%, and exactly half at 150%.
@@ -3603,13 +3604,6 @@ chose: little or no scaling up at any display scaling up to 300%, and exactly ha
 **Verified:** builds with no warnings; Core 334 on each framework, Application 200 and Gui 21 pass. The
 installer's copy of the app now opens its window, and the MSI holds `Platosphere.pri`. Whether the
 uninstaller now shows Latitudes needs an install to see.
-
-**After your install:** launching from the last page and from the Start menu works. Installed apps still
-showed no icon, and right-clicking the Start menu shortcut offered no Uninstall. Windows links a Start menu
-entry to its installed app by the app's install location, which Windows Installer only records when the
-package sets `ARPINSTALLLOCATION`; this one didn't. Package.wxs now sets it to the install folder, after
-CostFinalize and before RegisterProduct writes the Installed apps entry. Installed apps finds a desktop app's
-icon the same way, so this may fix the icon too; both need an install to see.
 - **The descriptions** in the About dialog and the installer (Start menu shortcut, Programs and Features) said
   the app builds worlds from maps. They now lead with growing a world from a seed, as the README does.
 - **The package icon:** `Make-AppIcon.ps1` also draws `src\Core\icon.png`, Latitudes at 128 pixels, which
