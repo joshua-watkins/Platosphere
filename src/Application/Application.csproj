@@ -16,6 +16,12 @@
     <!-- Unpackaged, with the Windows App SDK runtime bundled, so the app runs straight from bin\ without installing anything. -->
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!--
+      Loads the Windows App SDK's build steps that publish the app's resource index (Platosphere.pri), which holds
+      its compiled XAML. Without them a publish, and so the installer, leaves the file out, and the installed app
+      can't load its window and closes at once.
+    -->
+    <EnableMsixTooling>true</EnableMsixTooling>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>

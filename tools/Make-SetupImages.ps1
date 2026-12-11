@@ -6,7 +6,8 @@
     The installer's dialogs (WiX's WixUI) show two bitmaps, which Windows Installer stretches to fit their place
     in the dialog rather than redrawing. Their places are 493 x 312 and 493 x 58 pixels at 100% display scaling,
     and grow with it, since the installer is DPI-aware (MSIDPIAWARE, in Package.wxs). So each is drawn -Scale
-    times larger, twice by default: Windows then scales it down, which stays sharp, rather than up, which blurs.
+    times larger, three times by default: little or no scaling up at any display scaling up to 300%, and exactly
+    half at 150%.
     Layout below is in pixels at 100%.
 
     - Dialog.bmp: the background of the first and last pages. The page's text is drawn over its right part, from
@@ -25,7 +26,7 @@ param(
     [string] $Logo = (Join-Path $PSScriptRoot '..\src\Application\Assets\Latitudes.svg'),
     [string] $Output = (Join-Path $PSScriptRoot '..\pub\Assets'),
     # How many times larger than its place at 100% each image is drawn.
-    [int] $Scale = 2
+    [int] $Scale = 3
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Read-Logo.ps1')

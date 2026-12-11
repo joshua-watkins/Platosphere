@@ -3579,6 +3579,30 @@ their 100% size, 493 x 312 and 493 x 58, so even a sharp window would have scale
 
 **Verified:** the installer builds with `MSIDPIAWARE` set, and the images look right at their new size. I
 haven't opened the installer to see its pages, as that's for you to do.
+
+## 84. The installed app wouldn't start, the uninstaller's icon, and 3x installer images
+
+**The installed app closed at once**, from the installer's last page and from the Start menu alike. Windows'
+event log showed it failing inside WinUI's XAML library (`0xc000027b`), and the installer's copy of the app
+did the same when run directly. The cause: the publish the installer packs had none of the app's own
+resources: no `Platosphere.pri`, which holds its compiled XAML, so it couldn't load its window. A plain
+`dotnet publish` left it out too, so WiX wasn't to blame. The Windows App SDK step that adds the file to a
+publish (`AddProjectPriToResolvedFileToPublish`) only loads with `EnableMsixTooling`, which wasn't set. The
+project hasn't changed since section 27, when an extracted copy of the installer ran, so the toolchain has:
+most likely the .NET SDK 11 that came with the Visual Studio update. `Application.csproj` now sets
+`EnableMsixTooling`, and the publish includes the file; the app stays unpackaged.
+
+**The uninstaller showed a generic icon.** Windows could read `Platosphere.ico`, but every size was stored as
+a PNG, and the format expects uncompressed bitmaps below 256 pixels; some of Windows, the installed apps list
+among them, falls back to a generic icon otherwise. `Make-AppIcon.ps1` now writes bitmaps below 256 and a
+PNG at 256, for the app's icon and the six globes'. Every size is pixel for pixel what it was.
+
+**The installer's images are drawn at three times their 100% size** (1479 x 936 and 1479 x 174), as you
+chose: little or no scaling up at any display scaling up to 300%, and exactly half at 150%.
+
+**Verified:** builds with no warnings; Core 334 on each framework, Application 200 and Gui 21 pass. The
+installer's copy of the app now opens its window, and the MSI holds `Platosphere.pri`. Whether the
+uninstaller now shows Latitudes needs an install to see.
 - **The descriptions** in the About dialog and the installer (Start menu shortcut, Programs and Features) said
   the app builds worlds from maps. They now lead with growing a world from a seed, as the README does.
 - **The package icon:** `Make-AppIcon.ps1` also draws `src\Core\icon.png`, Latitudes at 128 pixels, which
