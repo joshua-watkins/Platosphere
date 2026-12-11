@@ -2,15 +2,7 @@
   <Fragment>
     <ComponentGroup Id="AppComponents" Directory="INSTALLFOLDER">
       <Component>
-        <File Id="PlatosphereExe" Name="Platosphere.exe" Source="!(bindpath.Application)Platosphere.exe" KeyPath="yes">
-          <Shortcut Id="StartMenuShortcut"
-                    Directory="ProgramMenuFolder"
-                    Name="!(loc.ProductName)"
-                    Description="!(loc.Description)"
-                    WorkingDirectory="INSTALLFOLDER"
-                    Icon="Platosphere.ico"
-                    Advertise="yes" />
-        </File>
+        <File Id="PlatosphereExe" Name="Platosphere.exe" Source="!(bindpath.Application)Platosphere.exe" KeyPath="yes" />
 
         <!--
           Double-clicking a world file opens it: the app takes the file's path as its first argument. Explorer
@@ -26,6 +18,21 @@
             <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
           </Extension>
         </ProgId>
+      </Component>
+
+      <!--
+        An ordinary shortcut to the exe, not an advertised one: Start identifies an advertised shortcut by its
+        installer descriptor rather than the exe, so it can't link it to the installed app and offers Open file
+        location instead of Uninstall. The shortcut shows the exe's own icon. Windows Installer wants a
+        shortcut that isn't advertised in a component of its own, keyed by a registry value.
+      -->
+      <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder">
+        <Shortcut Id="StartMenuShortcut"
+                  Name="!(loc.ProductName)"
+                  Description="!(loc.Description)"
+                  Target="[INSTALLFOLDER]Platosphere.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\Platosphere" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 

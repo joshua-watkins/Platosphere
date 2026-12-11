@@ -3594,9 +3594,9 @@ most likely the .NET SDK 11 that came with the Visual Studio update. `Applicatio
 
 **The uninstaller showed a generic icon.** I changed `Make-AppIcon.ps1` to store the icons' sizes below 256 as
 bitmaps rather than PNGs, and later set `ARPINSTALLLOCATION`, to give Installed apps the icon and Start an
-Uninstall item. Neither showed the icon, and after these changes the Start menu shortcut no longer offered
-Uninstall, which it had before. You asked for both reverted: the icons, their script and Package.wxs are as
-they were before this section, and the uninstaller's icon can stay generic.
+Uninstall item. Neither showed the icon. You asked for both reverted: the icons, their script and Package.wxs
+are as they were before this section, and the uninstaller's icon can stay generic. The missing Uninstall item
+had another cause (section 85).
 
 **The installer's images are drawn at three times their 100% size** (1479 x 936 and 1479 x 174), as you
 chose: little or no scaling up at any display scaling up to 300%, and exactly half at 150%.
@@ -3608,6 +3608,21 @@ uninstaller now shows Latitudes needs an install to see.
   the app builds worlds from maps. They now lead with growing a world from a seed, as the README does.
 - **The package icon:** `Make-AppIcon.ps1` also draws `src\Core\icon.png`, Latitudes at 128 pixels, which
   `Platosphere.Core` packs as its `PackageIcon`.
+
+## 85. Uninstall on the Start menu shortcut
+
+**Right-clicking the Start menu shortcut offered Open file location, not Uninstall.** On your install, the
+shortcut was an advertised one, the kind Windows Installer can repair on launch, and has been since the
+installer was first written. Start identifies an advertised shortcut by an installer descriptor
+rather than by the exe's path, so it can't tie it to the entry in Installed apps; its menu was Open, Open file
+location and Create shortcut. Apps whose Start entries point at their exe get Uninstall.
+
+The shortcut is now an ordinary one to `Platosphere.exe`. Windows Installer wants such a shortcut in a
+component of its own, keyed by a registry value (`HKCU\Software\Platosphere`), so it has one. It shows the
+exe's icon. The file types stay advertised.
+
+**Verified:** the installer builds with no warnings, and its Shortcut table points at the exe. Whether Start
+now offers Uninstall needs an install to see.
 
 ## Considerations for your review (third round)
 
