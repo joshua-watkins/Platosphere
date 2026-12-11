@@ -5,10 +5,10 @@ This file contains the declaration of all the localizable strings.
 
   <String Id="ProductName" Value="Platosphere World Generator" />
   <String Id="Manufacturer" Value="Platosphere" />
-  <String Id="Description" Value="Builds 3D worlds from flat maps of their topography, bathymetry and vegetation." />
+  <String Id="Description" Value="Makes 3D worlds: grows them from a seed, or builds them from maps of their topography, bathymetry and vegetation." />
   <String Id="DowngradeError" Value="A newer version of [ProductName] is already installed." />
-  <String Id="SetupFileDescription" Value="Extensible Terminus World" />
-  <String Id="PackageFileDescription" Value="Packaged Terminus World" />
+  <String Id="SetupFileDescription" Value="Extensible World" />
+  <String Id="PackageFileDescription" Value="Packaged World" />
   <String Id="OpenVerb" Value="Open" />
   <String Id="LaunchApp" Value="Launch Platosphere" />
 

@@ -16,7 +16,7 @@
                            Foreground="{ThemeResource SecondaryContentBrush}"/>
             </StackPanel>
         </StackPanel>
-        <TextBlock TextWrapping="Wrap" Text="Builds 3D worlds from topography, bathymetry and vegetation maps, on a subdivided Platonic solid."/>
+        <TextBlock TextWrapping="Wrap" Text="Makes 3D worlds on a subdivided Platonic solid: grown from a seed, with tectonic plates, climate, erosion, rivers and biomes, or built from topography, bathymetry and vegetation maps."/>
         <StackPanel Spacing="4">
             <TextBlock Text="Licence" Style="{StaticResource BodyStrongTextBlockStyle}"/>
             <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource SecondaryContentBrush}"

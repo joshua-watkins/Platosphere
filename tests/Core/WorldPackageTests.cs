@@ -122,7 +122,7 @@ namespace Platosphere.Core.Tests
             WorldSetup copy = Unpack(package);
 
             using (ZipArchive archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read))
-                CollectionAssert.AreEqual(new[] { "world.xtw", "maps/bathymetry-A1.png", "maps/bathymetry-D2.tif" },
+                CollectionAssert.AreEqual(new[] { "world.xwd", "maps/bathymetry-A1.png", "maps/bathymetry-D2.tif" },
                     archive.Entries.Select(e => e.FullName).ToArray());
             Assert.IsTrue(copy.IsBathymetrySplit);
             Assert.AreEqual(Path.Combine(folder, "extracted", "bathymetry-D2.tif"), copy.BathymetryTiles[7]);
@@ -136,12 +136,12 @@ namespace Platosphere.Core.Tests
             using ZipArchive archive = new ZipArchive(new MemoryStream(Package(FullSetup())), ZipArchiveMode.Read);
 
             CollectionAssert.AreEqual(
-                new[] { "world.xtw", "maps/topography.png", "maps/bathymetry.jpg", "maps/vegetation.tif" },
+                new[] { "world.xwd", "maps/topography.png", "maps/bathymetry.jpg", "maps/vegetation.tif" },
                 archive.Entries.Select(e => e.FullName).ToArray());
             foreach (ZipArchiveEntry map in archive.Entries.Skip(1))
                 Assert.AreEqual(map.Length, map.CompressedLength, $"{map.FullName} should be stored, not deflated");
 
-            using StreamReader reader = new StreamReader(archive.GetEntry("world.xtw").Open());
+            using StreamReader reader = new StreamReader(archive.GetEntry("world.xwd").Open());
             string xml = reader.ReadToEnd();
             StringAssert.Contains(xml, "path=\"maps/topography.png\"");
             Assert.DoesNotContain(folder, xml, "No path from the saving machine should leak into the package.");
@@ -194,15 +194,29 @@ namespace Platosphere.Core.Tests
         }
 
         [TestMethod]
+        public void Load_ReadsAPackageSavedBeforeTheExtensionsChanged()
+        {
+            // Packages saved as .ptw hold their setup as world.xtw.
+            byte[] package = Zip(
+                ("world.xtw", "<World version=\"1\"><Tilt>12</Tilt><Maps><Topography path=\"maps/topography.png\"/></Maps></World>"),
+                ("maps/topography.png", "x"));
+
+            WorldSetup setup = Unpack(package);
+
+            Assert.AreEqual(12f, setup.Tilt);
+            Assert.AreEqual(Path.Combine(folder, "extracted", "topography.png"), setup.TopographyPath);
+        }
+
+        [TestMethod]
         public void Load_RejectsAnInvalidSetup()
         {
-            Assert.ThrowsExactly<InvalidDataException>(() => Unpack(Zip(("world.xtw", "<World version=\"1\"><Resolution>99</Resolution></World>"))));
+            Assert.ThrowsExactly<InvalidDataException>(() => Unpack(Zip(("world.xwd", "<World version=\"1\"><Resolution>99</Resolution></World>"))));
         }
 
         [TestMethod]
         public void Load_RejectsAMissingMap()
         {
-            byte[] package = Zip(("world.xtw", "<World version=\"1\"><Maps><Topography path=\"maps/topography.png\"/></Maps></World>"));
+            byte[] package = Zip(("world.xwd", "<World version=\"1\"><Maps><Topography path=\"maps/topography.png\"/></Maps></World>"));
 
             Assert.ThrowsExactly<InvalidDataException>(() => Unpack(package));
         }
@@ -217,7 +231,7 @@ namespace Platosphere.Core.Tests
         {
             // A package is untrusted input: a crafted path must not reach outside the extraction folder.
             byte[] package = Zip(
-                ("world.xtw", $"<World version=\"1\"><Maps><Topography path=\"{mapPath}\"/></Maps></World>"),
+                ("world.xwd", $"<World version=\"1\"><Maps><Topography path=\"{mapPath}\"/></Maps></World>"),
                 (mapPath, "x"));
 
             Assert.ThrowsExactly<InvalidDataException>(() => Unpack(package));
@@ -228,7 +242,7 @@ namespace Platosphere.Core.Tests
         public void Load_WritesUnusualExtensionsUnderASafeName()
         {
             byte[] package = Zip(
-                ("world.xtw", "<World version=\"1\"><Maps><Topography path=\"maps/map.p ng\"/></Maps></World>"),
+                ("world.xwd", "<World version=\"1\"><Maps><Topography path=\"maps/map.p ng\"/></Maps></World>"),
                 ("maps/map.p ng", "x"));
 
             WorldSetup setup = Unpack(package);
@@ -253,7 +267,7 @@ namespace Platosphere.Core.Tests
                 () => WorldPackage.Save(output, setup, maxExtractedSize: 10_000));
 
             Assert.AreEqual(0, output.Length);
-            StringAssert.Contains(e.Message, ".xtw", "the message suggests the alternative");
+            StringAssert.Contains(e.Message, ".xwd", "the message suggests the alternative");
         }
 
         [TestMethod]
@@ -296,7 +310,7 @@ namespace Platosphere.Core.Tests
         {
             // A setup entry that expands enormously is refused too, before it's parsed.
             string padding = new string(' ', 50_000);
-            byte[] package = Zip(("world.xtw", "<World version=\"1\">" + padding + "</World>"));
+            byte[] package = Zip(("world.xwd", "<World version=\"1\">" + padding + "</World>"));
 
             Assert.ThrowsExactly<InvalidDataException>(() => WorldPackage.Load(new MemoryStream(package), PathOf("x"), 10_000));
             Assert.IsNotNull(WorldPackage.Load(new MemoryStream(package), PathOf("y"), 100_000));

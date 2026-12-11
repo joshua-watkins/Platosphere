@@ -80,9 +80,9 @@ namespace Platosphere.Application.Tests
             WorldTab tab = new WorldTab(Geometry.Cube);
             tab.TopographyPicker.Projection = Projections.Mollweide;
             tab.VegetationPicker.Projection = Projections.Sinusoidal;
-            await tab.SaveAsync(PathOf("projected.xtw"));
+            await tab.SaveAsync(PathOf("projected.xwd"));
 
-            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("projected.xtw"));
+            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("projected.xwd"));
 
             Assert.AreSame(Projections.Mollweide, opened.TopographyPicker.Projection);
             Assert.AreSame(Projections.PlateCarree, opened.BathymetryPicker.Projection);
@@ -126,9 +126,9 @@ namespace Platosphere.Application.Tests
             };
             tab.Camera.Latitude = 40;
             tab.Camera.Longitude = -70;
-            await tab.SaveAsync(PathOf("view.xtw"));
+            await tab.SaveAsync(PathOf("view.xwd"));
 
-            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("view.xtw"));
+            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("view.xwd"));
             Rendering.OrbitalCamera camera = new Rendering.OrbitalCamera();
             opened.Camera = camera; // As the view does when it shows the tab.
 
@@ -144,10 +144,10 @@ namespace Platosphere.Application.Tests
         public async Task ASavedDistance_WaitsForTheWorldToBeGenerated()
         {
             WorldTab tab = new WorldTab(Geometry.Cube);
-            await tab.SaveAsync(PathOf("far.xtw"));
-            File.WriteAllText(PathOf("far.xtw"), File.ReadAllText(PathOf("far.xtw")).Replace("<View ", "<View distance=\"12345\" "));
+            await tab.SaveAsync(PathOf("far.xwd"));
+            File.WriteAllText(PathOf("far.xwd"), File.ReadAllText(PathOf("far.xwd")).Replace("<View ", "<View distance=\"12345\" "));
 
-            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("far.xtw"));
+            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("far.xwd"));
 
             Assert.AreEqual(12345f, opened.ToSetup().ViewDistance, "kept until it's used");
         }
@@ -158,10 +158,10 @@ namespace Platosphere.Application.Tests
             WorldTab tab = new WorldTab(Geometry.Octahedron) { Name = "Terra", Tilt = 12 };
             Assert.IsTrue(tab.IsDirty);
 
-            await tab.SaveAsync(PathOf("terra.xtw"));
+            await tab.SaveAsync(PathOf("terra.xwd"));
             Assert.IsFalse(tab.IsDirty);
 
-            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("terra.xtw"));
+            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("terra.xwd"));
             Assert.IsFalse(opened.IsDirty);
             opened.Tilt = 13;
             Assert.IsTrue(opened.IsDirty);
@@ -170,11 +170,11 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public async Task OpeningWithAMissingMap_IsNotAChange()
         {
-            await new WorldTab(Geometry.Cube).SaveAsync(PathOf("world.xtw"));
-            string xml = File.ReadAllText(PathOf("world.xtw")).Replace("<Topography ", "<Topography path=\"gone.png\" ");
-            File.WriteAllText(PathOf("world.xtw"), xml);
+            await new WorldTab(Geometry.Cube).SaveAsync(PathOf("world.xwd"));
+            string xml = File.ReadAllText(PathOf("world.xwd")).Replace("<Topography ", "<Topography path=\"gone.png\" ");
+            File.WriteAllText(PathOf("world.xwd"), xml);
 
-            (WorldTab tab, List<string> problems) = await WorldTab.OpenAsync(PathOf("world.xtw"));
+            (WorldTab tab, List<string> problems) = await WorldTab.OpenAsync(PathOf("world.xwd"));
 
             Assert.HasCount(1, problems);
             Assert.IsFalse(tab.IsDirty);
@@ -184,7 +184,7 @@ namespace Platosphere.Application.Tests
         private async Task<(Main Main, WorldTab Tab, List<string> Asked)> ChangedTab(SaveChoice answer)
         {
             WorldTab tab = new WorldTab(Geometry.Cube);
-            await tab.SaveAsync(PathOf("world.xtw"));
+            await tab.SaveAsync(PathOf("world.xwd"));
             tab.Tilt = 30;
             List<string> asked = new List<string>();
             Main main = new Main { AskToSave = t => { asked.Add(t.Title); return Task.FromResult(answer); } };
@@ -202,7 +202,7 @@ namespace Platosphere.Application.Tests
 
             CollectionAssert.AreEqual(new[] { "world" }, asked);
             Assert.IsEmpty(main.OpenTabs);
-            StringAssert.Contains(File.ReadAllText(PathOf("world.xtw")), "<Tilt>30</Tilt>");
+            StringAssert.Contains(File.ReadAllText(PathOf("world.xwd")), "<Tilt>30</Tilt>");
         }
 
         [TestMethod]
@@ -214,7 +214,7 @@ namespace Platosphere.Application.Tests
 
             Assert.IsEmpty(main.OpenTabs);
             Assert.IsTrue(tab.IsClosed);
-            StringAssert.Contains(File.ReadAllText(PathOf("world.xtw")), "<Tilt>0</Tilt>");
+            StringAssert.Contains(File.ReadAllText(PathOf("world.xwd")), "<Tilt>0</Tilt>");
         }
 
         [TestMethod]

@@ -22,7 +22,7 @@ namespace Platosphere.View
             ExportFormat.Obj => "The mesh with its vertex colours, in kilometres with +Z north, for most 3D programs.",
             ExportFormat.Svg => "A vector map traced from the world: coastline, contour lines, graticule and outline, each a layer an editor can restyle.",
             ExportFormat.UnrealPng or ExportFormat.UnrealRaw => "The heights as a plate carrée landscape heightmap: sea level is the middle value. A note of the scale to import it at is written beside it.",
-            ExportFormat.Maps => "The baked plate carrée maps as 16-bit topography and bathymetry and a colour vegetation map, with an .xtw that opens them as a world from maps, to edit them or to use elsewhere. The biome, temperature, rainfall, ocean current and cloud maps are written beside them as PNGs.",
+            ExportFormat.Maps => "The baked plate carrée maps as 16-bit topography and bathymetry and a colour vegetation map, with an .xwd that opens them as a world from maps, to edit them or to use elsewhere. The biome, temperature, rainfall, ocean current and cloud maps are written beside them as PNGs.",
             _ => "",
         };
     }

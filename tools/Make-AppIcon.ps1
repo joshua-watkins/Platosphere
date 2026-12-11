@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    Draws the app's icon, src\Application\Assets\Platosphere.ico, and its XAML logo, src\Application\View\Logo.xaml, from
-    the vector logo, src\Application\Assets\Latitudes.svg.
+    Draws the app's icon, src\Application\Assets\Platosphere.ico, its XAML logo, src\Application\View\Logo.xaml, and the
+    library package's icon, src\Core\icon.png, from the vector logo, src\Application\Assets\Latitudes.svg.
 
 .DESCRIPTION
     Latitudes.svg is read by Read-Logo.ps1 (see there for the form it takes). The icon is drawn from it with
@@ -15,7 +15,7 @@
     stored as a PNG inside the icon, which Windows has read since Vista.
 
     Run it again after changing the logo:  pwsh tools\Make-AppIcon.ps1
-    Make-GlobeIcons.ps1 uses it for the alternative icons, with -SvgFile, -Icon and -Xaml ''.
+    Make-GlobeIcons.ps1 uses it for the alternative icons, with -SvgFile, -Icon, -Xaml '' and -Png ''.
 #>
 [CmdletBinding()]
 param(
@@ -25,6 +25,8 @@ param(
     [string] $Icon = (Join-Path $Assets 'Platosphere.ico'),
     # Where to write the logo's XAML control; empty to skip it.
     [string] $Xaml = (Join-Path $PSScriptRoot '..\src\Application\View\Logo.xaml'),
+    # Where to write the library package's icon, a 128-pixel PNG as NuGet asks for; empty to skip it.
+    [string] $Png = (Join-Path $PSScriptRoot '..\src\Core\icon.png'),
     [int[]] $Sizes = @(16, 20, 24, 32, 40, 48, 64, 256)
 )
 $ErrorActionPreference = 'Stop'
@@ -97,6 +99,11 @@ $writer.Flush()
 
 [IO.File]::WriteAllBytes($Icon, $output.ToArray())
 Write-Host "Wrote $Icon ($($Sizes -join ', ') pixels)."
+
+if ($Png) {
+    [IO.File]::WriteAllBytes($Png, (ConvertTo-PngBytes 128))
+    Write-Host "Wrote $Png (128 pixels)."
+}
 
 # The app draws the logo itself, in the theme's colour: View\Logo.xaml gets the same path.
 if ($Xaml) {

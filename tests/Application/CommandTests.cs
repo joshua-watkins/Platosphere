@@ -156,7 +156,7 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public async Task Main_OpenFileAddsAnActiveTab()
         {
-            string path = PathOf("opened.xtw");
+            string path = PathOf("opened.xwd");
             File.WriteAllText(path, "<World version=\"1\"><Name>Opened</Name><Geometry>Cube</Geometry></World>");
             Main main = new Main();
 
@@ -171,7 +171,7 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public async Task Main_OpenFileThatFailsAddsNothing()
         {
-            string path = PathOf("broken.xtw");
+            string path = PathOf("broken.xwd");
             File.WriteAllText(path, "broken");
             Main main = new Main();
 
@@ -188,12 +188,12 @@ namespace Platosphere.Application.Tests
             WorldTab tab = new WorldTab(Geometry.Cube);
             main.OpenTabs.Add(tab);
             main.ActiveTab = tab;
-            await tab.SaveAsync(PathOf("first.xtw"));
+            await tab.SaveAsync(PathOf("first.xwd"));
             tab.Tilt = 30;
 
             await main.SaveTab.ExecuteAsync(); // Has a file, so no dialog.
 
-            StringAssert.Contains(File.ReadAllText(PathOf("first.xtw")), "<Tilt>30</Tilt>");
+            StringAssert.Contains(File.ReadAllText(PathOf("first.xwd")), "<Tilt>30</Tilt>");
         }
     }
 }

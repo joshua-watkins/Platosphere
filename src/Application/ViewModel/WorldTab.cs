@@ -964,7 +964,7 @@ namespace Platosphere.ViewModel
 
         /// <summary>
         /// Lets go of the generated world (often the largest thing in memory) and deletes the maps extracted from
-        /// this tab's package, if any. Maps saved beside an .xtw were copied out first, so nothing still needs them.
+        /// this tab's package, if any. Maps saved beside an .xwd were copied out first, so nothing still needs them.
         /// </summary>
         protected override void OnClosed()
         {
@@ -1071,13 +1071,17 @@ namespace Platosphere.ViewModel
         private (float Latitude, float Longitude)? pendingView;
         private float? pendingViewDistance;
 
-        /// <summary>True for a packaged world (.ptw); anything else is treated as a setup file (.xtw).</summary>
+        /// <summary>
+        /// True for a packaged world (.pwd, or .ptw from before); anything else is treated as a setup file (.xwd, or
+        /// .xtw from before).
+        /// </summary>
         public static bool IsPackage(string path)
-            => string.Equals(Path.GetExtension(path), WorldPackage.FileExtension, StringComparison.OrdinalIgnoreCase);
+            => string.Equals(Path.GetExtension(path), WorldPackage.FileExtension, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(Path.GetExtension(path), WorldPackage.OldFileExtension, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
-        /// Saves the setup (not the generated mesh) and makes <paramref name="path"/> this tab's file. A .ptw path
-        /// saves a package with copies of the maps; anything else saves an .xtw that refers to them.
+        /// Saves the setup (not the generated mesh) and makes <paramref name="path"/> this tab's file. A .pwd path
+        /// saves a package with copies of the maps; anything else saves an .xwd that refers to them.
         /// </summary>
         public async Task SaveAsync(string path)
         {
@@ -1098,8 +1102,8 @@ namespace Platosphere.ViewModel
         }
 
         /// <summary>
-        /// Maps opened from a package live in a temporary folder that's deleted when the app closes, so an .xtw can't
-        /// refer to them there. Copies them beside the .xtw first ("World topography.png" and so on, never
+        /// Maps opened from a package live in a temporary folder that's deleted when the app closes, so an .xwd can't
+        /// refer to them there. Copies them beside the .xwd first ("World topography.png" and so on, never
         /// overwriting an existing file), and uses the copies from then on.
         /// </summary>
         private async Task CopyPackagedMapsBesideAsync(string setupPath)

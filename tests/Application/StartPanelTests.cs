@@ -48,7 +48,7 @@ namespace Platosphere.Application.Tests
 
         private async Task<string> SavedWorld(string name)
         {
-            string path = PathOf(name + ".xtw");
+            string path = PathOf(name + ".xwd");
             await new WorldTab(Geometry.Cube).SaveAsync(path);
             return path;
         }
@@ -122,19 +122,19 @@ namespace Platosphere.Application.Tests
             string root = Path.Combine(TestData.Folder, "rename-" + Guid.NewGuid().ToString("N"));
             string old = Path.Combine(root, "PlateCarree"), renamed = Path.Combine(root, "Platosphere");
             Directory.CreateDirectory(old);
-            File.WriteAllText(Path.Combine(old, "recent.txt"), "a.xtw");
+            File.WriteAllText(Path.Combine(old, "recent.txt"), "a.xwd");
             File.WriteAllText(Path.Combine(old, "preferences.txt"), "AppIcon=Pacific");
 
             Platosphere.App.CopyDataFolder(old, renamed);
 
-            Assert.AreEqual("a.xtw", File.ReadAllText(Path.Combine(renamed, "recent.txt")));
+            Assert.AreEqual("a.xwd", File.ReadAllText(Path.Combine(renamed, "recent.txt")));
             Assert.AreEqual("AppIcon=Pacific", File.ReadAllText(Path.Combine(renamed, "preferences.txt")));
             Assert.IsTrue(File.Exists(Path.Combine(old, "recent.txt")), "copied, not moved");
 
             // Once the new folder exists, it's the app's own: later changes to the old one aren't copied over it.
-            File.WriteAllText(Path.Combine(old, "recent.txt"), "b.xtw");
+            File.WriteAllText(Path.Combine(old, "recent.txt"), "b.xwd");
             Platosphere.App.CopyDataFolder(old, renamed);
-            Assert.AreEqual("a.xtw", File.ReadAllText(Path.Combine(renamed, "recent.txt")));
+            Assert.AreEqual("a.xwd", File.ReadAllText(Path.Combine(renamed, "recent.txt")));
         }
 
         [TestMethod]
@@ -145,13 +145,13 @@ namespace Platosphere.Application.Tests
             string oldest = Path.Combine(root, "PlateCarree"), older = Path.Combine(root, "Tellurion"), renamed = Path.Combine(root, "Platosphere");
             Directory.CreateDirectory(oldest);
             Directory.CreateDirectory(older);
-            File.WriteAllText(Path.Combine(oldest, "recent.txt"), "plate-carree.xtw");
-            File.WriteAllText(Path.Combine(older, "recent.txt"), "tellurion.xtw");
+            File.WriteAllText(Path.Combine(oldest, "recent.txt"), "plate-carree.xwd");
+            File.WriteAllText(Path.Combine(older, "recent.txt"), "tellurion.xwd");
 
             Platosphere.App.CopyDataFolder(older, renamed);
             Platosphere.App.CopyDataFolder(oldest, renamed);
 
-            Assert.AreEqual("tellurion.xtw", File.ReadAllText(Path.Combine(renamed, "recent.txt")));
+            Assert.AreEqual("tellurion.xwd", File.ReadAllText(Path.Combine(renamed, "recent.txt")));
         }
 
         [TestMethod]

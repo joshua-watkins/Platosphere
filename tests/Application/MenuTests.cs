@@ -29,21 +29,21 @@ namespace Platosphere.Application.Tests
         public async Task SaveAll_SavesEveryChangedWorld_AndAsksWhereForANewOne()
         {
             WorldTab saved = new WorldTab(Geometry.Cube), unchanged = new WorldTab(Geometry.Cube), fresh = new WorldTab(Geometry.Cube) { Tilt = 3 };
-            await saved.SaveAsync(PathOf("saved.xtw"));
-            await unchanged.SaveAsync(PathOf("unchanged.xtw"));
+            await saved.SaveAsync(PathOf("saved.xwd"));
+            await unchanged.SaveAsync(PathOf("unchanged.xwd"));
             saved.Tilt = 7;
             List<WorldTab> asked = new List<WorldTab>();
             Main main = NewMain(saved, unchanged, fresh);
-            main.PickSavePath = tab => { asked.Add(tab); return Task.FromResult(PathOf("fresh.xtw")); };
-            File.Delete(PathOf("unchanged.xtw"));
+            main.PickSavePath = tab => { asked.Add(tab); return Task.FromResult(PathOf("fresh.xwd")); };
+            File.Delete(PathOf("unchanged.xwd"));
 
             await main.SaveAll.ExecuteAsync();
 
             Assert.IsFalse(saved.IsDirty || fresh.IsDirty);
             CollectionAssert.AreEqual(new[] { fresh }, asked);
-            StringAssert.Contains(File.ReadAllText(PathOf("saved.xtw")), "<Tilt>7</Tilt>");
-            Assert.IsFalse(File.Exists(PathOf("unchanged.xtw")), "nothing to save");
-            CollectionAssert.AreEqual(new[] { PathOf("fresh.xtw"), PathOf("saved.xtw") }, (System.Collections.ICollection)main.Recent.Paths);
+            StringAssert.Contains(File.ReadAllText(PathOf("saved.xwd")), "<Tilt>7</Tilt>");
+            Assert.IsFalse(File.Exists(PathOf("unchanged.xwd")), "nothing to save");
+            CollectionAssert.AreEqual(new[] { PathOf("fresh.xwd"), PathOf("saved.xwd") }, (System.Collections.ICollection)main.Recent.Paths);
         }
 
         [TestMethod]
@@ -74,7 +74,7 @@ namespace Platosphere.Application.Tests
         {
             Main main = NewMain();
             Assert.IsFalse(main.ClearRecent.CanExecute(), "nothing to clear");
-            main.Recent.Add(PathOf("a.xtw"));
+            main.Recent.Add(PathOf("a.xwd"));
             Assert.IsTrue(main.ClearRecent.CanExecute());
 
             main.ClearRecent.Execute();
@@ -86,11 +86,11 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public async Task OpenRecent_TakesTheActiveNewTabsPlace()
         {
-            await new WorldTab(Geometry.Cube) { Name = "Old" }.SaveAsync(PathOf("old.xtw"));
+            await new WorldTab(Geometry.Cube) { Name = "Old" }.SaveAsync(PathOf("old.xwd"));
             Main main = NewMain();
             main.NewTab.Execute();
 
-            await main.OpenRecent.ExecuteAsync(PathOf("old.xtw"));
+            await main.OpenRecent.ExecuteAsync(PathOf("old.xwd"));
 
             Assert.HasCount(1, main.OpenTabs);
             Assert.AreEqual("Old", main.ActiveWorld.Name);

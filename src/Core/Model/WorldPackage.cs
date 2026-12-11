@@ -7,10 +7,10 @@ using System.Linq;
 namespace Platosphere.Core.Model
 {
     /// <summary>
-    /// A packaged world (.ptw): a zip holding the setup and copies of its map images, so it can be moved or shared
+    /// A packaged world (.pwd): a zip holding the setup and copies of its map images, so it can be moved or shared
     /// as a single file. Layout:
     /// <code>
-    /// world.xtw                the setup, as WorldSetup writes it, with map paths relative to the package root
+    /// world.xwd                the setup, as WorldSetup writes it, with map paths relative to the package root
     /// maps/topography.png      each map that's set, byte for byte, keeping its original extension
     /// maps/bathymetry.jpg
     /// maps/vegetation.tif
@@ -20,9 +20,17 @@ namespace Platosphere.Core.Model
     /// </summary>
     public static class WorldPackage
     {
-        /// <summary>A packaged world's file extension.</summary>
-        public const string FileExtension = ".ptw";
+        /// <summary>A packaged world's file extension: a Packaged World.</summary>
+        public const string FileExtension = ".pwd";
+
+        /// <summary>
+        /// The extension packages were saved with before <see cref="FileExtension"/>. They hold their setup as
+        /// world.xtw, which <see cref="Load(Stream, string)"/> also reads.
+        /// </summary>
+        public const string OldFileExtension = ".ptw";
+
         private const string SetupEntry = "world" + WorldSetup.FileExtension;
+        private const string OldSetupEntry = "world" + WorldSetup.OldFileExtension;
         private const string MapsFolder = "maps/";
 
         /// <summary>
@@ -70,7 +78,7 @@ namespace Platosphere.Core.Model
                     size += new FileInfo(path).Length;
             if (size > maxExtractedSize)
                 throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture,
-                    $"The maps total {size / BytesPerGB:0.##} GB, but a packaged world can hold at most {maxExtractedSize / BytesPerGB:0.##} GB. Save as an .xtw instead, which refers to the maps where they are."));
+                    $"The maps total {size / BytesPerGB:0.##} GB, but a packaged world can hold at most {maxExtractedSize / BytesPerGB:0.##} GB. Save as an .xwd instead, which refers to the maps where they are."));
 
             using ZipArchive archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
 
@@ -110,7 +118,7 @@ namespace Platosphere.Core.Model
             // read, as they're read.
             long remaining = maxExtractedSize;
 
-            ZipArchiveEntry setupEntry = archive.GetEntry(SetupEntry)
+            ZipArchiveEntry setupEntry = archive.GetEntry(SetupEntry) ?? archive.GetEntry(OldSetupEntry)
                 ?? throw new InvalidDataException("The file isn't a packaged world: it has no " + SetupEntry + ".");
             WorldSetup setup;
             using (MemoryStream setupData = new MemoryStream())

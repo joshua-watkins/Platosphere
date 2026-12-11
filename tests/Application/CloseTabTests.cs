@@ -117,11 +117,11 @@ namespace Platosphere.Application.Tests
         public async Task ClosingAPackagedWorldsTab_DeletesItsExtractedMaps()
         {
             File.WriteAllBytes(PathOf("topo.png"), new byte[] { 1, 2, 3 }); // Never decoded: it fails to load, which is fine here.
-            using (FileStream output = File.Create(PathOf("world.ptw")))
+            using (FileStream output = File.Create(PathOf("world.pwd")))
                 WorldPackage.Save(output, new WorldSetup() { Geometry = Geometry.Cube, TopographyPath = PathOf("topo.png") });
             string root = Platosphere.App.PackageWorkspace.Root;
             string[] before = Directory.Exists(root) ? Directory.GetDirectories(root) : [];
-            (WorldTab tab, _) = await WorldTab.OpenAsync(PathOf("world.ptw"));
+            (WorldTab tab, _) = await WorldTab.OpenAsync(PathOf("world.pwd"));
             Main main = new Main();
             main.OpenTabs.Add(tab);
             string extracted = System.Linq.Enumerable.Single(System.Linq.Enumerable.Except(Directory.GetDirectories(root), before));

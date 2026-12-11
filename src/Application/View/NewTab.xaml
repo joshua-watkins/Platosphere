@@ -24,7 +24,7 @@
                 <Button Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="Procedural"
                         ToolTipService.ToolTip="A new world made from scratch: noise, tectonic plates, climate and erosion, from a seed" Command="{x:Bind Path=VM.NewProcedural}"/>
                 <Button Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Content="Open file..."
-                        ToolTipService.ToolTip="Open a saved world (.xtw or .ptw)" Command="{x:Bind Path=VM.OpenFile}"/>
+                        ToolTipService.ToolTip="Open a saved world (.xwd or .pwd)" Command="{x:Bind Path=VM.OpenFile}"/>
             </Grid>
             <TextBlock Text="Recent" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0"/>
             <TextBlock Text="Worlds you open or save will be listed here." Foreground="{ThemeResource SecondaryContentBrush}"

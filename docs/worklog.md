@@ -3549,6 +3549,21 @@ alternatives in View > App icon.
 **Verified:** builds for x64 and ARM64 with no warnings, and the installer builds. Core 334 on each framework,
 Application 203 and Gui 21 pass.
 
+## 82. New file extensions, descriptions and the package icon
+
+- **The world files are now `.xwd` (Extensible World) and `.pwd` (Packaged World)**, which drop "Terminus", a
+  name from before Plate Carrée. A package holds its setup as `world.xwd`. Explorer, the Save As dialog and the
+  README use the new names.
+- **Worlds saved before still open:** `WorldSetup.OldFileExtension` (`.xtw`) and `WorldPackage.OldFileExtension`
+  (`.ptw`) are public, so a library user can recognise them too. The app's Open dialog offers all four; `.ptw`
+  counts as a package; a package holding `world.xtw` loads; and the installer registers `.xtw` and `.ptw`
+  alongside the new extensions, so double-clicking an old file still opens it. Saving an old file keeps its
+  extension; Save As offers the new ones.
+- **The descriptions** in the About dialog and the installer (Start menu shortcut, Programs and Features) said
+  the app builds worlds from maps. They now lead with growing a world from a seed, as the README does.
+- **The package icon:** `Make-AppIcon.ps1` also draws `src\Core\icon.png`, Latitudes at 128 pixels, which
+  `Platosphere.Core` packs as its `PackageIcon`.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

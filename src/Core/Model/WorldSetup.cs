@@ -11,12 +11,15 @@ namespace Platosphere.Core.Model
 {
     /// <summary>
     /// Everything needed to regenerate a world: its geometry, settings and source map files. This is what an
-    /// .xtw file stores. The generated mesh isn't stored; it's rebuilt from the maps.
+    /// .xwd file stores. The generated mesh isn't stored; it's rebuilt from the maps.
     /// </summary>
     public sealed class WorldSetup
     {
-        /// <summary>A saved world's file extension.</summary>
-        public const string FileExtension = ".xtw";
+        /// <summary>A saved world's file extension: an Extensible World.</summary>
+        public const string FileExtension = ".xwd";
+
+        /// <summary>The extension worlds were saved with before <see cref="FileExtension"/>. Their contents are the same.</summary>
+        public const string OldFileExtension = ".xtw";
         private const int FormatVersion = 1;
 
         /// <summary>The world's name.</summary>

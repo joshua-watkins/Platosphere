@@ -175,6 +175,9 @@ namespace Platosphere.ViewModel
             WinRT.Interop.InitializeWithWindow.Initialize(filePicker, App.MainWindowHandle);
             filePicker.FileTypeFilter.Add(WorldSetup.FileExtension);
             filePicker.FileTypeFilter.Add(WorldPackage.FileExtension);
+            // Worlds saved before the extensions changed.
+            filePicker.FileTypeFilter.Add(WorldSetup.OldFileExtension);
+            filePicker.FileTypeFilter.Add(WorldPackage.OldFileExtension);
             StorageFile file = await filePicker.PickSingleFileAsync();
             return file?.Path;
         }
@@ -203,8 +206,8 @@ namespace Platosphere.ViewModel
         {
             FileSavePicker filePicker = NewSavePicker(worldTab.Title);
             // The dialog defaults to the first choice, so offer the tab's current format first.
-            (string Name, string Extension) setup = ("Extensible Terminus World", WorldSetup.FileExtension),
-                package = ("Packaged Terminus World (includes the maps)", WorldPackage.FileExtension);
+            (string Name, string Extension) setup = ("Extensible World", WorldSetup.FileExtension),
+                package = ("Packaged World (includes the maps)", WorldPackage.FileExtension);
             foreach ((string name, string extension) in worldTab.SaveFilePath != null && WorldTab.IsPackage(worldTab.SaveFilePath)
                 ? new[] { package, setup } : new[] { setup, package })
                 filePicker.FileTypeChoices.Add(name, new List<string> { extension });

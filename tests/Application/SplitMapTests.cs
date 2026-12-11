@@ -94,9 +94,9 @@ namespace Platosphere.Application.Tests
             WorldTab tab = new WorldTab(Geometry.Cube);
             tab.VegetationPicker.IsSplit = true;
             tab.VegetationPicker.UseTile("C1", Tile(0), PathOf("gone.C1.png"));
-            await tab.SaveAsync(PathOf("split.xtw"));
+            await tab.SaveAsync(PathOf("split.xwd"));
 
-            (WorldTab opened, var problems) = await WorldTab.OpenAsync(PathOf("split.xtw"));
+            (WorldTab opened, var problems) = await WorldTab.OpenAsync(PathOf("split.xwd"));
 
             Assert.HasCount(1, problems);
             StringAssert.Contains(problems[0], "gone.C1.png");

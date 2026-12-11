@@ -14,14 +14,20 @@
 
         <!--
           Double-clicking a world file opens it: the app takes the file's path as its first argument. Explorer
-          shows each type's description.
+          shows each type's description. Worlds saved before the extensions changed (.xtw and .ptw) open too.
         -->
         <ProgId Id="Platosphere.SetupFile" Description="!(loc.SetupFileDescription)" Icon="Platosphere.ico" Advertise="yes">
+          <Extension Id="xwd">
+            <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
+          </Extension>
           <Extension Id="xtw">
             <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
           </Extension>
         </ProgId>
         <ProgId Id="Platosphere.PackageFile" Description="!(loc.PackageFileDescription)" Icon="Platosphere.ico" Advertise="yes">
+          <Extension Id="pwd">
+            <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
+          </Extension>
           <Extension Id="ptw">
             <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
           </Extension>

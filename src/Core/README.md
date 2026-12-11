@@ -65,11 +65,11 @@ Maps in other formats can be decoded with any library and passed in as a
 
 ## A saved world
 
-Worlds saved by the app (`.xtw`, or `.ptw` with their maps packed in) open the
+Worlds saved by the app (`.xwd`, or `.pwd` with their maps packed in) open the
 same way:
 
 ```csharp
-string path = Path.GetFullPath("world.xtw");
+string path = Path.GetFullPath("world.xwd");
 WorldSetup setup;
 using (FileStream file = File.OpenRead(path))
     setup = WorldSetup.Load(file, Path.GetDirectoryName(path));

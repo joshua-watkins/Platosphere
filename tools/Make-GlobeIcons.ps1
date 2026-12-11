@@ -12,5 +12,5 @@
 param([string] $Globes = (Join-Path $PSScriptRoot '..\src\Application\Assets\Globes'))
 $ErrorActionPreference = 'Stop'
 foreach ($svg in Get-ChildItem $Globes -Filter *.svg) {
-    & (Join-Path $PSScriptRoot 'Make-AppIcon.ps1') -SvgFile $svg.FullName -Icon ([IO.Path]::ChangeExtension($svg.FullName, '.ico')) -Xaml ''
+    & (Join-Path $PSScriptRoot 'Make-AppIcon.ps1') -SvgFile $svg.FullName -Icon ([IO.Path]::ChangeExtension($svg.FullName, '.ico')) -Xaml '' -Png ''
 }
