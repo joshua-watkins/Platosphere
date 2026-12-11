@@ -34,7 +34,7 @@ namespace Platosphere.ViewModel
             (ExportFormat.Svg, "SVG map (.svg)", "SVG map", ".svg"),
             (ExportFormat.UnrealPng, "Unreal heightmap, 16-bit PNG (.png)", "Unreal heightmap (16-bit PNG)", ".png"),
             (ExportFormat.UnrealRaw, "Unreal heightmap, raw 16-bit (.r16)", "Unreal heightmap (raw 16-bit)", ".r16"),
-            (ExportFormat.Maps, "Maps (.xwd with its topography, bathymetry and vegetation PNGs, and the other map layers)", "World from maps", ".xwd"),
+            (ExportFormat.Maps, "Maps (.pxw with its topography, bathymetry and vegetation PNGs, and the other map layers)", "World from maps", ".pxw"),
         };
 
         /// <param name="includeMaps">

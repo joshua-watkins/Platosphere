@@ -185,7 +185,7 @@ a format and its options, then where to write it:
   longitude (and, for orthographic, latitude).
 - **Unreal heightmap:** a 16-bit PNG or raw `.r16`, with a note of the scale.
 - **Maps** (procedural worlds only): the baked topography, bathymetry and
-  vegetation maps as PNGs, with an `.xwd` that opens them as a world from maps.
+  vegetation maps as PNGs, with an `.pxw` that opens them as a world from maps.
   The other map layers (biomes, temperature, rainfall, ocean currents and
   clouds) are written beside them as PNGs too.
 
@@ -236,8 +236,8 @@ within the usual range.
 
 | Extension | What it is |
 | --- | --- |
-| `.xwd` | **Extensible World.** The world's settings as XML: name, geometry, resolution, tilt, the ellipsoid and heights, the bright-is-high and bright-is-deep settings and the paths of its maps, or a procedural world's seed and settings. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
-| `.pwd` | **Packaged World.** One file holding the settings and copies of the maps: a zip with `world.xwd` and a `maps` folder. Use it to share or archive a world. A package may hold at most 1 GB once extracted; for larger maps, save an `.xwd`. |
+| `.pxw` | **Extensible World.** The world's settings as XML: name, geometry, resolution, tilt, the ellipsoid and heights, the bright-is-high and bright-is-deep settings and the paths of its maps, or a procedural world's seed and settings. Map paths are stored relative to the file when they're on the same drive, so a folder holding a world and its maps can be moved together. |
+| `.ppw` | **Packaged World.** One file holding the settings and copies of the maps: a zip with `world.pxw` and a `maps` folder. Use it to share or archive a world. A package may hold at most 1 GB once extracted; for larger maps, save an `.pxw`. |
 | `.glb`, `.gltf` | **Export.** The generated mesh as glTF 2.0, as game engines expect it: metres, +Y to the north pole, normals, and the vegetation map as its texture (or, without one, vertex colours). A `.gltf` refers to a `.bin` and a `.png` of the same name beside it; a `.glb` holds everything. |
 | `.obj` | **Export.** The generated mesh as Wavefront OBJ: vertices in kilometres with +Z pointing to the north pole, each vertex's colour as three extra values after its position, and triangles wound counter-clockwise seen from outside. |
 | `.svg` | **Export.** A vector map traced from the generated mesh. Each layer (ocean, graticule, depth contours, height contours, coastline, outline) is its own group or path, styled by a `<style>` block an editor can change. |
@@ -251,7 +251,7 @@ there's only the preview. Turning the view doesn't count as an unsaved change
 on its own.
 
 A world file can be opened from the command line,
-`Platosphere.exe path\to\world.xwd`, which is also what double-clicking one
+`Platosphere.exe path\to\world.pxw`, which is also what double-clicking one
 does once the app is installed.
 
 ## Requirements
@@ -279,8 +279,8 @@ The app runs straight from its build folder, with nothing to install:
 The solution build also makes the **installer**,
 `pub\bin\x64\Debug\en-US\Platosphere-x64.msi` (or
 `Platosphere-arm64.msi`). It installs the app for all users, by default in
-`Program Files\Platosphere`, adds it to the Start menu, and associates `.xwd`
-and `.pwd` files with it. Its pages are WiX's standard ones: a welcome, a
+`Program Files\Platosphere`, adds it to the Start menu, and associates `.pxw`
+and `.ppw` files with it. Its pages are WiX's standard ones: a welcome, a
 choice of folder, and a last page that can start the app. It's built with **WiX Toolset 7**; building it means
 accepting WiX's Open Source Maintenance Fee EULA, which the project does with
 `AcceptEula`. See [wixtoolset.org/osmf](https://wixtoolset.org/osmf/).
@@ -332,7 +332,7 @@ app keeps its list in `%LOCALAPPDATA%\Platosphere`, or in the folder the
 | Project | What's in it |
 | --- | --- |
 | `src\Application` | The WinUI 3 app: views, view models, file dialogs. |
-| `src\Core` | The library, Platosphere.Core (a NuGet package), with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation (`WorldGenerator`: from a seed or from maps, in one call), reading PNG maps (`PngReader`), the `.xwd` and `.pwd` formats, and the exports (glTF, OBJ, SVG and heightmaps). |
+| `src\Core` | The library, Platosphere.Core (a NuGet package), with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation (`WorldGenerator`: from a seed or from maps, in one call), reading PNG maps (`PngReader`), the `.pxw` and `.ppw` formats, and the exports (glTF, OBJ, SVG and heightmaps). |
 | `src\Rendering` | The Direct3D 11 renderer (through Vortice), with no UI: it draws to a swap chain the app attaches to its window, or to an image. |
 | `pub` | The WiX installer, `Setup.wixproj`. |
 | `tests\Core`, `tests\Application`, `tests\Gui` | The tests above. |

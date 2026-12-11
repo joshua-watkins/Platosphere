@@ -93,7 +93,7 @@ namespace Platosphere.Gui.Tests
         /// <summary>Writes a setup file beside the test maps: an icosahedron at resolution 6, tilted 23°.</summary>
         private string WriteSetup(string bathymetry = null)
         {
-            string path = PathOf("test.xwd");
+            string path = PathOf("test.pxw");
             File.WriteAllText(path, $"""
                 <?xml version="1.0" encoding="utf-8"?>
                 <World version="1">

@@ -326,7 +326,7 @@ namespace Platosphere.Core.Model.Procedural
         }
 
         /// <summary>
-        /// Writes the three maps as PNGs beside each other, and a world setup (.xwd) that opens them From maps with the
+        /// Writes the three maps as PNGs beside each other, and a world setup (.pxw) that opens them From maps with the
         /// same ellipsoid and heights: "<paramref name="setupPath"/>" and "name topography.png" and so on. Each of
         /// <paramref name="layers"/> (BGRA, this map's size, keyed by a name such as "biomes") is written beside them
         /// as "name biomes.png", for reference: the setup doesn't use them. Returns the files written.

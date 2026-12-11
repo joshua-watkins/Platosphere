@@ -111,9 +111,9 @@ namespace Platosphere.Application.Tests
         public async Task SavingAndOpening_KeepsTheSettings()
         {
             WorldTab tab = NewProcedural(new ProceduralSettings { Seed = 77, LandShare = 0.4f, PlateCount = 9, Erosion = false });
-            await tab.SaveAsync(PathOf("made.xwd"));
+            await tab.SaveAsync(PathOf("made.pxw"));
 
-            (WorldTab opened, List<string> problems) = await WorldTab.OpenAsync(PathOf("made.xwd"));
+            (WorldTab opened, List<string> problems) = await WorldTab.OpenAsync(PathOf("made.pxw"));
 
             Assert.IsEmpty(problems);
             Assert.AreEqual(tab.Procedural, opened.Procedural);
@@ -170,9 +170,9 @@ namespace Platosphere.Application.Tests
         {
             WorldTab tab = NewProcedural();
             tab.MapLayer = MapLayer.Biomes;
-            await tab.SaveAsync(PathOf("biomes.xwd"));
+            await tab.SaveAsync(PathOf("biomes.pxw"));
 
-            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("biomes.xwd"));
+            (WorldTab opened, _) = await WorldTab.OpenAsync(PathOf("biomes.pxw"));
 
             Assert.AreEqual(MapLayer.Biomes, opened.MapLayer);
             Assert.AreEqual((int)MapLayer.Biomes, opened.MapLayerIndex);
@@ -198,12 +198,12 @@ namespace Platosphere.Application.Tests
             using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
             await tab.GenerateWorld.ExecuteAsync(renderer);
 
-            List<string> written = await tab.ExportAsync(new ExportSettings(includeMaps: true) { Format = ExportFormat.Maps }, PathOf("baked.xwd"));
+            List<string> written = await tab.ExportAsync(new ExportSettings(includeMaps: true) { Format = ExportFormat.Maps }, PathOf("baked.pxw"));
 
-            CollectionAssert.AreEquivalent(new[] { "baked.xwd", "baked topography.png", "baked bathymetry.png", "baked vegetation.png",
+            CollectionAssert.AreEquivalent(new[] { "baked.pxw", "baked topography.png", "baked bathymetry.png", "baked vegetation.png",
                 "baked biomes.png", "baked temperature.png", "baked rainfall.png", "baked ocean currents.png", "baked clouds.png" }.Select(PathOf).ToArray(), written);
             Assert.IsTrue(written.All(File.Exists));
-            using FileStream stream = File.OpenRead(PathOf("baked.xwd"));
+            using FileStream stream = File.OpenRead(PathOf("baked.pxw"));
             WorldSetup setup = WorldSetup.Load(stream, Folder);
             Assert.IsNull(setup.Procedural);
             Assert.AreEqual("Made", setup.Name);

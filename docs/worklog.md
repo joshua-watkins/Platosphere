@@ -3561,6 +3561,11 @@ Application 203 and Gui 21 pass.
 - **The old data folders aren't copied any more**, also at your request: the app no longer looks in
   `%LOCALAPPDATA%\Tellurion` or `%LOCALAPPDATA%\PlateCarree` (sections 75 and 80), so a first run starts with
   an empty recent list and the default preferences. The old folders are left where they are.
+- **Then `.pxw` and `.ppw`:** `.xwd` turned out to be the X Window Dump image format (GIMP and ImageMagick open
+  it), and `.pwd` is Solid Edge's weldment documents, Pocket Word's and some password managers' (it reads as
+  "password"). fileinfo.com lists neither `.pxw` nor `.ppw`, so worlds are now `.pxw` (Platosphere Extensible
+  World) and `.ppw` (Platosphere Packaged World), and a package holds `world.pxw`. The descriptions stay
+  "Extensible World" and "Packaged World". `.xwd` and `.pwd` aren't supported either.
 - **The descriptions** in the About dialog and the installer (Start menu shortcut, Programs and Features) said
   the app builds worlds from maps. They now lead with growing a world from a seed, as the README does.
 - **The package icon:** `Make-AppIcon.ps1` also draws `src\Core\icon.png`, Latitudes at 128 pixels, which

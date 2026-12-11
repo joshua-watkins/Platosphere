@@ -196,9 +196,9 @@ namespace Platosphere.Application.Tests
         }
 
         [TestMethod]
-        [DataRow("world.pwd", true)]
-        [DataRow("WORLD.PWD", true)]
-        [DataRow("world.xwd", false)]
+        [DataRow("world.ppw", true)]
+        [DataRow("WORLD.PPW", true)]
+        [DataRow("world.pxw", false)]
         [DataRow("world", false)]
         public void IsPackage(string path, bool expected)
         {
@@ -209,7 +209,7 @@ namespace Platosphere.Application.Tests
         public async Task SaveAndOpen_Setup()
         {
             WorldTab tab = new WorldTab(Geometry.Dodecahedron) { Resolution = 7, Tilt = 12 };
-            string path = PathOf("My world.xwd");
+            string path = PathOf("My world.pxw");
 
             await tab.SaveAsync(path);
 
@@ -230,12 +230,12 @@ namespace Platosphere.Application.Tests
         public async Task SaveAndOpen_Package()
         {
             WorldTab tab = new WorldTab(Geometry.Cube) { Name = "Shared", Resolution = 8 };
-            string path = PathOf("shared.pwd");
+            string path = PathOf("shared.ppw");
 
             await tab.SaveAsync(path);
 
             using (ZipArchive archive = ZipFile.OpenRead(path))
-                Assert.IsNotNull(archive.GetEntry("world.xwd"));
+                Assert.IsNotNull(archive.GetEntry("world.pxw"));
             Assert.AreEqual("Shared", tab.Title, "a named world keeps its name as the title");
 
             (WorldTab opened, List<string> problems) = await WorldTab.OpenAsync(path);
@@ -248,9 +248,9 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public async Task Open_KeepsLevelsOutsideTheExpectedRange()
         {
-            File.WriteAllText(PathOf("big.xwd"), "<World version=\"1\"><Geometry>Icosahedron</Geometry><Resolution>14</Resolution></World>");
+            File.WriteAllText(PathOf("big.pxw"), "<World version=\"1\"><Geometry>Icosahedron</Geometry><Resolution>14</Resolution></World>");
 
-            (WorldTab tab, _) = await WorldTab.OpenAsync(PathOf("big.xwd"));
+            (WorldTab tab, _) = await WorldTab.OpenAsync(PathOf("big.pxw"));
 
             Assert.AreEqual(14, tab.Resolution, "not clamped: the warning explains it instead");
             Assert.IsTrue(tab.HasResolutionWarning);
@@ -259,10 +259,10 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public async Task Open_ListsMapsThatCantBeLoaded()
         {
-            File.WriteAllText(PathOf("missing.xwd"),
+            File.WriteAllText(PathOf("missing.pxw"),
                 "<World version=\"1\"><Name>Lost</Name><Maps><Topography path=\"nowhere.png\"/><Vegetation path=\"gone.png\"/></Maps></World>");
 
-            (WorldTab tab, List<string> problems) = await WorldTab.OpenAsync(PathOf("missing.xwd"));
+            (WorldTab tab, List<string> problems) = await WorldTab.OpenAsync(PathOf("missing.pxw"));
 
             Assert.AreEqual("Lost", tab.Title, "the tab still opens");
             Assert.HasCount(2, problems);
@@ -275,11 +275,11 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public async Task Open_RejectsFilesThatArentWorlds()
         {
-            File.WriteAllText(PathOf("bad.xwd"), "not a world");
-            File.WriteAllText(PathOf("bad.pwd"), "not a zip");
+            File.WriteAllText(PathOf("bad.pxw"), "not a world");
+            File.WriteAllText(PathOf("bad.ppw"), "not a zip");
 
-            await Assert.ThrowsExactlyAsync<InvalidDataException>(() => WorldTab.OpenAsync(PathOf("bad.xwd")));
-            await Assert.ThrowsExactlyAsync<InvalidDataException>(() => WorldTab.OpenAsync(PathOf("bad.pwd")));
+            await Assert.ThrowsExactlyAsync<InvalidDataException>(() => WorldTab.OpenAsync(PathOf("bad.pxw")));
+            await Assert.ThrowsExactlyAsync<InvalidDataException>(() => WorldTab.OpenAsync(PathOf("bad.ppw")));
         }
 
         [TestMethod]
@@ -292,13 +292,13 @@ namespace Platosphere.Application.Tests
             tab.TopographyPicker.Relocate(extracted);
 
             File.WriteAllText(PathOf("Earth topography.png"), "someone else's file");
-            await tab.SaveAsync(PathOf("Earth.xwd"));
+            await tab.SaveAsync(PathOf("Earth.pxw"));
 
             string copy = PathOf("Earth topography (2).png");
             Assert.AreEqual(copy, tab.TopographyPicker.FilePath, "the tab now uses the copy");
             Assert.AreEqual("map", File.ReadAllText(copy));
             Assert.AreEqual("someone else's file", File.ReadAllText(PathOf("Earth topography.png")));
-            using FileStream setup = File.OpenRead(PathOf("Earth.xwd"));
+            using FileStream setup = File.OpenRead(PathOf("Earth.pxw"));
             Assert.AreEqual(copy, WorldSetup.Load(setup, Folder).TopographyPath);
         }
 
@@ -309,7 +309,7 @@ namespace Platosphere.Application.Tests
             WorldTab tab = new WorldTab(Geometry.Cube);
             tab.TopographyPicker.Relocate(PathOf("mine.png"));
 
-            await tab.SaveAsync(PathOf("world.xwd"));
+            await tab.SaveAsync(PathOf("world.pxw"));
 
             Assert.AreEqual(PathOf("mine.png"), tab.TopographyPicker.FilePath);
             Assert.HasCount(2, Directory.GetFiles(Folder));
@@ -318,7 +318,7 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public async Task AFailedSaveLeavesThePreviousFileIntact()
         {
-            string path = PathOf("world.xwd");
+            string path = PathOf("world.pxw");
             File.WriteAllText(path, "previous");
             WorldTab tab = new WorldTab(Geometry.Cube);
 

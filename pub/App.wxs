@@ -17,12 +17,12 @@
           shows each type's description.
         -->
         <ProgId Id="Platosphere.SetupFile" Description="!(loc.SetupFileDescription)" Icon="Platosphere.ico" Advertise="yes">
-          <Extension Id="xwd">
+          <Extension Id="pxw">
             <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
           </Extension>
         </ProgId>
         <ProgId Id="Platosphere.PackageFile" Description="!(loc.PackageFileDescription)" Icon="Platosphere.ico" Advertise="yes">
-          <Extension Id="pwd">
+          <Extension Id="ppw">
             <Verb Id="open" Command="!(loc.OpenVerb)" Argument="&quot;%1&quot;" />
           </Extension>
         </ProgId>

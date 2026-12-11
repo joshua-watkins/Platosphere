@@ -402,13 +402,13 @@ namespace Platosphere.Core.Tests
                 BakedMaps maps = world.Maps;
                 WorldSetup setup = new WorldSetup { Name = "Baked", Geometry = Geometry.Icosahedron, Procedural = new ProceduralSettings() };
 
-                string[] files = maps.WriteWorld(Path.Combine(folder, "Baked.xwd"), setup,
+                string[] files = maps.WriteWorld(Path.Combine(folder, "Baked.pxw"), setup,
                     new[] { MapLayer.Biomes, MapLayer.Currents }.Select(l => KeyValuePair.Create(MapLayers.FileName(l), world.Bake(l))));
 
-                CollectionAssert.AreEqual(new[] { "Baked.xwd", "Baked topography.png", "Baked bathymetry.png", "Baked vegetation.png", "Baked biomes.png", "Baked ocean currents.png" },
+                CollectionAssert.AreEqual(new[] { "Baked.pxw", "Baked topography.png", "Baked bathymetry.png", "Baked vegetation.png", "Baked biomes.png", "Baked ocean currents.png" },
                     files.Select(Path.GetFileName).ToArray());
                 Assert.IsTrue(files.All(File.Exists));
-                Assert.ThrowsExactly<ArgumentException>(() => maps.WriteWorld(Path.Combine(folder, "Bad.xwd"), setup, new[] { KeyValuePair.Create("small", new byte[4]) }));
+                Assert.ThrowsExactly<ArgumentException>(() => maps.WriteWorld(Path.Combine(folder, "Bad.pxw"), setup, new[] { KeyValuePair.Create("small", new byte[4]) }));
                 using FileStream stream = File.OpenRead(files[0]);
                 WorldSetup read = WorldSetup.Load(stream, folder);
                 Assert.IsNull(read.Procedural, "a world from maps");

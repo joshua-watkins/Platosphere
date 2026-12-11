@@ -44,7 +44,7 @@ namespace Platosphere.State
         /// <summary>
         /// Copies a file to <paramref name="directory"/> as <paramref name="baseName"/> plus the file's extension,
         /// adding " (2)", " (3)" … if that name is taken, so nothing existing is overwritten. Returns the new path.
-        /// Used when a world opened from a package is saved as an .xwd, which needs its maps as real files beside it.
+        /// Used when a world opened from a package is saved as an .pxw, which needs its maps as real files beside it.
         /// </summary>
         public static string CopyBeside(string sourcePath, string directory, string baseName)
         {

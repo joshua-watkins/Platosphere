@@ -48,7 +48,7 @@ namespace Platosphere.Application.Tests
 
         private async Task<string> SavedWorld(string name)
         {
-            string path = PathOf(name + ".xwd");
+            string path = PathOf(name + ".pxw");
             await new WorldTab(Geometry.Cube).SaveAsync(path);
             return path;
         }

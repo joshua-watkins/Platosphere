@@ -11,12 +11,12 @@ namespace Platosphere.Core.Model
 {
     /// <summary>
     /// Everything needed to regenerate a world: its geometry, settings and source map files. This is what an
-    /// .xwd file stores. The generated mesh isn't stored; it's rebuilt from the maps.
+    /// .pxw file stores. The generated mesh isn't stored; it's rebuilt from the maps.
     /// </summary>
     public sealed class WorldSetup
     {
         /// <summary>A saved world's file extension: an Extensible World.</summary>
-        public const string FileExtension = ".xwd";
+        public const string FileExtension = ".pxw";
         private const int FormatVersion = 1;
 
         /// <summary>The world's name.</summary>

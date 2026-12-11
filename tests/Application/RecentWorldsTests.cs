@@ -22,7 +22,7 @@ namespace Platosphere.Application.Tests
         public void DeleteFolder() => Directory.Delete(folder, recursive: true);
 
         private string ListFile => Path.Combine(folder, "settings", "recent.txt");
-        private string World(string name) => Path.Combine(folder, name + ".xwd");
+        private string World(string name) => Path.Combine(folder, name + ".pxw");
 
         [TestMethod]
         public void WithNoFile_TheListIsEmpty()
@@ -93,7 +93,7 @@ namespace Platosphere.Application.Tests
         public void ADamagedFile_GivesWhatCanBeRead()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(ListFile));
-            File.WriteAllLines(ListFile, new[] { World("a"), "", "relative\\path.xwd", "  " + World("b") + "  ", World("a"), "bad|path" });
+            File.WriteAllLines(ListFile, new[] { World("a"), "", "relative\\path.pxw", "  " + World("b") + "  ", World("a"), "bad|path" });
 
             CollectionAssert.AreEqual(new[] { World("a"), World("b") }, new RecentWorlds(ListFile).Paths.ToArray());
         }
