@@ -194,20 +194,6 @@ namespace Platosphere.Core.Tests
         }
 
         [TestMethod]
-        public void Load_ReadsAPackageSavedBeforeTheExtensionsChanged()
-        {
-            // Packages saved as .ptw hold their setup as world.xtw.
-            byte[] package = Zip(
-                ("world.xtw", "<World version=\"1\"><Tilt>12</Tilt><Maps><Topography path=\"maps/topography.png\"/></Maps></World>"),
-                ("maps/topography.png", "x"));
-
-            WorldSetup setup = Unpack(package);
-
-            Assert.AreEqual(12f, setup.Tilt);
-            Assert.AreEqual(Path.Combine(folder, "extracted", "topography.png"), setup.TopographyPath);
-        }
-
-        [TestMethod]
         public void Load_RejectsAnInvalidSetup()
         {
             Assert.ThrowsExactly<InvalidDataException>(() => Unpack(Zip(("world.xwd", "<World version=\"1\"><Resolution>99</Resolution></World>"))));

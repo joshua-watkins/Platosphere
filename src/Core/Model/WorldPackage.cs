@@ -22,15 +22,7 @@ namespace Platosphere.Core.Model
     {
         /// <summary>A packaged world's file extension: a Packaged World.</summary>
         public const string FileExtension = ".pwd";
-
-        /// <summary>
-        /// The extension packages were saved with before <see cref="FileExtension"/>. They hold their setup as
-        /// world.xtw, which <see cref="Load(Stream, string)"/> also reads.
-        /// </summary>
-        public const string OldFileExtension = ".ptw";
-
         private const string SetupEntry = "world" + WorldSetup.FileExtension;
-        private const string OldSetupEntry = "world" + WorldSetup.OldFileExtension;
         private const string MapsFolder = "maps/";
 
         /// <summary>
@@ -118,7 +110,7 @@ namespace Platosphere.Core.Model
             // read, as they're read.
             long remaining = maxExtractedSize;
 
-            ZipArchiveEntry setupEntry = archive.GetEntry(SetupEntry) ?? archive.GetEntry(OldSetupEntry)
+            ZipArchiveEntry setupEntry = archive.GetEntry(SetupEntry)
                 ?? throw new InvalidDataException("The file isn't a packaged world: it has no " + SetupEntry + ".");
             WorldSetup setup;
             using (MemoryStream setupData = new MemoryStream())

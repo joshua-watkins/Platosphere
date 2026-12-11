@@ -175,9 +175,6 @@ namespace Platosphere.ViewModel
             WinRT.Interop.InitializeWithWindow.Initialize(filePicker, App.MainWindowHandle);
             filePicker.FileTypeFilter.Add(WorldSetup.FileExtension);
             filePicker.FileTypeFilter.Add(WorldPackage.FileExtension);
-            // Worlds saved before the extensions changed.
-            filePicker.FileTypeFilter.Add(WorldSetup.OldFileExtension);
-            filePicker.FileTypeFilter.Add(WorldPackage.OldFileExtension);
             StorageFile file = await filePicker.PickSingleFileAsync();
             return file?.Path;
         }

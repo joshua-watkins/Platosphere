@@ -17,9 +17,6 @@ namespace Platosphere.Core.Model
     {
         /// <summary>A saved world's file extension: an Extensible World.</summary>
         public const string FileExtension = ".xwd";
-
-        /// <summary>The extension worlds were saved with before <see cref="FileExtension"/>. Their contents are the same.</summary>
-        public const string OldFileExtension = ".xtw";
         private const int FormatVersion = 1;
 
         /// <summary>The world's name.</summary>

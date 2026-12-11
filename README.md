@@ -243,10 +243,6 @@ within the usual range.
 | `.svg` | **Export.** A vector map traced from the generated mesh. Each layer (ocean, graticule, depth contours, height contours, coastline, outline) is its own group or path, styled by a `<style>` block an editor can change. |
 | `.png`, `.r16` | **Export.** An Unreal Engine landscape heightmap: plate carrée, 16-bit, sea level at 32768, sized in whole 127-quad components (1017 × 509 up to 8129 × 4065). A `.txt` beside it gives the X, Y and Z scale for true proportions. |
 
-Worlds saved before these extensions were introduced, as `.xtw` and `.ptw`
-(Extensible and Packaged Terminus Worlds), still open; saving one again uses the
-new extensions only if you choose Save As.
-
 The generated mesh isn't saved with the world: it's rebuilt from the maps, and
 Export is how to keep it. Every setting in the panel is saved, and so is the
 view: the latitude and longitude it looks at, and how far away it is. The

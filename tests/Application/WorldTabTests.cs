@@ -198,10 +198,7 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         [DataRow("world.pwd", true)]
         [DataRow("WORLD.PWD", true)]
-        [DataRow("world.ptw", true)]
-        [DataRow("WORLD.PTW", true)]
         [DataRow("world.xwd", false)]
-        [DataRow("world.xtw", false)]
         [DataRow("world", false)]
         public void IsPackage(string path, bool expected)
         {

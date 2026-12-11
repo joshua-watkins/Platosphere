@@ -1071,13 +1071,9 @@ namespace Platosphere.ViewModel
         private (float Latitude, float Longitude)? pendingView;
         private float? pendingViewDistance;
 
-        /// <summary>
-        /// True for a packaged world (.pwd, or .ptw from before); anything else is treated as a setup file (.xwd, or
-        /// .xtw from before).
-        /// </summary>
+        /// <summary>True for a packaged world (.pwd); anything else is treated as a setup file (.xwd).</summary>
         public static bool IsPackage(string path)
-            => string.Equals(Path.GetExtension(path), WorldPackage.FileExtension, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(Path.GetExtension(path), WorldPackage.OldFileExtension, StringComparison.OrdinalIgnoreCase);
+            => string.Equals(Path.GetExtension(path), WorldPackage.FileExtension, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Saves the setup (not the generated mesh) and makes <paramref name="path"/> this tab's file. A .pwd path

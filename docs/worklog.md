@@ -3554,11 +3554,10 @@ Application 203 and Gui 21 pass.
 - **The world files are now `.xwd` (Extensible World) and `.pwd` (Packaged World)**, which drop "Terminus", a
   name from before Plate Carrée. A package holds its setup as `world.xwd`. Explorer, the Save As dialog and the
   README use the new names.
-- **Worlds saved before still open:** `WorldSetup.OldFileExtension` (`.xtw`) and `WorldPackage.OldFileExtension`
-  (`.ptw`) are public, so a library user can recognise them too. The app's Open dialog offers all four; `.ptw`
-  counts as a package; a package holding `world.xtw` loads; and the installer registers `.xtw` and `.ptw`
-  alongside the new extensions, so double-clicking an old file still opens it. Saving an old file keeps its
-  extension; Save As offers the new ones.
+- **Older files aren't supported:** at your request, `.xtw` and `.ptw` files (and packages holding `world.xtw`)
+  no longer open, and the installer no longer registers those extensions. An older file can be opened again by
+  renaming it to the new extension: the contents are the same, except that a package's `world.xtw` must be
+  renamed inside the zip to `world.xwd`.
 - **The descriptions** in the About dialog and the installer (Start menu shortcut, Programs and Features) said
   the app builds worlds from maps. They now lead with growing a world from a seed, as the README does.
 - **The package icon:** `Make-AppIcon.ps1` also draws `src\Core\icon.png`, Latitudes at 128 pixels, which
