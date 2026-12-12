@@ -45,7 +45,7 @@
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
                         <Setter Property="Padding" Value="6"/>
-                        <Setter Property="Margin" Value="0,0,6,0"/>
+                        <Setter Property="Margin" Value="0,0,16,0"/>
                     </Style>
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>

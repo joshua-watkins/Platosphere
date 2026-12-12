@@ -5,9 +5,9 @@
 
 .DESCRIPTION
     Each world is opened, generated and drawn as the app's recent list shows it, by the app itself:
-    Platosphere.exe --preview <world> <picture>, which shows no window. The pictures use each world's saved camera,
-    so to change one, open the world in the app, set the view, save it over the file in pub\Worlds, and run this
-    again. The installer puts the pictures beside the worlds, and the app copies them into each user's cache.
+    Platosphere.exe --preview <world> <picture>, which shows no window. Every picture is fully zoomed out over 0° 0°,
+    whatever camera the world was saved with; run this again after changing a world in pub\Worlds. The installer
+    puts the pictures beside the worlds, and the app copies them into each user's cache.
 
     Build the app first (dotnet build Platosphere.slnx -p:Platform=x64), then:  pwsh tools\Make-WorldPreviews.ps1
 #>

@@ -100,6 +100,23 @@ namespace Platosphere.Application.Tests
         }
 
         [TestMethod]
+        public async Task ThePicture_IsFullyZoomedOutAt0_0_WhereverTheViewIs()
+        {
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            WorldTab tab = await GeneratedTab(renderer);
+            byte[] fromTheStart = tab.CapturePreview(32);
+
+            renderer.Camera.Latitude = 40;
+            renderer.Camera.Longitude = -100;
+            renderer.Camera.Radius = renderer.Camera.MinRadius;
+            byte[] afterMoving = tab.CapturePreview(32);
+
+            CollectionAssert.AreEqual(fromTheStart, afterMoving);
+            Assert.AreEqual((40f, -100f, renderer.Camera.MinRadius), (renderer.Camera.Latitude, renderer.Camera.Longitude, renderer.Camera.Radius),
+                "the view's camera is left alone");
+        }
+
+        [TestMethod]
         public async Task SavingAndClosing_KeepAPicture_ForTheRecentList()
         {
             WorldPreviews previews = NewPreviews();

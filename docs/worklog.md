@@ -3700,19 +3700,21 @@ name in the picture's place, as you asked.
   picture until it's next seen. Each run deletes the pictures of worlds that are neither on the list nor default
   worlds.
 - **When a picture is taken:** when a world is saved, when its tab closes and when the window closes, but only of
-  a generated world (`WorldTab.CapturePreview`): the renderer draws it off-screen with the view's camera, tilt and
-  relief, on a transparent background, so the card's colour shows around the globe.
+  a generated world (`WorldTab.CapturePreview`): the renderer draws it off-screen on a transparent background, so
+  the card's colour shows around the globe.
+- **Framing:** every picture is fully zoomed out, centred on 0° 0°, as you chose, whatever the view shows; the
+  world's tilt, relief and texture are as shown. It's drawn through a camera of its own
+  (`MeshRenderer.RenderToImage` takes one), so taking it doesn't move the view, whose camera the sliders follow.
+- **Spacing:** 16 pixels between cards, as you asked, up from 6.
 - **The default worlds' pictures** are in `pub\Worlds\Previews`, and the installer puts them in
   `Worlds\Previews`. An installer for every user can't write to each user's own folder, so the app copies them
   into the cache when it runs, unless a world already has a picture (one taken since).
 - **Making those pictures:** `tools\Make-WorldPreviews.ps1` runs `Platosphere.exe --preview <world> <picture>`,
   which opens and generates the world with no window, saves its picture and exits (0 if saved, 1 if not). It runs
-  in the app because reading maps needs its UI thread. The pictures use each world's saved camera, so Earth's is
-  a close-up of North America, as you saved it; the seeded worlds were saved fully zoomed out, so their globes
-  fill about half the card.
+  in the app because reading maps needs its UI thread.
 - **Core:** `PngWriter.WriteRgbaFromBgra`, for the transparency.
 
-**Verified:** builds with no warnings; Core 335 on each framework, Application 219 (7 new) and Gui 21 pass. I
+**Verified:** builds with no warnings; Core 335 on each framework, Application 220 (8 new) and Gui 21 pass. I
 looked at the panel in the app with the five default worlds and one without a picture: the cards show the
 pictures and the file name, and the row scrolls to the sixth.
 

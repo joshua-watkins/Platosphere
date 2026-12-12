@@ -982,8 +982,9 @@ namespace Platosphere.ViewModel
         }
 
         /// <summary>
-        /// The generated world as the view shows it (the same camera, tilt and relief), drawn off-screen as a square
-        /// picture <paramref name="size"/> pixels wide on a transparent background: 32-bit BGRA, top row first. Null
+        /// The generated world as a square picture <paramref name="size"/> pixels wide, drawn off-screen on a
+        /// transparent background: 32-bit BGRA, top row first. It's seen fully zoomed out from above 0° 0°, whatever
+        /// the view shows, so every world's picture is framed alike; its tilt, relief and texture are as shown. Null
         /// until a world has been generated, or if it can't be drawn; a picture is never worth an error.
         /// </summary>
         public byte[] CapturePreview(int size)
@@ -992,7 +993,10 @@ namespace Platosphere.ViewModel
                 return null;
             try
             {
-                return meshRenderer.RenderToImage(size, size, new Vortice.Mathematics.Color4(0, 0, 0, 0));
+                Rendering.OrbitalCamera view = meshRenderer.Camera, picture = new Rendering.OrbitalCamera();
+                picture.SetRadiusRange(view.MinRadius, view.MaxRadius);
+                picture.Radius = view.MaxRadius; // Latitude and longitude start at 0.
+                return meshRenderer.RenderToImage(size, size, new Vortice.Mathematics.Color4(0, 0, 0, 0), picture);
             }
             catch (Exception e)
             {

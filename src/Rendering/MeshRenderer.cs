@@ -235,7 +235,7 @@ namespace Platosphere.Rendering
             if (!IsReady)
                 return;
 
-            Draw(renderTarget, depthStencil, pixelWidth, pixelHeight, background);
+            Draw(renderTarget, depthStencil, pixelWidth, pixelHeight, background, Camera);
 
             Result result = swapChain.Present(1, PresentFlags.None);
             if (result == Vortice.DXGI.ResultCode.DeviceRemoved || result == Vortice.DXGI.ResultCode.DeviceReset)
@@ -246,9 +246,11 @@ namespace Platosphere.Rendering
 
         /// <summary>
         /// Draws the scene off-screen and returns the pixels: 32-bit BGRA, top row first, 4 × <paramref name="width"/>
-        /// bytes per row. Doesn't need or affect the swap chain.
+        /// bytes per row. Doesn't need or affect the swap chain. Seen through <paramref name="camera"/> if given,
+        /// such as a fixed view for a picture, leaving <see cref="Camera"/> as it is; otherwise through
+        /// <see cref="Camera"/>.
         /// </summary>
-        public byte[] RenderToImage(int width, int height, Color4 background)
+        public byte[] RenderToImage(int width, int height, Color4 background, OrbitalCamera camera = null)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
@@ -266,7 +268,7 @@ namespace Platosphere.Rendering
             using ID3D11DepthStencilView depthView = CreateDepthStencil(width, height);
             using ID3D11Texture2D staging = device.CreateTexture2D(in stagingDesc);
 
-            Draw(targetView, depthView, width, height, background);
+            Draw(targetView, depthView, width, height, background, camera ?? Camera);
             context.OMSetRenderTargets((ID3D11RenderTargetView)null, null);
             context.CopyResource(staging, target);
 
@@ -544,8 +546,8 @@ namespace Platosphere.Rendering
             return view;
         }
 
-        /// <summary>Clears the target and draws the mesh into it.</summary>
-        private void Draw(ID3D11RenderTargetView target, ID3D11DepthStencilView depth, int width, int height, Color4 background)
+        /// <summary>Clears the target and draws the mesh into it, seen through <paramref name="camera"/>.</summary>
+        private void Draw(ID3D11RenderTargetView target, ID3D11DepthStencilView depth, int width, int height, Color4 background, OrbitalCamera camera)
         {
             context.ClearRenderTargetView(target, background);
             context.ClearDepthStencilView(depth, DepthStencilClearFlags.Depth, 1.0f, 0);
@@ -553,7 +555,7 @@ namespace Platosphere.Rendering
             context.RSSetViewport(0, 0, width, height, 0.0f, 1.0f);
 
             constants.Projection = CreateProjection(width, height);
-            constants.View = Camera.GetViewMatrix();
+            constants.View = camera.GetViewMatrix();
             constants.Model = Matrix4x4.Transpose(ModelTransform); // HLSL constant buffers are column-major.
             context.UpdateSubresource(in constants, constantBuffer);
 

@@ -106,8 +106,8 @@ world is built from the settings at the moment you pressed Generate.
 
 The app opens to the start panel. Start a world **From maps** or
 **Procedural** (from a random seed), open a saved one, or pick one from the **Recent** row of worlds you've
-opened or saved: each card shows the world as you last saw it, or its file name if it hasn't been generated
-since. The pictures are kept in `%LOCALAPPDATA%\Platosphere\Previews`. Each world is a tab; **+** opens a new tab with the same
+opened or saved: each card shows a picture of the world as last generated, fully zoomed out over 0° 0°, or its
+file name if it hasn't been generated since. The pictures are kept in `%LOCALAPPDATA%\Platosphere\Previews`. Each world is a tab; **+** opens a new tab with the same
 panel, and each tab's **×** closes it (File > Close tab, Ctrl+W, does the
 same). With every tab closed, the start panel comes back.
 
