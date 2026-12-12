@@ -35,7 +35,7 @@
             -->
             <ListView AutomationProperties.AutomationId="RecentWorlds" AutomationProperties.Name="Recent worlds"
                       ItemsSource="{x:Bind Path=VM.RecentWorlds}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OpenRecent"
-                      ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                      ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                       ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Hidden">
                 <ListView.ItemsPanel>
                     <ItemsPanelTemplate>

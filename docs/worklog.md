@@ -3705,9 +3705,10 @@ name in the picture's place, as you asked.
 - **Framing:** every picture is fully zoomed out, centred on 0° 0°, as you chose, whatever the view shows; the
   world's tilt, relief and texture are as shown. It's drawn through a camera of its own
   (`MeshRenderer.RenderToImage` takes one), so taking it doesn't move the view, whose camera the sliders follow.
-- **No scroll bar:** the row's horizontal scroll bar showed, while the mouse moved over it, as a thin light line
-  joining the cards just under their names, which you didn't like. It's hidden; the mouse wheel scrolls the row
-  sideways (checked in the app), as do touch and the arrow keys. The gap between cards stays 6 pixels.
+- **The scroll bar** shows, while the mouse moves over the row, as a thin light line just under the names. I hid
+  it when you asked about that line, and put it back once you saw it was the scroll bar. The mouse wheel also
+  scrolls the row sideways (checked in the app), as do touch and the arrow keys. The gap between cards is 6
+  pixels.
 - **The default worlds' pictures** are in `pub\Worlds\Previews`, and the installer puts them in
   `Worlds\Previews`. An installer for every user can't write to each user's own folder, so the app copies them
   into the cache when it runs, unless a world already has a picture (one taken since).
