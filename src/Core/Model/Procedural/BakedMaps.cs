@@ -56,8 +56,9 @@ namespace Platosphere.Core.Model.Procedural
         /// the triangle fans out to the map's edge. Pixels no triangle covers (round a pole inside a triangle) take the
         /// values beside them in the row.
         /// </summary>
-        internal static BakedMaps Bake(Vector3[] directions, int[] indices, int width, PixelSource source)
+        internal static BakedMaps Bake(Vector3[] directions, int[] indices, int width, PixelSource source, System.Threading.CancellationToken cancellationToken = default)
         {
+            System.Threading.Tasks.ParallelOptions parallel = new() { CancellationToken = cancellationToken };
             int height = width / 2;
             BakedMaps maps = new BakedMaps(width, height);
             int[] owner = new int[width * height];
@@ -73,8 +74,8 @@ namespace Platosphere.Core.Model.Procedural
             // pixel goes to the last triangle (by index) that covers it; then only that triangle draws it. The maps
             // are then the same however the work is shared out.
             int triangles = indices.Length / 3;
-            System.Threading.Tasks.Parallel.For(0, triangles, triangle => Raster(triangle, draw: false));
-            System.Threading.Tasks.Parallel.For(0, triangles, triangle => Raster(triangle, draw: true));
+            System.Threading.Tasks.Parallel.For(0, triangles, parallel, triangle => Raster(triangle, draw: false));
+            System.Threading.Tasks.Parallel.For(0, triangles, parallel, triangle => Raster(triangle, draw: true));
             bool[] filled = new bool[owner.Length];
             for (int i = 0; i < owner.Length; i++)
                 filled[i] = owner[i] >= 0;

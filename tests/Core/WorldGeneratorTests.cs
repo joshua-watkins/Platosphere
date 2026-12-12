@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Platosphere.Core.Model;
 using Platosphere.Core.Model.Export;
@@ -94,6 +95,42 @@ namespace Platosphere.Core.Tests
         [TestMethod]
         public void FromSeed_OnTheLatitudeLongitudeGrid_IsRefused()
             => Assert.ThrowsExactly<ArgumentException>(() => WorldGenerator.FromSeed(Quick, Small with { Geometry = Geometry.Projection }));
+
+        [TestMethod]
+        public void Cancelled_FromSeedAndFromMaps_Stop()
+        {
+            using CancellationTokenSource cancel = new();
+            cancel.Cancel();
+            Assert.Throws<OperationCanceledException>(() => WorldGenerator.FromSeed(Quick, Small, cancellationToken: cancel.Token));
+            Assert.Throws<OperationCanceledException>(() => WorldGenerator.FromMaps(new WorldMaps(WestWhite), Small, cancellationToken: cancel.Token));
+        }
+
+        /// <summary>Cancels when a stage whose name starts with its text begins.</summary>
+        private sealed class CancelAt(string stage, CancellationTokenSource cancel) : IProgress<GenerationProgress>
+        {
+            public List<string> Stages { get; } = new();
+            public void Report(GenerationProgress value)
+            {
+                Stages.Add(value.Stage);
+                if (value.Stage.StartsWith(stage, StringComparison.Ordinal))
+                    cancel.Cancel();
+            }
+        }
+
+        [TestMethod]
+        [DataRow("Tectonic plates")]
+        [DataRow("Climate")]
+        [DataRow("Erosion")]
+        [DataRow("Baking")]
+        public void CancelledDuringAStage_FromSeed_StopsBeforeTheNext(string stage)
+        {
+            using CancellationTokenSource cancel = new();
+            CancelAt progress = new(stage, cancel);
+
+            Assert.Throws<OperationCanceledException>(() => WorldGenerator.FromSeed(Quick, Small, progress, cancel.Token));
+
+            Assert.IsTrue(progress.Stages[^1].StartsWith(stage, StringComparison.Ordinal), $"nothing started after it, but {progress.Stages[^1]} did");
+        }
 
         [TestMethod]
         public void FromMaps_BrightTopography_IsHigh()

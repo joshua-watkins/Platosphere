@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Platosphere.Core.Model.Import;
 using Platosphere.Core.Model.Procedural;
 using Platosphere.Core.Model.World;
@@ -191,17 +192,20 @@ namespace Platosphere.Core.Model
         /// <summary>
         /// A world made from scratch by every stage <paramref name="settings"/> turns on, which are all of them by
         /// default. The same settings and options always make the same world. <paramref name="progress"/> is told each
-        /// stage as it starts.
+        /// stage as it starts. Cancelling <paramref name="cancellationToken"/> stops it between steps of the stages
+        /// with an <see cref="OperationCanceledException"/>.
         /// </summary>
-        public static GeneratedWorld FromSeed(ProceduralSettings settings, WorldOptions options = null, IProgress<GenerationProgress> progress = null)
+        public static GeneratedWorld FromSeed(ProceduralSettings settings, WorldOptions options = null, IProgress<GenerationProgress> progress = null,
+            CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(settings);
             options ??= new WorldOptions();
             if (options.Geometry == Geometry.Projection)
                 throw new ArgumentException("A procedural world is built on a solid, not the latitude-longitude grid.", nameof(options));
+            cancellationToken.ThrowIfCancellationRequested();
             World.World mesh = World.World.Create(options.Geometry, options.Resolution);
-            ProceduralWorld made = Generator.Generate(mesh, settings, options.Radius, options.Highest, options.Deepest, options.Tilt, progress);
-            mesh.ApplyHeights(options.Axes, made.Elevations, made.Colours);
+            ProceduralWorld made = Generator.Generate(mesh, settings, options.Radius, options.Highest, options.Deepest, options.Tilt, progress, cancellationToken);
+            mesh.ApplyHeights(options.Axes, made.Elevations, made.Colours, cancellationToken);
             BakedMaps maps = made.Maps;
             return new GeneratedWorld(mesh, options, maps == null ? null : (Func<float, float, float>)maps.Elevation, maps?.Width ?? 0,
                 maps == null ? Array.Empty<MapLayer>() : made.Layers,
@@ -210,20 +214,24 @@ namespace Platosphere.Core.Model
 
         /// <summary>
         /// A world made from maps: each vertex raised by the topography and lowered by the bathymetry, and coloured
-        /// by the vegetation map (white without one).
+        /// by the vegetation map (white without one). Cancelling <paramref name="cancellationToken"/> stops it with an
+        /// <see cref="OperationCanceledException"/>.
         /// </summary>
-        public static GeneratedWorld FromMaps(WorldMaps maps, WorldOptions options = null, IProgress<GenerationProgress> progress = null)
+        public static GeneratedWorld FromMaps(WorldMaps maps, WorldOptions options = null, IProgress<GenerationProgress> progress = null,
+            CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(maps);
             if (maps.Topography == null)
                 throw new ArgumentException("A world from maps needs a topography map.", nameof(maps));
             options ??= new WorldOptions();
+            cancellationToken.ThrowIfCancellationRequested();
             progress?.Report(new GenerationProgress("Sampling the maps", 0));
             World.World mesh = World.World.Create(options.Geometry, options.Resolution);
+            cancellationToken.ThrowIfCancellationRequested();
             Func<float, float, float> elevation = maps.Elevation(options.Highest, options.Deepest);
             Map vegetation = maps.Vegetation;
             // The vertices are sampled from the maps at their full detail.
-            mesh.ApplyMaps(options.Axes, elevation, (_, _) => 0f, (longitude, latitude, channel) => vegetation == null ? 1f : vegetation.GetChannel(longitude, latitude, channel));
+            mesh.ApplyMaps(options.Axes, elevation, (_, _) => 0f, (longitude, latitude, channel) => vegetation == null ? 1f : vegetation.GetChannel(longitude, latitude, channel), cancellationToken);
             return new GeneratedWorld(mesh, options, elevation, maps.HeightDetail,
                 vegetation == null ? Array.Empty<MapLayer>() : new[] { MapLayer.Terrain },
                 (_, maxSize) => vegetation.ToPlateCarreeTexture(maxSize), procedural: null);
@@ -234,14 +242,15 @@ namespace Platosphere.Core.Model
         /// its maps. The maps are read from the PNG files the setup names (see <see cref="WorldMaps.Load"/>) unless
         /// <paramref name="maps"/> gives them already decoded; the setup's brightness directions apply either way.
         /// </summary>
-        public static GeneratedWorld Generate(WorldSetup setup, WorldMaps maps = null, IProgress<GenerationProgress> progress = null)
+        public static GeneratedWorld Generate(WorldSetup setup, WorldMaps maps = null, IProgress<GenerationProgress> progress = null,
+            CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(setup);
             WorldOptions options = WorldOptions.From(setup);
             if (setup.Procedural != null)
-                return FromSeed(setup.Procedural, options, progress);
+                return FromSeed(setup.Procedural, options, progress, cancellationToken);
             maps ??= WorldMaps.Load(setup);
-            return FromMaps(maps with { IsTopographyBrightHigh = setup.IsTopographyBrightHigh, IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep }, options, progress);
+            return FromMaps(maps with { IsTopographyBrightHigh = setup.IsTopographyBrightHigh, IsBathymetryBrightDeep = setup.IsBathymetryBrightDeep }, options, progress, cancellationToken);
         }
     }
 }

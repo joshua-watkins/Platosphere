@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 namespace Platosphere.Core.Model.World
 {
@@ -206,10 +207,12 @@ namespace Platosphere.Core.Model.World
         /// gives the same coordinate, so maps can be applied only once. Create a new world to apply others.
         /// </remarks>
         /// <exception cref="InvalidOperationException">Maps have already been applied to this world.</exception>
-        public void ApplyMaps(Geoid geoid, Func<float, float, float> topoPicker, Func<float, float, float> bathPicker, Func<float, float, int, float> vegiPicker)
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled; the world can't be used.</exception>
+        public void ApplyMaps(Geoid geoid, Func<float, float, float> topoPicker, Func<float, float, float> bathPicker, Func<float, float, int, float> vegiPicker,
+            CancellationToken cancellationToken = default)
             // bathPicker returns signed depth (negative below sea level), so it is added, not subtracted.
             => Apply(geoid, (i, lon, lat) => topoPicker(lon, lat) + bathPicker(lon, lat),
-                (i, lon, lat) => new Vertex() { X = vegiPicker(lon, lat, 2), Y = vegiPicker(lon, lat, 1), Z = vegiPicker(lon, lat, 0) });
+                (i, lon, lat) => new Vertex() { X = vegiPicker(lon, lat, 2), Y = vegiPicker(lon, lat, 1), Z = vegiPicker(lon, lat, 0) }, cancellationToken);
 
         /// <summary>
         /// Moves each vertex onto the geoid, raised by its own height, and gives it its own colour: for worlds made
@@ -217,18 +220,19 @@ namespace Platosphere.Core.Model.World
         /// </summary>
         /// <param name="elevations">Each vertex's height above sea level (negative below), in the order of <see cref="GetVertexBuffer"/>.</param>
         /// <param name="colors">r, g, b from 0 to 1 per vertex.</param>
-        public void ApplyHeights(Geoid geoid, float[] elevations, float[] colors)
+        public void ApplyHeights(Geoid geoid, float[] elevations, float[] colors, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(elevations);
             ArgumentNullException.ThrowIfNull(colors);
             if (elevations.Length != VertexList.Count || colors.Length != 3 * VertexList.Count)
                 throw new ArgumentException("There must be a height and a colour for each vertex.");
-            Apply(geoid, (i, lon, lat) => elevations[i], (i, lon, lat) => new Vertex() { X = colors[3 * i], Y = colors[3 * i + 1], Z = colors[3 * i + 2] });
+            Apply(geoid, (i, lon, lat) => elevations[i], (i, lon, lat) => new Vertex() { X = colors[3 * i], Y = colors[3 * i + 1], Z = colors[3 * i + 2] }, cancellationToken);
         }
 
         /// <summary>Places each vertex at its height along the geoid's normal, and colours it. Takes vertex, longitude and latitude.</summary>
-        private void Apply(Geoid geoid, Func<int, float, float, float> elevationOf, Func<int, float, float, Vertex> colorOf)
+        private void Apply(Geoid geoid, Func<int, float, float, float> elevationOf, Func<int, float, float, Vertex> colorOf, CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (mapsApplied)
                 throw new InvalidOperationException("Maps have already been applied to this world. Create a new world to apply others.");
             mapsApplied = true;
@@ -241,6 +245,8 @@ namespace Platosphere.Core.Model.World
             elevations = new float[VertexList.Count];
             for (int i = 0; i < VertexList.Count; i++)
             {
+                if ((i & 4095) == 0)
+                    cancellationToken.ThrowIfCancellationRequested();
                 // Trig uses radians; the pickers take degrees.
                 (float longitude, float latitude) = coordinates[i];
                 float longitudeRad = longitude * MathF.PI / 180f, latitudeRad = latitude * MathF.PI / 180f;

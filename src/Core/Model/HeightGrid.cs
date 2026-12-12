@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Platosphere.Core.Model
@@ -26,7 +27,9 @@ namespace Platosphere.Core.Model
         /// row by row from the north: 0 is <paramref name="minimum"/> or below, 65535 <paramref name="maximum"/> or
         /// above. CPU-bound: run it off the UI thread.
         /// </summary>
-        public static ushort[] Sample(Func<float, float, float> elevation, int width, int height, float minimum, float maximum)
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+        public static ushort[] Sample(Func<float, float, float> elevation, int width, int height, float minimum, float maximum,
+            CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(elevation);
             ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
@@ -36,7 +39,7 @@ namespace Platosphere.Core.Model
 
             ushort[] heights = new ushort[(long)width * height];
             float scale = 65535 / (maximum - minimum);
-            Parallel.For(0, height, row =>
+            Parallel.For(0, height, new ParallelOptions { CancellationToken = cancellationToken }, row =>
             {
                 float latitude = 90f - (row + 0.5f) * 180f / height;
                 for (int column = 0; column < width; column++)

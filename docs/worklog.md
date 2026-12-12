@@ -3721,6 +3721,33 @@ name in the picture's place, as you asked.
 looked at the panel in the app with the five default worlds and one without a picture: the cards show the
 pictures and the file name, and the row scrolls to the sixth.
 
+## 90. Opening a world generates it, and generating can be cancelled
+
+**An opened world is generated as soon as its tab is shown**, as it was saved: the settings, the camera (where
+it looked and how far away) and the view options were already restored; now the world is built too. It starts
+when the view gives the tab its renderer (`WorldTab.Renderer`), since generating needs one, and only once. A world
+whose topography map couldn't be found waits for Generate, as before. `--preview` waits for that same Generate
+(`WorldTab.GeneratingOnOpen`).
+
+**Cancel** is on the progress box, under the stage, while a Generate runs (not for a redraw, which is quick). Esc
+does the same. The tab keeps its settings and goes on showing what it showed before: the solid, or the last
+world it generated. No error is shown. Closing the tab cancels its Generate too. Starting another Generate can't
+happen while one runs (the command is disabled), so that case from the plan doesn't arise.
+
+- **The token** goes through all of generating: `WorldGenerator.FromSeed`, `FromMaps` and `Generate`, the
+  procedural stages (checked as each stage starts, inside the plates, climate and baking, and each erosion pass),
+  `World.ApplyMaps` and `ApplyHeights` (every 4,096 vertices), `HeightGrid.Sample` for the relief, and between
+  the steps of building the mesh. Each takes it as an optional last parameter, so existing calls are unchanged.
+  A step already under way finishes first: the box says "Cancelling" until it does, usually well under a second.
+- **The progress box now takes the pointer**, for its button; around it the world can still be turned.
+- **Not done:** a World > Cancel generating menu item (TODO mentioned it from the menu plan); Esc covers the
+  keyboard.
+
+**Verified:** builds with no warnings; Core 340 on each framework (5 new), Application 225 (5 new) and Gui 22 (1
+new: opening a setup generates it; the Generate test now changes the resolution first, since the opened world is
+already drawn) pass. Two mouse-driven GUI tests that open no world failed once each and passed on a rerun. In the
+app, Earth.ppw opened straight to the saved view, and a capture while it generated shows the Cancel button.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

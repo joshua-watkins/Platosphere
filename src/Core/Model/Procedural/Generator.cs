@@ -105,7 +105,8 @@ namespace Platosphere.Core.Model.Procedural
         /// <param name="radius">The world's mean radius in km, for distances.</param>
         /// <param name="tilt">Axial tilt in degrees, for the climate.</param>
         /// <param name="progress">Told what each stage does as it starts, such as "Tectonic plates", and how far along that is.</param>
-        public static ProceduralWorld Generate(World.World world, ProceduralSettings settings, float radius, float highest, float deepest, float tilt, IProgress<GenerationProgress> progress = null)
+        public static ProceduralWorld Generate(World.World world, ProceduralSettings settings, float radius, float highest, float deepest, float tilt, IProgress<GenerationProgress> progress = null,
+            System.Threading.CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(world);
             ArgumentNullException.ThrowIfNull(settings);
@@ -130,6 +131,7 @@ namespace Platosphere.Core.Model.Procedural
             float done = 0;
             void Report(string stage, float time)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 progress?.Report(new GenerationProgress(stage, done / total));
                 done += time;
             }
@@ -149,7 +151,7 @@ namespace Platosphere.Core.Model.Procedural
             if (settings.Plates)
             {
                 Report("Tectonic plates: continents and mountains", PlatesTime);
-                float[] plates = PlateStage.Relief(planet, settings, out _);
+                float[] plates = PlateStage.Relief(planet, settings, out _, cancellationToken);
                 for (int i = 0; i < relief.Length; i++)
                     relief[i] += plates[i];
                 Time("b plates");
@@ -162,17 +164,17 @@ namespace Platosphere.Core.Model.Procedural
             if (settings.Climate)
             {
                 Report("Climate: ocean currents, temperature, rain and cloud", ClimateTime);
-                ClimateStage.Apply(planet, tilt, settings.Seed);
+                ClimateStage.Apply(planet, tilt, settings.Seed, cancellationToken);
                 Time("c climate");
             }
             if (erodes)
             {
                 Report("Erosion: valleys and basins", ErosionPassTime * settings.ErosionPasses);
-                ErosionStage.Apply(planet, settings.ErosionPasses);
+                ErosionStage.Apply(planet, settings.ErosionPasses, cancellationToken);
                 if (settings.Climate)
                 {
                     Report("Climate, on the eroded ground", ReclimateTime);
-                    ClimateStage.Apply(planet, tilt, settings.Seed); // The temperatures follow the new heights.
+                    ClimateStage.Apply(planet, tilt, settings.Seed, cancellationToken); // The temperatures follow the new heights.
                 }
                 Time("d erosion");
             }
@@ -195,13 +197,15 @@ namespace Platosphere.Core.Model.Procedural
                 Report("Baking the maps", BakeTime);
                 int width = BakedMaps.WidthFor(planet.Count);
                 Func<Vector3, int, int, int, float, float, float, Sample> sampler = Sampler(planet, settings, width);
-                maps = BakedMaps.Bake(planet.Directions, planet.Indices, width, Source(sampler, MapLayer.Terrain));
+                maps = BakedMaps.Bake(planet.Directions, planet.Indices, width, Source(sampler, MapLayer.Terrain), cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
                 byte[] water = planet.Flow != null ? Rivers(planet, settings.Seed, maps) : null;
                 if (water != null)
                     maps.ApplyWater(water, Hex(Colouring.WaterColour), carve: true);
                 bake = layer => BakeLayer(planet, settings.Seed, maps, sampler, water, layer);
                 Time("e bake");
             }
+            cancellationToken.ThrowIfCancellationRequested();
             return new ProceduralWorld(planet.Height, colours, maps, timings.ToString().TrimEnd(' ', ';'), bake, layer => Legend(layer, shares))
             {
                 Layers = settings.Climate ? Enum.GetValues<MapLayer>() : new[] { MapLayer.Terrain, MapLayer.Biomes },

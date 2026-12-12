@@ -133,10 +133,10 @@ namespace Platosphere
                 using Rendering.MeshRenderer renderer = new Rendering.MeshRenderer();
                 // What the view gives the renderer (View\WorldTab.xaml.cs): the saved camera, the tilt and the relief.
                 tab.Camera = renderer.Camera;
-                tab.Renderer = renderer;
                 renderer.ModelTransform = System.Numerics.Matrix4x4.CreateRotationX(MathF.PI * tab.Tilt / 180f);
                 renderer.ReliefExaggeration = tab.ReliefExaggeration;
-                await tab.GenerateWorld.ExecuteAsync(renderer);
+                tab.Renderer = renderer; // An opened world starts generating once it has a renderer.
+                await tab.GeneratingOnOpen;
                 byte[] pixels = problems.Count == 0 ? tab.CapturePreview(State.WorldPreviews.Size) : null;
                 if (pixels != null)
                 {

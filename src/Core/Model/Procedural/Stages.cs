@@ -40,7 +40,7 @@ namespace Platosphere.Core.Model.Procedural
     /// </summary>
     internal static class PlateStage
     {
-        public static float[] Relief(Planet planet, ProceduralSettings settings, out int[] plateOf)
+        public static float[] Relief(Planet planet, ProceduralSettings settings, out int[] plateOf, System.Threading.CancellationToken cancellationToken = default)
         {
             Rng rng = new Rng(settings.Seed, 3);
             int count = settings.PlateCount;
@@ -60,6 +60,7 @@ namespace Platosphere.Core.Model.Procedural
 
             plateOf = Grow(planet, settings.Seed, seeds, growth);
             int[] plate = plateOf;
+            cancellationToken.ThrowIfCancellationRequested();
 
             // Continental crust: low, broad noise, raised or lowered a little on each plate, and as much of it as
             // a little under the land share (the other stages and the shaping add the rest, and some is shelf).
@@ -131,7 +132,9 @@ namespace Platosphere.Core.Model.Procedural
             }
 
             // Each vertex's distance (in radians) to its own plate's border, and which border vertex that is.
+            cancellationToken.ThrowIfCancellationRequested();
             (float[] distance, int[] nearest) = planet.Spread(border, planet.Angle, (a, b) => plate[a] == plate[b], limit: 0.4f);
+            cancellationToken.ThrowIfCancellationRequested();
 
             // An island arc rises in stretches along the border, from nothing to its full height, so it's a chain
             // of islands rather than one long one. Its height levels off for fast plates, as the ridge's does.
@@ -348,7 +351,7 @@ namespace Platosphere.Core.Model.Procedural
             return 2600 * MathF.Exp(-MathF.Pow(degrees / 12, 2)) + 1000 * MathF.Exp(-MathF.Pow((degrees - 48) / 15, 2)) + 120;
         }
 
-        public static void Apply(Planet planet, float tilt, int seed)
+        public static void Apply(Planet planet, float tilt, int seed, System.Threading.CancellationToken cancellationToken = default)
         {
             Vector3[] wind = new Vector3[planet.Count];
             for (int i = 0; i < planet.Count; i++)
@@ -366,6 +369,7 @@ namespace Platosphere.Core.Model.Procedural
                 return along * planet.Distance(a, b) / 4000f + 1.2f * climb;
             });
 
+            cancellationToken.ThrowIfCancellationRequested();
             // The cheapest paths still follow the mesh's edges: smoothed over land, so moisture fades evenly.
             cost = Smooth(planet, cost, 8, i => planet.Height[i] > 0);
 
@@ -373,6 +377,7 @@ namespace Platosphere.Core.Model.Procedural
             // the winds from two coasts meet, the warmth they bring is blended rather than changing in a step. A little
             // noise stands in for the weather's own wandering.
             Ocean ocean = planet.Ocean ??= Ocean.Model(planet, tilt);
+            cancellationToken.ThrowIfCancellationRequested();
             float[] seaAnomaly = new float[planet.Count], upwindAnomaly = new float[planet.Count];
             Parallel.For(0, planet.Count, i => seaAnomaly[i] = planet.Height[i] <= 0 ? ocean.AnomalyNear(planet.Directions[i]) : 0);
             for (int i = 0; i < planet.Count; i++)
@@ -516,7 +521,7 @@ namespace Platosphere.Core.Model.Procedural
         /// <summary>The share of its first height the ground is raised back by each pass.</summary>
         public const float Uplift = 0.03f;
 
-        public static void Apply(Planet planet, int passes)
+        public static void Apply(Planet planet, int passes, System.Threading.CancellationToken cancellationToken = default)
         {
             float[] h = planet.Height;
             float[] areas = planet.Areas();
@@ -527,6 +532,7 @@ namespace Platosphere.Core.Model.Procedural
             float[] original = (float[])h.Clone();
             for (int pass = 0; pass < passes; pass++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 // The ground the plates and noise raised is held up: each pass it rises back a little towards where it
                 // started, never above. Ridges then keep their height, and the valleys cut between them deepen until
                 // their rivers carry away as much as rises.

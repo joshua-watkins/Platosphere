@@ -202,11 +202,24 @@ namespace Platosphere.Gui.Tests
         }
 
         [TestMethod]
+        public void OpeningASetup_GeneratesIt()
+        {
+            app = AppSession.Launch(DataFolder, WriteSetup());
+            app.WaitForName("Generate World");
+
+            // The solid shown until then is on the unit sphere; the world is about 30,000 km away.
+            AppSession.Poll(() => app.GetValue("ViewDistance"), distance => distance > 10000, "the world to generate by itself");
+            AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "generating to finish");
+            Assert.IsNull(app.FindByName("Something went wrong"));
+        }
+
+        [TestMethod]
         public void Generate_DrawsTheWorld()
         {
             app = AppSession.Launch(DataFolder, WriteSetup());
             app.WaitForName("Generate World");
-            AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the maps to load");
+            AppSession.Poll(() => app.IsEnabled("Generate World"), enabled => enabled, "the world opened to generate");
+            app.SetValue("Resolution", 2); // Coarse, so it looks quite unlike the world as opened.
             using Bitmap before = SettledCapture();
 
             app.Invoke("Generate World");

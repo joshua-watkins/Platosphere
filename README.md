@@ -100,7 +100,8 @@ sea floor are scaled to the highest and deepest points. The same seed and
 settings always make the same world.
 
 Generating runs in the background, so the window stays responsive, and each
-world is built from the settings at the moment you pressed Generate.
+world is built from the settings at the moment you pressed Generate. **Cancel** on the progress box (or Esc)
+stops it; the view keeps showing what it showed before.
 
 ## Using the app
 
@@ -116,6 +117,9 @@ maps) and four grown from seeds, Beauty, Northern, Balanced and Southern. The wo
 push them off the list. They can be changed and saved elsewhere, but not saved over: Save asks where to save.
 They're installed in the app's `Worlds` folder, from `pub\Worlds`, with their pictures in `Worlds\Previews`
 (drawn by `tools\Make-WorldPreviews.ps1`, which runs `Platosphere.exe --preview <world> <picture.png>`).
+
+A world you open is generated as soon as its tab is shown, as it was saved: its settings, camera and view
+options. One whose topography map can't be found waits for you to choose one.
 
 A dot after a tab's name means it has unsaved changes. Closing it, or the
 window, asks whether to save them first.
@@ -201,7 +205,7 @@ share of land, the number of plates, the noise's
 roughness and the number of erosion passes. Its Base list leaves out the
 latitude-longitude grid, and it starts at Earth's tilt and resolution 8.
 While a world is generated or redrawn, a progress bar over the view shows how
-far along it is, with the stage running written under it.
+far along it is, with the stage running written under it, and Cancel to stop generating.
 
 Shown as a texture, a procedural world's **Map** list picks what the map
 shows: the terrain, the biomes, the yearly mean temperature, rainfall, the

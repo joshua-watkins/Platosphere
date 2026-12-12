@@ -27,10 +27,10 @@
              element take the pointer, so a transparent grid over it does. The sliders come later, so stay on top. -->
         <Grid x:Name="DragSurface" Grid.Column="0" Grid.ColumnSpan="3" Grid.Row="0" Grid.RowSpan="3" Background="Transparent"
               PointerWheelChanged="ZoomView" PointerPressed="StartDrag" PointerMoved="ContinueDrag" PointerReleased="EndDrag" PointerCaptureLost="EndDrag" PointerCanceled="EndDrag"/>
-        <!-- While a world is generated or redrawn, a progress bar over the view says what's being done. It lets the
-             pointer through, so the world shown until then can still be turned. -->
+        <!-- While a world is generated or redrawn, a progress bar over the view says what's being done, and a
+             Generate can be cancelled (Esc too). Around the box, the world shown until then can still be turned. -->
         <Border Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center"
-                Padding="24,20" CornerRadius="8" IsHitTestVisible="False"
+                Padding="24,20" CornerRadius="8"
                 Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1"
                 AutomationProperties.AutomationId="GeneratingOverlay" Visibility="{x:Bind Path=VM.IsGenerating, Mode=OneWay}">
             <!-- A fixed width, so the box doesn't jump as the text changes. -->
@@ -40,6 +40,12 @@
                              IsIndeterminate="{x:Bind Path=VM.IsGenerationIndeterminate, Mode=OneWay}"/>
                 <TextBlock AutomationProperties.AutomationId="GenerationStage" HorizontalAlignment="Center" TextAlignment="Center"
                            TextWrapping="Wrap" Text="{x:Bind Path=VM.GenerationStage, Mode=OneWay}"/>
+                <Button AutomationProperties.AutomationId="CancelGenerating" HorizontalAlignment="Center" MinWidth="96" Content="Cancel"
+                        Command="{x:Bind Path=VM.CancelGenerating, Mode=OneWay}" Visibility="{x:Bind Path=VM.IsGeneratingWorld, Mode=OneWay}">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="Escape"/>
+                    </Button.KeyboardAccelerators>
+                </Button>
             </StackPanel>
         </Border>
         <!-- The legend of a procedural world's map, in the view's bottom right corner. It scrolls if the window is

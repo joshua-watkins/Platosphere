@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Platosphere.Core.Model;
@@ -19,6 +20,7 @@ namespace Platosphere.ViewModel
         private WorldTab()
         {
             GenerateWorld = new AsyncRelayCommand<Rendering.MeshRenderer>(Generate, _ => CanGenerate, "Couldn't generate the world");
+            CancelGenerating = new RelayCommand(CancelGeneration, () => CanCancelGenerating);
 
             // Generate becomes available once a topography map is loaded.
             TopographyPicker.PropertyChanged += (sender, e) =>
@@ -278,10 +280,13 @@ namespace Platosphere.ViewModel
         /// Builds the mesh on a background thread, so the window stays responsive, then hands it to the renderer.
         /// From maps, topography is required; bathymetry defaults to sea level and vegetation to white when not
         /// loaded. A procedural world runs every stage instead, reporting each in <see cref="GenerationStage"/>; its
-        /// relief and texture come from the baked maps.
+        /// relief and texture come from the baked maps. <see cref="CancelGenerating"/> stops it: the tab keeps its
+        /// settings and goes on showing what it showed before.
         /// </summary>
         private async Task Generate(Rendering.MeshRenderer renderer)
         {
+            if (IsClosed)
+                return;
             // Snapshot everything the worker reads, so changes made in the UI while it runs can't affect it.
             Geometry geometry = Geometry;
             int resolution = Resolution;
@@ -304,10 +309,15 @@ namespace Platosphere.ViewModel
             ProceduralWorld made;
             Dictionary<MapLayer, Lazy<Texture>> layers;
             int generation = ++generationCount;
-            // Reports come back on this (the UI) thread; one from a Generate that's been overtaken is ignored.
+            using CancellationTokenSource cancel = new CancellationTokenSource();
+            CancellationToken token = cancel.Token;
+            generating?.Cancel(); // The command can't overlap itself, so there's never one; but if there were, it's overtaken.
+            generating = cancel;
+            OnCanCancelChanged();
+            // Reports come back on this (the UI) thread; one from a Generate that's been overtaken or cancelled is ignored.
             IProgress<GenerationProgress> progress = new Progress<GenerationProgress>(step =>
             {
-                if (generation == generationCount)
+                if (generation == generationCount && !token.IsCancellationRequested)
                     ShowProgress(step.Stage, step.Fraction);
             });
             // The stages take the first part of the bar; relief and the mesh the rest.
@@ -321,9 +331,9 @@ namespace Platosphere.ViewModel
                 {
                     WorldOptions options = new() { Geometry = geometry, Resolution = resolution, Axes = geoid, Highest = highest, Deepest = deepest, Tilt = tilt };
                     Core.Model.GeneratedWorld generated = procedural != null
-                        ? WorldGenerator.FromSeed(procedural, options, stages)
+                        ? WorldGenerator.FromSeed(procedural, options, stages, token)
                         : WorldGenerator.FromMaps(new WorldMaps(topography, bathymetry, vegetation)
-                            { IsTopographyBrightHigh = brightIsHigh, IsBathymetryBrightDeep = brightIsDeep }, options, stages);
+                            { IsTopographyBrightHigh = brightIsHigh, IsBathymetryBrightDeep = brightIsDeep }, options, stages, token);
                     World world = generated.Mesh;
                     ProceduralWorld made = generated.Procedural;
                     BakedMaps maps = made?.Maps;
@@ -337,20 +347,34 @@ namespace Platosphere.ViewModel
                     Lazy<Texture> shown = layers.GetValueOrDefault(layer) ?? texture;
                     if (made == null)
                         layers = null;
+                    token.ThrowIfCancellationRequested();
                     if (shaded && heights != null)
                         progress.Report(new GenerationProgress("Shading the relief", stagesShare));
-                    Rendering.Relief relief = shaded && heights != null ? heights.ToRelief() : null;
+                    Rendering.Relief relief = shaded && heights != null ? heights.ToRelief(token) : null;
+                    token.ThrowIfCancellationRequested();
                     progress.Report(new GenerationProgress("Drawing the world", stagesShare + (1 - stagesShare) * (shaded ? 0.6 : 0)));
-                    return (world, heights, texture, maps, made, layers, relief, BuildMesh(world, textured ? shown : null, relief));
-                });
+                    Rendering.Mesh mesh = BuildMesh(world, textured ? shown : null, relief);
+                    token.ThrowIfCancellationRequested();
+                    return (world, heights, texture, maps, made, layers, relief, mesh);
+                }, token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                return; // Cancelled, which isn't a failure: the tab shows what it did before.
             }
             finally
             {
                 SetBusy(false);
+                if (generating == cancel)
+                {
+                    generating = null;
+                    OnCanCancelChanged();
+                }
             }
 
-            // Back on the UI thread. A Generate started since then has the newer world.
-            if (generation != generationCount || IsClosed)
+            // Back on the UI thread. A Generate started since then has the newer world; one cancelled as it finished
+            // is still cancelled.
+            if (generation != generationCount || IsClosed || token.IsCancellationRequested)
                 return;
             GeneratedWorld = world;
             generatedTexture = texture;
@@ -384,10 +408,10 @@ namespace Platosphere.ViewModel
             /// The heights on a grid as detailed as the most detailed height map (within the texture limit), from the
             /// deepest to the highest a world can be. CPU-bound.
             /// </summary>
-            public Rendering.Relief ToRelief()
+            public Rendering.Relief ToRelief(CancellationToken cancellationToken = default)
             {
                 (int width, int height) = HeightGrid.SizeFor(widestMap, Rendering.Mesh.MaxTextureSize);
-                ushort[] grid = HeightGrid.Sample(elevation, width, height, -deepest, highest);
+                ushort[] grid = HeightGrid.Sample(elevation, width, height, -deepest, highest, cancellationToken);
                 return new Rendering.Relief(grid, width, height, -deepest, highest, new System.Numerics.Vector3(geoid.A, geoid.B, geoid.C));
             }
         }
@@ -956,8 +980,19 @@ namespace Platosphere.ViewModel
                 }
             // As opened. A map that couldn't be loaded counts as missing from then on, so it isn't a change.
             tab.MarkSaved();
+            // Shown as it was saved: generated as soon as a view gives it a renderer, unless its topography is missing.
+            tab.generatesWhenShown = tab.CanGenerate;
             return (tab, problems);
         }
+
+        /// <summary>True for an opened world until it's first given a <see cref="Renderer"/>, which starts generating it.</summary>
+        private bool generatesWhenShown;
+
+        /// <summary>
+        /// The Generate an opened world started when it was first given a <see cref="Renderer"/>, to wait for; it
+        /// never throws. Already complete for any other tab.
+        /// </summary>
+        public Task GeneratingOnOpen { get; private set; } = Task.CompletedTask;
 
         /// <summary>Where this tab's package was extracted, if it was opened from one; null otherwise.</summary>
         private string packageFolder;
@@ -968,6 +1003,8 @@ namespace Platosphere.ViewModel
         /// </summary>
         protected override void OnClosed()
         {
+            generating?.Cancel(); // Nothing would use it.
+            generatesWhenShown = false;
             GeneratedWorld = null;
             generatedTexture = null;
             generatedHeights = null;
@@ -1064,9 +1101,24 @@ namespace Platosphere.ViewModel
 
         /// <summary>
         /// The view's renderer, set by the view that shows this tab, so the menus can generate and zoom without the
-        /// view. Null until then.
+        /// view. Null until then. An opened world starts generating when it's first given one, so it's shown as
+        /// it was saved (see <see cref="GeneratingOnOpen"/>).
         /// </summary>
-        public Rendering.MeshRenderer Renderer { get; set; }
+        public Rendering.MeshRenderer Renderer
+        {
+            get => renderer;
+            set
+            {
+                renderer = value;
+                if (value != null && generatesWhenShown && !IsClosed)
+                {
+                    generatesWhenShown = false;
+                    if (GenerateWorld.CanExecute(value))
+                        GeneratingOnOpen = GenerateWorld.ExecuteAsync(value);
+                }
+            }
+        }
+        private Rendering.MeshRenderer renderer;
 
         /// <summary>View > Reset view: looking at 0° 0°, fully zoomed out.</summary>
         public void ResetView()
@@ -1545,6 +1597,37 @@ namespace Platosphere.ViewModel
                     OnPropertyChanged(nameof(IsGenerating));
                 }
             }
+        }
+
+        /// <summary>Cancels the Generate under way, or null when none is.</summary>
+        private CancellationTokenSource generating;
+
+        /// <summary>True while a Generate runs (not only a redraw): the overlay offers to cancel it.</summary>
+        public bool IsGeneratingWorld => generating != null;
+
+        /// <summary>True while a Generate runs and hasn't been cancelled yet.</summary>
+        public bool CanCancelGenerating => generating != null && !generating.IsCancellationRequested;
+
+        /// <summary>
+        /// The overlay's Cancel button (and Esc): stops the Generate under way. The tab keeps its settings, and the
+        /// view goes on showing what it did before, the solid or the last world generated.
+        /// </summary>
+        public RelayCommand CancelGenerating { get; }
+
+        private void CancelGeneration()
+        {
+            if (!CanCancelGenerating)
+                return;
+            generating.Cancel();
+            ShowProgress("Cancelling", null); // The stages stop at their next step.
+            OnCanCancelChanged();
+        }
+
+        private void OnCanCancelChanged()
+        {
+            OnPropertyChanged(nameof(IsGeneratingWorld));
+            OnPropertyChanged(nameof(CanCancelGenerating));
+            CancelGenerating.OnCanExecuteChanged();
         }
     }
 
