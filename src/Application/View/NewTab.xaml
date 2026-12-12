@@ -35,7 +35,7 @@
             -->
             <ListView AutomationProperties.AutomationId="RecentWorlds" AutomationProperties.Name="Recent worlds"
                       ItemsSource="{x:Bind Path=VM.RecentWorlds}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OpenRecent"
-                      ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                      ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
                       ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Hidden">
                 <ListView.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -45,7 +45,7 @@
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
                         <Setter Property="Padding" Value="6"/>
-                        <Setter Property="Margin" Value="0,0,16,0"/>
+                        <Setter Property="Margin" Value="0,0,6,0"/>
                     </Style>
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
