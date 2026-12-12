@@ -8,7 +8,6 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Platosphere.Rendering;
 using Vortice.Mathematics;
-using Vortice.WinUI;
 using Windows.Globalization.NumberFormatting;
 
 namespace Platosphere.View
@@ -51,10 +50,7 @@ namespace Platosphere.View
 
         /// <summary>The renderer knows nothing about XAML; this hands its swap chain to the panel.</summary>
         private void AttachSwapChain(object sender, EventArgs e)
-        {
-            using ISwapChainPanelNative panelNative = new ISwapChainPanelNative(RenderPanel);
-            panelNative.SetSwapChain(Renderer.SwapChain).CheckError();
-        }
+            => SwapChainPanelNative.SetSwapChain(RenderPanel, Renderer.SwapChain.NativePointer);
         private bool isLoaded, isRendering;
 
         /// <summary>
@@ -130,8 +126,7 @@ namespace Platosphere.View
         {
             isReleased = true;
             UpdateRenderLoop();
-            using (ISwapChainPanelNative panelNative = new ISwapChainPanelNative(RenderPanel))
-                panelNative.SetSwapChain(null);
+            SwapChainPanelNative.SetSwapChain(RenderPanel, IntPtr.Zero);
             Renderer.Dispose();
         }
 

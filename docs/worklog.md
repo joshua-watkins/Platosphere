@@ -3749,6 +3749,30 @@ already drawn) pass. Through UI Automation in the app, the button is enabled whi
 it leaves the solid shown with no error. Two mouse-driven GUI tests that open no world failed once each and passed on a rerun. In the
 app, Earth.ppw opened straight to the saved view, and a capture while it generated shows the Cancel button.
 
+## 91. Only the Windows App SDK components the app uses
+
+**The installer is 66.6 MB, down from 88.1 MB, and installs about 182 MB, down from about 245 MB.** About 56 MB of
+the app's folder was AI and search libraries it never calls (onnxruntime, DirectML, semantic search, widgets),
+there because the app referenced the whole `Microsoft.WindowsAppSDK` package, which bundles every component.
+
+- **The app and its tests now reference `Microsoft.WindowsAppSDK.WinUI`**, which brings Base, Foundation and
+  InteractiveExperiences. Not AI, ML, Search, Widgets, DWrite (WinUI doesn't need DWriteCore; the text draws as
+  before) or Runtime (only for apps that use the shared runtime, not one that bundles it).
+- **Vortice.WinUI is gone.** It depends on the whole `Microsoft.WindowsAppSDK` 1.8, so it brought everything
+  back. The app used it for one call, attaching the renderer's swap chain to the panel; `View\SwapChainPanelNative.cs`
+  now makes that COM call itself, through a function pointer (hence `AllowUnsafeBlocks`).
+- **What's left in the app's folder (175 MB):** the .NET runtime 76 MB, the Windows SDK projection
+  (`Microsoft.Windows.SDK.NET.dll`) 26 MB, and WinUI with the rest of the Windows App SDK and the app 73 MB. The
+  default worlds add 7 MB. Trimming would shrink the first two, but isn't safe yet: a trimmed build generates
+  worlds (`--preview` works) but its window fails when WinUI is handed the list of tabs, as the WinRT interop's
+  interface tables for our own types are trimmed away. It needs that interop's compile-time generation
+  (`CsWinRTAotOptimizerEnabled`, with the classes WinUI receives made `partial`) and a test run of the trimmed
+  build. A trial trimmed publish was 146 MB with the AI libraries still in, so roughly 80 to 90 MB more is there
+  to save.
+
+**Verified:** builds with no warnings; Core 340 on each framework, Application 226 and Gui 22 pass (the title bar
+drag test failed once, as it has before, and passed alone). The published app, as the installer takes it, opens
+Earth.ppw, draws the solid while generating and then the world, with its text as before.
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

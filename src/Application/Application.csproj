@@ -22,6 +22,8 @@
       can't load its window and closes at once.
     -->
     <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- For View\SwapChainPanelNative.cs, which calls a COM method through its function pointer. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
@@ -34,9 +36,12 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
-    <!-- Only for ISwapChainPanelNative, which attaches the renderer's swap chain to the SwapChainPanel. -->
-    <PackageReference Include="Vortice.WinUI" Version="3.8.3" />
+    <!--
+      Only the Windows App SDK's WinUI component (which brings Base, Foundation and InteractiveExperiences), not the
+      Microsoft.WindowsAppSDK package that bundles every component: its AI, ML, Search and Widgets parts would add
+      about 56 MB of libraries the app never calls (onnxruntime, DirectML and others) to the installer.
+    -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
   </ItemGroup>
 
   <ItemGroup>
