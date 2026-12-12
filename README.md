@@ -100,8 +100,8 @@ sea floor are scaled to the highest and deepest points. The same seed and
 settings always make the same world.
 
 Generating runs in the background, so the window stays responsive, and each
-world is built from the settings at the moment you pressed Generate. **Cancel** on the progress box (or Esc)
-stops it; the view keeps showing what it showed before.
+world is built from the settings at the moment you pressed Generate. **Cancel** on the progress box (or World > Cancel
+generating, Esc) stops it; the view keeps showing what it showed before.
 
 ## Using the app
 

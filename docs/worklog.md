@@ -3729,8 +3729,8 @@ when the view gives the tab its renderer (`WorldTab.Renderer`), since generating
 whose topography map couldn't be found waits for Generate, as before. `--preview` waits for that same Generate
 (`WorldTab.GeneratingOnOpen`).
 
-**Cancel** is on the progress box, under the stage, while a Generate runs (not for a redraw, which is quick). Esc
-does the same. The tab keeps its settings and goes on showing what it showed before: the solid, or the last
+**Cancel** is on the progress box, at its bottom right as a dialog's buttons are, while a Generate runs (not for a
+redraw, which is quick). World > Cancel generating (Esc) does the same. The tab keeps its settings and goes on showing what it showed before: the solid, or the last
 world it generated. No error is shown. Closing the tab cancels its Generate too. Starting another Generate can't
 happen while one runs (the command is disabled), so that case from the plan doesn't arise.
 
@@ -3740,12 +3740,13 @@ happen while one runs (the command is disabled), so that case from the plan does
   the steps of building the mesh. Each takes it as an optional last parameter, so existing calls are unchanged.
   A step already under way finishes first: the box says "Cancelling" until it does, usually well under a second.
 - **The progress box now takes the pointer**, for its button; around it the world can still be turned.
-- **Not done:** a World > Cancel generating menu item (TODO mentioned it from the menu plan); Esc covers the
-  keyboard.
+- **The menu item** follows the active world, like World > Generate, and owns Esc, so one key isn't claimed
+  twice. It was left out at first and added when you asked.
 
-**Verified:** builds with no warnings; Core 340 on each framework (5 new), Application 225 (5 new) and Gui 22 (1
+**Verified:** builds with no warnings; Core 340 on each framework (5 new), Application 226 (6 new) and Gui 22 (1
 new: opening a setup generates it; the Generate test now changes the resolution first, since the opened world is
-already drawn) pass. Two mouse-driven GUI tests that open no world failed once each and passed on a rerun. In the
+already drawn) pass. Through UI Automation in the app, the button is enabled while Earth generates, and pressing
+it leaves the solid shown with no error. Two mouse-driven GUI tests that open no world failed once each and passed on a rerun. In the
 app, Earth.ppw opened straight to the saved view, and a capture while it generated shows the Cancel button.
 
 ## Considerations for your review (third round)

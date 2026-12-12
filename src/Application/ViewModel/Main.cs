@@ -56,6 +56,7 @@ namespace Platosphere.ViewModel
             ClearRecent = new RelayCommand(() => Recent.Clear(), () => RecentWorlds.Count > 0);
             Generate = new AsyncRelayCommand(() => ActiveWorld.GenerateWorld.ExecuteAsync(ActiveWorld.Renderer),
                 () => ActiveWorld?.Renderer != null && ActiveWorld.GenerateWorld.CanExecute(null), "Couldn't generate the world");
+            CancelGenerating = new RelayCommand(() => ActiveWorld.CancelGenerating.Execute(), () => ActiveWorld?.CanCancelGenerating == true);
             Undo = new RelayCommand(() => ActiveWorld.Undo.Execute(), () => ActiveWorld?.CanUndo == true);
             Redo = new RelayCommand(() => ActiveWorld.Redo.Execute(), () => ActiveWorld?.CanRedo == true);
             ResetView = new RelayCommand(() => ActiveWorld.ResetView(), () => HasActiveWorld);
@@ -411,7 +412,7 @@ namespace Platosphere.ViewModel
                 SaveTabAs.OnCanExecuteChanged();
                 ExportTab.OnCanExecuteChanged();
                 Generate.OnCanExecuteChanged();
-                foreach (RelayCommand command in new[] { Undo, Redo, ResetView, ZoomIn, ZoomOut, LookAtNorthPole, LookAtSouthPole, LookAtOrigin })
+                foreach (RelayCommand command in new[] { CancelGenerating, Undo, Redo, ResetView, ZoomIn, ZoomOut, LookAtNorthPole, LookAtSouthPole, LookAtOrigin })
                     command.OnCanExecuteChanged();
             }
         }
@@ -424,6 +425,8 @@ namespace Platosphere.ViewModel
                 Undo.OnCanExecuteChanged();
             else if (e.PropertyName == nameof(WorldTab.CanRedo))
                 Redo.OnCanExecuteChanged();
+            else if (e.PropertyName == nameof(WorldTab.CanCancelGenerating))
+                CancelGenerating.OnCanExecuteChanged();
         }
 
         private void OnActiveGenerateChanged(object sender, EventArgs e) => Generate.OnCanExecuteChanged();
@@ -461,6 +464,9 @@ namespace Platosphere.ViewModel
 
         /// <summary>World > Generate (F5): the active world's Generate button.</summary>
         public AsyncRelayCommand Generate { get; private set; }
+
+        /// <summary>World > Cancel generating (Esc): the active world's Cancel button, while it generates.</summary>
+        public RelayCommand CancelGenerating { get; private set; }
 
         /// <summary>Edit > Undo and Redo, for the active world's settings and maps.</summary>
         public RelayCommand Undo { get; private set; }

@@ -120,6 +120,27 @@ namespace Platosphere.Application.Tests
         }
 
         [TestMethod]
+        public async Task CancelGenerating_IsOfferedWhileTheActiveWorldGenerates_AndCancelsIt()
+        {
+            WorldTab tab = new WorldTab(Geometry.Octahedron, new Core.Model.Procedural.ProceduralSettings { Seed = 4, ErosionPasses = 3 }) { Resolution = 3 };
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            tab.Renderer = renderer;
+            Main main = NewMain(tab);
+            int changes = 0;
+            main.CancelGenerating.CanExecuteChanged += (sender, e) => changes++;
+            Assert.IsFalse(main.CancelGenerating.CanExecute(), "nothing to cancel");
+
+            Task generating = main.Generate.ExecuteAsync();
+            Assert.IsTrue(main.CancelGenerating.CanExecute());
+            Assert.IsGreaterThanOrEqualTo(1, changes, "the menu item is told");
+            main.CancelGenerating.Execute();
+            await generating;
+
+            Assert.IsNull(tab.GeneratedWorld);
+            Assert.IsFalse(main.CancelGenerating.CanExecute());
+        }
+
+        [TestMethod]
         public void TheViewCommands_TurnAndZoomTheActiveWorldsCamera()
         {
             WorldTab tab = new WorldTab(Geometry.Cube);
