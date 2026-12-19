@@ -20,8 +20,6 @@ Work still open. Decisions and finished work are in `worklog.md`.
 ## Testing
 
 - **The file dialogs** (Open, Save As, Export) have no automated tests: click through them by hand now and then.
-- **The installed app** works, trimmed, with the default worlds (tried on 2026-12-19). Not yet tried on a real
-  install: upgrading over an earlier version, and uninstalling from the Start menu.
 - The Gui tests that move the mouse fail if the mouse is used during a run; rerun one alone before suspecting the
   code.
 
