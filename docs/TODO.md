@@ -2,14 +2,6 @@
 
 Work still open. Decisions and finished work are in `worklog.md`.
 
-## Size
-
-- **Trimming.** A trial trimmed publish saved about 90 MB, but its window fails when WinUI is handed the list of
-  tabs: the WinRT interop's interface tables for our own types are trimmed away (worklog section 91). It needs
-  `CsWinRTAotOptimizerEnabled`, the classes WinUI receives (view models, collections) made `partial`, and a test
-  run of the trimmed build, ideally the Gui tests against it. Vortice's SharpGen.Runtime gives two trim warnings,
-  about COM callbacks into C#, which the app doesn't seem to use; check them.
-
 ## The NuGet package
 
 - **Publish Platosphere.Core to nuget.org.** Nothing has been pushed.

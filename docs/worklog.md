@@ -3773,6 +3773,34 @@ there because the app referenced the whole `Microsoft.WindowsAppSDK` package, wh
 **Verified:** builds with no warnings; Core 340 on each framework, Application 226 and Gui 22 pass (the title bar
 drag test failed once, as it has before, and passed alone). The published app, as the installer takes it, opens
 Earth.ppw, draws the solid while generating and then the world, with its text as before.
+## 92. The installer's app is trimmed
+
+**The installer is 40.2 MB, down from 66.6 MB, and installs about 99 MB (92 MB of app and 7 MB of worlds), down
+from about 182 MB.** Publishing, which only the installer does, now trims away what the app never uses from .NET
+and the Windows SDK projection.
+
+- **`PublishTrimmed`** is on for the self-contained publish only: the SDK refuses it in a build that isn't
+  self-contained, even one that never publishes. The trim analyzer runs in every build (`EnableTrimAnalyzer`),
+  so code trimming would break shows up as warnings straight away. There are none from our code.
+- **`CsWinRTAotOptimizerEnabled`** has the WinRT interop's source generator write, at build time, the interface
+  tables WinUI uses to call into our objects. Without it the trimmed window failed when given the list of tabs.
+  None of our classes needed to be marked partial; the generator raised no warnings.
+- **`Microsoft.WinUI` is kept whole** (`TrimmerRootAssembly`, about 7 MB). Trimmed, the window crashed at start
+  in Microsoft.UI.Xaml.dll (0xc000027b, reporting `Windows.ApplicationModel.LimitedAccessFeatures`, which turned
+  out to be a red herring). I found it by keeping assemblies whole one group at a time: the Windows App SDK's own
+  projections, WinRT.Runtime, or the Windows SDK projection didn't help; WinUI's projection alone did. The
+  interop looks WinUI's types up by name when WinUI hands it objects, which trimming can't see.
+- **SharpGen.Runtime** (Vortice's COM layer) still warns (IL2104), about its reflection fallback for COM
+  callbacks into C# objects. The app has none (it never implements a COM interface for native code to call), so
+  that path isn't used.
+- **The Gui tests can drive any build:** the `PLATOSPHERE_APP_UNDER_TEST` environment variable names the exe,
+  such as `pub\obj\x64\Debug\publish\Application\Platosphere.exe`; without it they run the everyday build.
+
+**Verified:** builds with no warnings but SharpGen's; Core 340 on each framework, Application 226 and Gui 22 pass,
+and the Gui 22 also pass against the trimmed published app. On the trimmed app I also checked, through UI
+Automation, what the Gui tests don't reach: the Export and About dialogs open with their contents, the Open file
+dialog appears and closes, and `--preview` renders Earth. The code uses no reflection-based serializers or
+lookups that trimming would break.
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

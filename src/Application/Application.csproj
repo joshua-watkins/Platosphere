@@ -22,6 +22,27 @@
       can't load its window and closes at once.
     -->
     <EnableMsixTooling>true</EnableMsixTooling>
+    <!--
+      Publishing (only the installer publishes, self-contained) trims what the app never uses from .NET and the
+      Windows SDK projection. WinUI calls back into our objects through interface tables that the WinRT interop
+      would otherwise find by reflection, which trimming breaks; its source generator writes them at build time
+      instead.
+    -->
+    <PublishTrimmed Condition="'$(SelfContained)' == 'true'">true</PublishTrimmed>
+    <!-- Every build, so code that trimming would break shows as warnings straight away. -->
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <CsWinRTAotOptimizerEnabled>true</CsWinRTAotOptimizerEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Kept whole: trimmed, the window crashes at start in Microsoft.UI.Xaml.dll (0xc000027b), as the WinRT interop
+      finds WinUI's projected types by name when WinUI hands it objects. About 7 MB; every other assembly is trimmed.
+    -->
+    <TrimmerRootAssembly Include="Microsoft.WinUI" />
+  </ItemGroup>
+
+  <PropertyGroup>
     <!-- For View\SwapChainPanelNative.cs, which calls a COM method through its function pointer. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>disable</Nullable>

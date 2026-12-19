@@ -30,9 +30,14 @@ namespace Platosphere.Gui.Tests
             Window = window;
         }
 
-        /// <summary>The app's .exe, as the build recorded it.</summary>
-        public static string ExePath => typeof(AppSession).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .Single(a => a.Key == "AppUnderTest").Value;
+        /// <summary>
+        /// The app's .exe: the one the PLATOSPHERE_APP_UNDER_TEST environment variable names, such as the trimmed
+        /// build the installer publishes (pub\obj\x64\Debug\publish\Application\Platosphere.exe), or else the one
+        /// the build recorded.
+        /// </summary>
+        public static string ExePath => Environment.GetEnvironmentVariable("PLATOSPHERE_APP_UNDER_TEST") is { Length: > 0 } path
+            ? path
+            : typeof(AppSession).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(a => a.Key == "AppUnderTest").Value;
 
         /// <summary>
         /// Starts the app, optionally with a file to open, and waits for its window. The app keeps its own files
