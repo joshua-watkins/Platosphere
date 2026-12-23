@@ -129,6 +129,13 @@ namespace Platosphere.Rendering
         public bool IsReady => renderTarget != null;
 
         /// <summary>
+        /// The size of the view in physical pixels, as last given to <see cref="Resize"/>: what a picture of the view
+        /// as shown is drawn at. Zero before the first resize.
+        /// </summary>
+        public int PixelWidth => pixelWidth;
+        public int PixelHeight => pixelHeight;
+
+        /// <summary>
         /// The swap chain <see cref="UpdateFrame"/> presents to, or null before the first non-empty
         /// <see cref="Resize"/>. It's created for composition: the host attaches it to its surface (for example,
         /// a WinUI SwapChainPanel) when <see cref="SwapChainCreated"/> is raised.

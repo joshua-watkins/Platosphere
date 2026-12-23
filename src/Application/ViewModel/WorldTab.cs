@@ -1076,6 +1076,24 @@ namespace Platosphere.ViewModel
             }
         }
 
+        /// <summary>
+        /// The colour behind the world in the view, set by the view from the theme, so a picture of the view looks as
+        /// the view does. Opaque black until then.
+        /// </summary>
+        public Vortice.Mathematics.Color4 ViewBackground { get; set; } = new Vortice.Mathematics.Color4(0, 0, 0, 1);
+
+        /// <summary>
+        /// Edit > Copy view: the view as it's shown, at its size on screen in physical pixels, with its background:
+        /// 32-bit BGRA, top row first. Whatever the view shows: the solid before a world is generated, or the world.
+        /// Null with no view, or one of no size.
+        /// </summary>
+        public (byte[] Pixels, int Width, int Height)? CaptureView()
+        {
+            if (Renderer is not Rendering.MeshRenderer view || IsClosed || view.PixelWidth < 1 || view.PixelHeight < 1)
+                return null;
+            return (view.RenderToImage(view.PixelWidth, view.PixelHeight, ViewBackground), view.PixelWidth, view.PixelHeight);
+        }
+
         /// <summary>The setup this tab would save.</summary>
         public WorldSetup ToSetup() => new WorldSetup()
         {

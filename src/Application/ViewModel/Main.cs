@@ -72,6 +72,42 @@ namespace Platosphere.ViewModel
                 ActiveTab = tab ?? ActiveTab; // So its Name box is on screen.
                 ActiveWorld.RequestRename();
             }, tab => (tab ?? ActiveTab) is WorldTab);
+            CopyView = new AsyncRelayCommand(async () =>
+            {
+                if (ActiveWorld.CaptureView() is (byte[] pixels, int width, int height))
+                    await PutImageOnClipboard(pixels, width, height);
+            }, () => HasActiveWorld, "Couldn't copy the view");
+        }
+
+        /// <summary>
+        /// Puts a picture on the clipboard, for Edit > Copy view: 32-bit BGRA, top row first, opaque. Tests replace it,
+        /// so they don't take over the clipboard.
+        /// </summary>
+        public Func<byte[], int, int, Task> PutImageOnClipboard { get; set; } = PutImageOnClipboardAsync;
+
+        /// <summary>
+        /// As a PNG, which Windows also offers to other programs as a bitmap, so it pastes into anything that takes a
+        /// picture. Flushed, so it stays on the clipboard after the app closes.
+        /// </summary>
+        private static async Task PutImageOnClipboardAsync(byte[] pixels, int width, int height)
+        {
+            using MemoryStream png = new MemoryStream();
+            Core.Model.Export.PngWriter.WriteRgbFromBgra(png, pixels, width, height);
+            Windows.Storage.Streams.InMemoryRandomAccessStream stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+            using (Windows.Storage.Streams.DataWriter writer = new Windows.Storage.Streams.DataWriter(stream.GetOutputStreamAt(0)))
+            {
+                writer.WriteBytes(png.ToArray());
+                await writer.StoreAsync();
+                await writer.FlushAsync();
+                writer.DetachStream();
+            }
+            Windows.ApplicationModel.DataTransfer.DataPackage package = new Windows.ApplicationModel.DataTransfer.DataPackage
+            {
+                RequestedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy,
+            };
+            package.SetBitmap(Windows.Storage.Streams.RandomAccessStreamReference.CreateFromStream(stream));
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+            Windows.ApplicationModel.DataTransfer.Clipboard.Flush();
         }
 
         /// <summary>Opens a copy of a world in a new tab beside it (see <see cref="WorldTab.Duplicate"/>), and shows it.</summary>
@@ -431,6 +467,7 @@ namespace Platosphere.ViewModel
                     command.OnCanExecuteChanged();
                 DuplicateTab.OnCanExecuteChanged();
                 RenameTab.OnCanExecuteChanged();
+                CopyView.OnCanExecuteChanged();
             }
         }
 
@@ -490,6 +527,9 @@ namespace Platosphere.ViewModel
 
         /// <summary>World > Rename (F2), and a tab's own menu: shows the given world, or the active one, ready to type its name.</summary>
         public RelayCommand<Tab> RenameTab { get; private set; }
+
+        /// <summary>Edit > Copy view (Ctrl+Shift+C): a picture of the active world's view, as shown, on the clipboard.</summary>
+        public AsyncRelayCommand CopyView { get; private set; }
 
         /// <summary>Edit > Undo and Redo, for the active world's settings and maps.</summary>
         public RelayCommand Undo { get; private set; }

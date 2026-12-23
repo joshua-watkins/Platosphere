@@ -3874,6 +3874,29 @@ generating when shown with the same view, the commands' place and availability, 
 and the shared package folder). The focus going to the Name box is the view's part and isn't covered by a
 test; I couldn't look at it with the screen locked.
 
+## 96. Copy view
+
+**Edit > Copy view (Ctrl+Shift+C)** puts a picture of the active world's view on the clipboard: what the view
+shows (the solid before a world is generated, or the world), through its camera, with its tilt, relief and
+texture, at its size on screen in physical pixels, on the view's own background colour.
+
+- **How:** the view's renderer draws the scene again off-screen (`MeshRenderer.RenderToImage`, as the recent
+  list's pictures are drawn) at the view's size, which the renderer now reports (`PixelWidth`, `PixelHeight`).
+  The view hands the tab its background colour from the theme (`WorldTab.ViewBackground`).
+- **On the clipboard** as a PNG through `DataPackage.SetBitmap`; Windows offers it to other programs as a
+  bitmap too, so it pastes into Word, Paint, Photoshop and so on. It's flushed, so it's still there after the
+  app closes. Opaque: many programs paste a transparent bitmap with a black background. A transparent picture
+  is Export's Image format (section 97).
+- **The keys:** Ctrl+C stays the text boxes' copy; Ctrl+Shift+C was free, and sits beside the
+  copy it varies.
+- **Tests** replace the clipboard (`Main.PutImageOnClipboard`), as they do the file dialogs; the clipboard
+  itself wants the app's UI thread.
+
+**Verified:** builds with no warnings; 4 new Application tests pass: the picture is the view's size at 150%
+scaling, has the background in the corner and the world in the middle, matches what the renderer draws through
+the view's camera, follows the camera, and nothing is copied from a view of no size. The real clipboard isn't
+covered by a test, and I couldn't paste one with the screen locked: worth a try.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

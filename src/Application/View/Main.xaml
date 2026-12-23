@@ -85,6 +85,13 @@
                 <MenuFlyoutItem x:Name="CopyItem" Text="Copy" KeyboardAcceleratorTextOverride="Ctrl+C" IsEnabled="False" Click="CopyText"/>
                 <MenuFlyoutItem x:Name="PasteItem" Text="Paste" KeyboardAcceleratorTextOverride="Ctrl+V" IsEnabled="False" Click="PasteText"/>
                 <MenuFlyoutItem x:Name="SelectAllItem" Text="Select all" KeyboardAcceleratorTextOverride="Ctrl+A" IsEnabled="False" Click="SelectAllText"/>
+                <MenuFlyoutSeparator/>
+                <!-- A picture of the view as shown, to paste into a document or an image editor. -->
+                <MenuFlyoutItem Text="Copy view" Command="{x:Bind Path=VM.CopyView}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control,Shift" Key="C"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
             </MenuBarItem>
             <MenuBarItem Title="View">
                 <MenuFlyoutItem Text="Reset view" Command="{x:Bind Path=VM.ResetView}">

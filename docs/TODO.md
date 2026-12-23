@@ -9,7 +9,6 @@ Work still open. Decisions and finished work are in `worklog.md`.
 
 ## App features (worklog section 50)
 
-- Copy view.
 - Export as image.
 - The settings panel toggle.
 - A theme choice.

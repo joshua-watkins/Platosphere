@@ -88,6 +88,7 @@ namespace Platosphere.View
                     vm.PropertyChanged += ApplyViewSettings;
                     vm.Closed += ReleaseRenderer;
                     vm.RenameRequested += StartRenaming;
+                    vm.ViewBackground = background; // For pictures of the view.
                     vm.Camera = Renderer.Camera; // So it's saved with the world, and a saved one restored.
                     vm.Renderer = Renderer; // For the menus.
                     ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.Tilt)));
