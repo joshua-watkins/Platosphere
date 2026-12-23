@@ -109,7 +109,8 @@
                     <Thickness x:Key="TextBoxTopHeaderMargin">12,0,0,4</Thickness>
                 </StackPanel.Resources>
                 <TextBlock Margin="12,0" Text="Name"/>
-                <TextBox Text="{x:Bind Path=VM.Name, Mode=TwoWay}"/>
+                <TextBox x:Name="NameBox" AutomationProperties.AutomationId="WorldName" AutomationProperties.Name="Name"
+                         Text="{x:Bind Path=VM.Name, Mode=TwoWay}"/>
                 <TextBlock Margin="12,0" Text="Base"/>
                 <ComboBox HorizontalAlignment="Stretch" AutomationProperties.AutomationId="Base" AutomationProperties.Name="Base"
                           ToolTipService.ToolTip="The shape the world's mesh is built on: a Platonic solid, subdivided, or a latitude-longitude grid"

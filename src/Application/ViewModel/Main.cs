@@ -66,6 +66,21 @@ namespace Platosphere.ViewModel
             LookAtSouthPole = new RelayCommand(() => ActiveWorld.LookAt(-90, 0), () => HasActiveWorld);
             LookAtOrigin = new RelayCommand(() => ActiveWorld.LookAt(0, 0), () => HasActiveWorld);
             OpenTabs.CollectionChanged += (sender, e) => SaveAll.OnCanExecuteChanged();
+            DuplicateTab = new RelayCommand<Tab>(tab => Duplicate((WorldTab)(tab ?? ActiveTab)), tab => (tab ?? ActiveTab) is WorldTab);
+            RenameTab = new RelayCommand<Tab>(tab =>
+            {
+                ActiveTab = tab ?? ActiveTab; // So its Name box is on screen.
+                ActiveWorld.RequestRename();
+            }, tab => (tab ?? ActiveTab) is WorldTab);
+        }
+
+        /// <summary>Opens a copy of a world in a new tab beside it (see <see cref="WorldTab.Duplicate"/>), and shows it.</summary>
+        private void Duplicate(WorldTab tab)
+        {
+            WorldTab copy = tab.Duplicate();
+            int index = OpenTabs.IndexOf(tab);
+            OpenTabs.Insert(index < 0 ? OpenTabs.Count : index + 1, copy);
+            ActiveTab = copy;
         }
 
         /// <summary>
@@ -414,6 +429,8 @@ namespace Platosphere.ViewModel
                 Generate.OnCanExecuteChanged();
                 foreach (RelayCommand command in new[] { CancelGenerating, Undo, Redo, ResetView, ZoomIn, ZoomOut, LookAtNorthPole, LookAtSouthPole, LookAtOrigin })
                     command.OnCanExecuteChanged();
+                DuplicateTab.OnCanExecuteChanged();
+                RenameTab.OnCanExecuteChanged();
             }
         }
 
@@ -467,6 +484,12 @@ namespace Platosphere.ViewModel
 
         /// <summary>World > Cancel generating (Esc): the active world's Cancel button, while it generates.</summary>
         public RelayCommand CancelGenerating { get; private set; }
+
+        /// <summary>World > Duplicate (Ctrl+Shift+D), and a tab's own menu: a copy of the given world, or the active one, in a new tab.</summary>
+        public RelayCommand<Tab> DuplicateTab { get; private set; }
+
+        /// <summary>World > Rename (F2), and a tab's own menu: shows the given world, or the active one, ready to type its name.</summary>
+        public RelayCommand<Tab> RenameTab { get; private set; }
 
         /// <summary>Edit > Undo and Redo, for the active world's settings and maps.</summary>
         public RelayCommand Undo { get; private set; }

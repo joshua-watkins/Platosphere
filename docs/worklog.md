@@ -3847,6 +3847,33 @@ Setup.wixproj on Application.csproj in `Platosphere.slnx`), instead of running b
   everything, took 6 minutes). If either error
   comes back, a build with `-m:1` gets past it, and it's worth noting what was edited just before.
 
+## 95. Rename and Duplicate world
+
+**World > Rename (F2)** puts the cursor in the world's Name box with the name selected, so typing replaces it.
+The name is what the tab shows and what the world saves, so that's what renaming means here; the file keeps
+its name (Save as is for that). From a tab that isn't shown (its own menu, section 98), the tab is shown first.
+
+**World > Duplicate (Ctrl+Shift+D)** opens a copy in a new tab just after the original, and shows it.
+
+- **What's copied:** every setting and map (the same decoded maps, so nothing is read again), the view (where
+  the camera looks, and its distance for a generated world) and the export format last chosen. A procedural
+  world stays procedural.
+- **Its name:** the original's title plus " copy" ("Earth copy"), so the two tabs can be told apart. F2 changes
+  it.
+- **Never saved, and not marked as changed:** like a new world, it has nothing to lose until it's changed,
+  since the original still has it all. Its undo history starts at the copy.
+- **Generated when shown**, if the original had been generated, as an opened world is (section 90), so it
+  looks the same. Generating is deterministic, so it's the same world; sharing the original's mesh instead would
+  tie the two tabs' memory together.
+- **A packaged world's maps** live in a folder extracted from the package, deleted when its tab closes. The
+  copy shares that folder (`PackageWorkspace.Share`), which is now deleted only when every tab using it has
+  closed, so the copy can still be saved as an `.pxw` (which copies the maps out) after the original closes.
+
+**Verified:** builds with no warnings; 9 new Application tests pass (the copy's settings, maps and history,
+generating when shown with the same view, the commands' place and availability, Rename showing the tab first,
+and the shared package folder). The focus going to the Name box is the view's part and isn't covered by a
+test; I couldn't look at it with the screen locked.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

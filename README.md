@@ -124,6 +124,11 @@ options. One whose topography map can't be found waits for you to choose one.
 A dot after a tab's name means it has unsaved changes. Closing it, or the
 window, asks whether to save them first.
 
+**World > Rename** (F2) puts the cursor in the world's **Name** box, with the name selected: the name is what
+the tab shows and what's saved in the world. The file keeps its own name (Save as gives it another).
+**World > Duplicate** (Ctrl+Shift+D) opens a copy of the world in a new tab beside it, named "… copy", with
+the same settings, maps and view, and generates it if the original was generated. The copy hasn't been saved.
+
 Shortcuts: Ctrl+N new tab, Ctrl+O open, Ctrl+S save, Ctrl+Shift+S save as,
 Ctrl+W close tab.
 

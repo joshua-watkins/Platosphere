@@ -985,6 +985,40 @@ namespace Platosphere.ViewModel
             return (tab, problems);
         }
 
+        /// <summary>
+        /// World > Duplicate: a new tab with this one's settings, maps and view, never saved, named "… copy". It's
+        /// generated as soon as it's shown if this one has been, so it looks the same. Its maps are the same decoded
+        /// maps, so nothing is read again; a packaged world's extracted maps are kept until both tabs have closed.
+        /// Like a new world, it has nothing to lose until it's changed: this tab still has it all.
+        /// </summary>
+        public WorldTab Duplicate()
+        {
+            WorldTab copy = new WorldTab(Geometry, Procedural);
+            copy.packageFolder = App.PackageWorkspace.Share(packageFolder);
+            copy.Restore(CaptureUndoState());
+            copy.Name = Title + " copy";
+            copy.pendingView = Camera != null ? (Camera.Latitude, Camera.Longitude) : pendingView;
+            copy.pendingViewDistance = GeneratedWorld != null ? Camera?.Radius : pendingViewDistance;
+            copy.ExportSettings.Format = ExportSettings.Format;
+            // The history and the unsaved state start here, not from the blank world it was made as.
+            (copy.savedState, copy.current) = (null, null);
+            copy.undo.Clear();
+            copy.redo.Clear();
+            copy.OnHistoryChanged();
+            copy.MarkSaved();
+            copy.generatesWhenShown = GeneratedWorld != null && copy.CanGenerate;
+            return copy;
+        }
+
+        /// <summary>
+        /// Raised by <see cref="RequestRename"/>: the view puts the cursor in the Name box, with the name selected, so
+        /// typing replaces it.
+        /// </summary>
+        public event EventHandler RenameRequested;
+
+        /// <summary>World > Rename (F2): the world's name is what the tab shows. Its file keeps its name; that's Save as.</summary>
+        public void RequestRename() => RenameRequested?.Invoke(this, EventArgs.Empty);
+
         /// <summary>True for an opened world until it's first given a <see cref="Renderer"/>, which starts generating it.</summary>
         private bool generatesWhenShown;
 

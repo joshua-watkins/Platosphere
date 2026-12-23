@@ -80,12 +80,14 @@ namespace Platosphere.View
                 {
                     vm.PropertyChanged -= ApplyViewSettings;
                     vm.Closed -= ReleaseRenderer;
+                    vm.RenameRequested -= StartRenaming;
                 }
                 vm = value;
                 if (vm != null)
                 {
                     vm.PropertyChanged += ApplyViewSettings;
                     vm.Closed += ReleaseRenderer;
+                    vm.RenameRequested += StartRenaming;
                     vm.Camera = Renderer.Camera; // So it's saved with the world, and a saved one restored.
                     vm.Renderer = Renderer; // For the menus.
                     ApplyViewSettings(vm, new PropertyChangedEventArgs(nameof(ViewModel.WorldTab.Tilt)));
@@ -95,6 +97,18 @@ namespace Platosphere.View
                 UpdateRenderLoop();
             }
         }
+
+        /// <summary>
+        /// World > Rename: the cursor goes to the Name box with the name selected. Queued, so a tab that was only just
+        /// selected has been shown first; the box's own focus rectangle shows, as if tabbed to.
+        /// </summary>
+        private void StartRenaming(object sender, EventArgs e) => DispatcherQueue.TryEnqueue(
+            Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                NameBox.StartBringIntoView();
+                if (NameBox.Focus(FocusState.Keyboard))
+                    NameBox.SelectAll();
+            });
 
         /// <summary>Passes the view model's display settings to the renderer.</summary>
         private void ApplyViewSettings(object sender, PropertyChangedEventArgs e)

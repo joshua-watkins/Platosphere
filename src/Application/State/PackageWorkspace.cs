@@ -14,6 +14,8 @@ namespace Platosphere.State
     {
         private const string LockFileName = ".in-use";
         private readonly Dictionary<string, FileStream> locks = new Dictionary<string, FileStream>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>How many open worlds use each folder: more than one once a world is duplicated.</summary>
+        private readonly Dictionary<string, int> users = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         public PackageWorkspace(string root)
         {
@@ -29,6 +31,20 @@ namespace Platosphere.State
             Directory.CreateDirectory(folder);
             locks.Add(folder, new FileStream(Path.Combine(folder, LockFileName), FileMode.CreateNew, FileAccess.Write,
                 FileShare.None, 1, FileOptions.DeleteOnClose));
+            users[folder] = 1;
+            return folder;
+        }
+
+        /// <summary>
+        /// Lets one more world use a folder made by <see cref="CreateFolder"/>, as a duplicate of a packaged world
+        /// does: it's deleted once each of them has released it. Returns the folder, or null for a path that isn't one
+        /// of this workspace's folders (such as null).
+        /// </summary>
+        public string Share(string folder)
+        {
+            if (folder == null || !locks.ContainsKey(Path.GetFullPath(folder)))
+                return null;
+            users[Path.GetFullPath(folder)]++;
             return folder;
         }
 
@@ -95,12 +111,21 @@ namespace Platosphere.State
 
         /// <summary>
         /// Releases one folder made by <see cref="CreateFolder"/> and deletes it (best effort), for a world that's
-        /// closed while the app keeps running. Does nothing for a path that isn't one of this workspace's folders.
+        /// closed while the app keeps running; if other worlds still use it (<see cref="Share"/>), it's kept for them.
+        /// Does nothing for a path that isn't one of this workspace's folders.
         /// </summary>
         public void Release(string folder)
         {
-            if (folder != null && locks.Remove(Path.GetFullPath(folder), out FileStream lockFile))
+            if (folder == null)
+                return;
+            string key = Path.GetFullPath(folder);
+            if (users.TryGetValue(key, out int count) && count > 1)
+                users[key] = count - 1;
+            else if (locks.Remove(key, out FileStream lockFile))
+            {
+                users.Remove(key);
                 Delete(folder, lockFile);
+            }
         }
 
         /// <summary>Releases this process's folders and deletes them (best effort).</summary>
@@ -109,6 +134,7 @@ namespace Platosphere.State
             foreach ((string folder, FileStream lockFile) in locks)
                 Delete(folder, lockFile);
             locks.Clear();
+            users.Clear();
         }
 
         private static void Delete(string folder, FileStream lockFile)
