@@ -3846,6 +3846,17 @@ Setup.wixproj on Application.csproj in `Platosphere.slnx`), instead of running b
   is done; solution builds with it took 1:00 to 1:10 here after a small change (the first, which rebuilt
   everything, took 6 minutes). If either error
   comes back, a build with `-m:1` gets past it, and it's worth noting what was edited just before.
+- **Update, later the same night: that wasn't the cause.** WMC0601 came back twice in a build of the test
+  project alone, which builds the app once, with no installer build beside it. What I could pin down: each time,
+  the XAML compiler's second pass expected its edited copy of App.xaml in `obj\x64\Debug\...\win-x64` (its first
+  pass listed it as written), and the file wasn't there; once a build wrote it again, every build passed. I
+  couldn't find what deletes it. Deleting it by hand and building again (after touching a page, or a code
+  file) doesn't fail: the compiler writes it again. A simulated background (design-time) build didn't delete it
+  either. Both times it followed edits made while VS Code was open on the repository, whose C# extension builds
+  the projects in the background in the same folders (section 87), so that remains the likeliest suspect, but
+  it's unproven. The build dependency is harmless and stays. **To get past it:** build again; if it persists,
+  delete `src\Application\obj\x64\Debug\net10.0-windows10.0.26100.0\win-x64\XamlSaveStateFile.xml`, which
+  makes the XAML compiler start afresh.
 
 ## 95. Rename and Duplicate world
 

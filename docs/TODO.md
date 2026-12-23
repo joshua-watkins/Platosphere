@@ -20,6 +20,7 @@ Work still open. Decisions and finished work are in `worklog.md`.
 
 ## Smaller loose ends
 
-- **The occasional `PRI175` / `WMC0601` build error in the app project:** probably fixed by building the installer's
-  copy of the app after the everyday one (worklog section 94), but it couldn't be reproduced to prove it. Remove
-  this once a few weeks pass without it.
+- **The occasional `PRI175` / `WMC0601` build error in the app project** (worklog section 94): not fixed. WMC0601
+  is the XAML compiler missing its edited copy of App.xaml in `obj`; building again gets past it. The suspect is
+  VS Code's background builds in the same folders. Next time, note what ran just before (an edit, a branch
+  switch, VS Code reloading) and keep the `obj` folder for a look before rebuilding.
