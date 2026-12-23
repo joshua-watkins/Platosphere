@@ -138,7 +138,8 @@ on screen, to paste into a document or an image editor. For a picture of a chose
 background, use File > Export... and choose Image of the view.
 
 Shortcuts: Ctrl+N new tab, Ctrl+O open, Ctrl+S save, Ctrl+Shift+S save as,
-Ctrl+W close tab.
+Ctrl+W close tab, F5 generate, F2 rename, Ctrl+Shift+D duplicate, Ctrl+Shift+C copy view. **Help > Keyboard
+shortcuts** lists them all, menu by menu.
 
 In a world tab:
 
@@ -393,8 +394,8 @@ The generator works end to end: maps in, or a procedural world from a seed, and
 a world out, viewed and exported. The procedural stages are a first tuning.
 Some things are not done yet:
 
-- **The rest of the menu plan** in the work log (section 44), such as
-  renaming and duplicating worlds.
+- **The rest of the menu plan** in the work log (section 44): a toggle to hide
+  the settings panel, and a choice of theme.
 
 ## Licence
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
@@ -230,6 +231,45 @@ namespace Platosphere.View
         {
             Directory.CreateDirectory(App.DataFolder);
             Process.Start(new ProcessStartInfo { FileName = App.DataFolder, UseShellExecute = true });
+        }
+
+        /// <summary>Help > Keyboard shortcuts: read from the menu bar, so it lists what the menus actually have.</summary>
+        private async void ShowKeyboardShortcuts(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                await new KeyboardShortcutsDialog(KeyboardShortcuts.Groups(MenuShortcuts())) { XamlRoot = XamlRoot }.ShowAsync();
+            }
+            catch (Exception exception) // Such as another dialog already being open.
+            {
+                Debug.WriteLine(exception);
+            }
+        }
+
+        /// <summary>
+        /// Every menu item, under its menu's name ("View", or "View > Look at" for a submenu), with the keys its
+        /// menu shows: the text that overrides them if there is one (as for Zoom, which has several keys), or else
+        /// its first keyboard accelerator. Items with neither have no keys.
+        /// </summary>
+        private IEnumerable<(string Menu, string Command, string Keys)> MenuShortcuts()
+        {
+            IEnumerable<(string, string, string)> Walk(string menu, IEnumerable<MenuFlyoutItemBase> items)
+            {
+                foreach (MenuFlyoutItemBase item in items)
+                {
+                    if (item is MenuFlyoutSubItem sub)
+                        foreach ((string, string, string) inner in Walk($"{menu} > {sub.Text}", sub.Items))
+                            yield return inner;
+                    else if (item is MenuFlyoutItem command)
+                    {
+                        string keys = !string.IsNullOrEmpty(command.KeyboardAcceleratorTextOverride) ? command.KeyboardAcceleratorTextOverride
+                            : command.KeyboardAccelerators.FirstOrDefault() is KeyboardAccelerator first ? KeyboardShortcuts.Format(first.Modifiers, first.Key)
+                            : null;
+                        yield return (menu, command.Text, keys);
+                    }
+                }
+            }
+            return Menus.Items.SelectMany(menu => Walk(menu.Title, menu.Items));
         }
 
         private async void ShowAbout(object sender, RoutedEventArgs e)

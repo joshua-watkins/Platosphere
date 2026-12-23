@@ -3952,6 +3952,28 @@ the tab, asking to save and stopping at Cancel; Copy path and Open containing fo
 for one image (and undoing it) and for tiles; Open containing folder for an image and a tile. The menus
 themselves weren't opened with the screen locked.
 
+## 99. Help > Keyboard shortcuts
+
+**Help > Keyboard shortcuts** shows a dialog listing every shortcut, under the name of its menu (File, Edit,
+View, World, Help), in the menus' order, each as a key cap beside what it does; then a short list of what no
+menu shows: dragging the view turns the world, the mouse wheel zooms, right-click opens a tab's or a map's menu,
+and Tab moves between boxes.
+
+- **Read from the menu bar** when it opens (`View.Main.MenuShortcuts`), so it can't drift from the menus: a
+  shortcut added to a menu item appears in the list by itself. An item's keys are the text that overrides them
+  where there is one (Zoom in and out, whose several keys show as "Ctrl+=" and "Ctrl+-"; the text commands;
+  Exit's Alt+F4), or else its first keyboard accelerator, named as the menus name them ("Ctrl+Shift+S", "F5",
+  "Esc"; `ViewModel.KeyboardShortcuts.Format`). Items without keys, and menus with none, are left out.
+- **No shortcut of its own:** there's no common Windows key for it (F1 is Documentation), and Ctrl+/ depends
+  on the keyboard layout.
+- **Not in the list:** WinUI's tab control doesn't switch tabs with Ctrl+Tab by itself, and the app doesn't add
+  that, so the list doesn't claim it.
+
+**Verified:** builds with no warnings; 12 new Application tests pass: naming keys and modifiers (letters,
+digits, F keys, Esc, the = and - keys, the number pad, Windows), dropping a menu item's "...", and grouping
+(menu order, empty menus left out, the view's list last). Walking the real menu bar needs the window, so it's
+not covered by a test, and I couldn't open the dialog with the screen locked.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

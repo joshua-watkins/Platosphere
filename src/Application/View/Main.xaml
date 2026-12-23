@@ -148,6 +148,7 @@
                         <KeyboardAccelerator Key="F1"/>
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
+                <MenuFlyoutItem Text="Keyboard shortcuts" Click="ShowKeyboardShortcuts"/>
                 <MenuFlyoutItem Text="Report a problem" Click="ReportProblem"/>
                 <MenuFlyoutItem Text="Open data folder" Click="OpenDataFolder"/>
                 <MenuFlyoutSeparator/>

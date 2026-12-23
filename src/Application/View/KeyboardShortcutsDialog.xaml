@@ -1,0 +1,43 @@
+<ContentDialog
+    x:Class="Platosphere.View.KeyboardShortcutsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Platosphere.ViewModel"
+    Style="{StaticResource AppContentDialogStyle}"
+    Title="Keyboard shortcuts"
+    CloseButtonText="Close"
+    DefaultButton="Close"
+    AutomationProperties.AutomationId="KeyboardShortcutsDialog">
+    <!-- Each menu's shortcuts under its name, read from the menu bar; then the view's mouse actions. -->
+    <ScrollViewer MaxHeight="480" Width="400" Padding="0,0,16,0" VerticalScrollBarVisibility="Auto">
+        <ItemsControl AutomationProperties.AutomationId="ShortcutGroups" ItemsSource="{x:Bind Path=Groups}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ShortcutGroup">
+                    <StackPanel Spacing="4" Margin="0,0,0,16">
+                        <TextBlock Text="{x:Bind Path=Name}" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                        <ItemsControl ItemsSource="{x:Bind Path=Shortcuts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:Shortcut">
+                                    <Grid ColumnSpacing="12" Padding="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind Path=Command}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                        <!-- The keys as a key cap, as Windows' own lists of shortcuts show them. -->
+                                        <Border Grid.Column="1" Padding="6,1" CornerRadius="4" VerticalAlignment="Center"
+                                                Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                                            <TextBlock Text="{x:Bind Path=Keys}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource SecondaryContentBrush}"/>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+</ContentDialog>
