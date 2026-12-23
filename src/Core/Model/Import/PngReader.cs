@@ -9,13 +9,14 @@ namespace Platosphere.Core.Model.Import
 {
     /// <summary>
     /// Reads PNG images into maps, with no library and no operating system codec, so it runs wherever .NET does.
-    /// Every PNG colour type and bit depth is read; interlaced images aren't. A height map is kept as grey, 16 bits
+    /// Every PNG colour type and bit depth is read, interlaced (Adam7) or not. A height map is kept as grey, 16 bits
     /// if the image has 16 bits a channel and 8 otherwise, and a colour map as BGRA. Gamma, colour profiles and
     /// transparency are ignored: a map's values are data.
     /// </summary>
     /// <remarks>
     /// The image is decoded a row at a time straight into the map, so a map needs only its own memory: a 21,600-pixel
-    /// square 16-bit tile takes 933 MB as grey. Each chunk's checksum is checked.
+    /// square 16-bit tile takes 933 MB as grey. An interlaced image's seven passes are each scattered into the map
+    /// a row at a time in the same way. Each chunk's checksum is checked.
     /// </remarks>
     public static class PngReader
     {
@@ -44,7 +45,7 @@ namespace Platosphere.Core.Model.Import
         /// so a grey image keeps its own values. False for a colour map, kept as BGRA, 8 bits a channel.
         /// </param>
         /// <exception cref="InvalidDataException">The stream isn't a PNG image, or is damaged or cut short.</exception>
-        /// <exception cref="NotSupportedException">The image is interlaced, or too large to hold.</exception>
+        /// <exception cref="NotSupportedException">The image is too large to hold.</exception>
         public static MapImage Read(Stream stream, bool greyscale, Projection.Projection projection = null)
         {
             ArgumentNullException.ThrowIfNull(stream);
@@ -124,6 +125,7 @@ namespace Platosphere.Core.Model.Import
         private sealed class Header
         {
             public int Width, Height, BitDepth, ColourType, Channels;
+            public bool IsInterlaced;
 
             public static Header Parse(byte[] data)
             {
@@ -141,9 +143,11 @@ namespace Platosphere.Core.Model.Import
                 if (width == 0 || height == 0 || width > int.MaxValue || height > int.MaxValue || channels == 0 || !validDepth
                     || data[10] != 0 || data[11] != 0 || data[12] > 1)
                     throw new InvalidDataException("The PNG image's header is damaged.");
-                if (data[12] == 1)
-                    throw new NotSupportedException("Interlaced PNG images can't be read. Save the map without interlacing.");
-                return new Header { Width = (int)width, Height = (int)height, BitDepth = bitDepth, ColourType = colourType, Channels = channels };
+                return new Header
+                {
+                    Width = (int)width, Height = (int)height, BitDepth = bitDepth, ColourType = colourType, Channels = channels,
+                    IsInterlaced = data[12] == 1,
+                };
             }
         }
 
@@ -158,18 +162,51 @@ namespace Platosphere.Core.Model.Import
                 throw new NotSupportedException("The PNG image is too large to hold as one map. Split it into tiles.");
 
             byte[] map = new byte[size];
+            foreach ((int x, int y, int dx, int dy) in header.IsInterlaced ? Adam7 : WholeImage)
+                DecodePass(pixels, header, palette, format, bytesOut, map, x, y, dx, dy);
+            return new MapImage(width, height, map, format, projection);
+        }
+
+        /// <summary>An image that isn't interlaced: one pass of every pixel.</summary>
+        private static readonly (int X, int Y, int DX, int DY)[] WholeImage = { (0, 0, 1, 1) };
+
+        /// <summary>Adam7's seven passes: where each starts, and how far apart its pixels are across and down.</summary>
+        private static readonly (int X, int Y, int DX, int DY)[] Adam7 =
+            { (0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2) };
+
+        /// <summary>
+        /// Decodes one pass: the pixels from (<paramref name="x0"/>, <paramref name="y0"/>), every <paramref name="dx"/>
+        /// across and <paramref name="dy"/> down, a smaller image of their own whose rows are filtered against each
+        /// other. A pass with no pixels (in a small image) has no data at all.
+        /// </summary>
+        private static void DecodePass(Stream pixels, Header header, byte[] palette, MapPixelFormat format, int bytesOut, byte[] map,
+            int x0, int y0, int dx, int dy)
+        {
+            int width = (header.Width - x0 + dx - 1) / dx, height = (header.Height - y0 + dy - 1) / dy;
+            if (width <= 0 || height <= 0)
+                return;
+            int bitsPerPixel = header.Channels * header.BitDepth;
+            long stride = ((long)width * bitsPerPixel + 7) / 8;
             byte[] previous = new byte[stride], current = new byte[stride];
+            byte[] row = dx == 1 ? null : new byte[width * bytesOut]; // Converted, before it's spread across the map.
             int filterStep = Math.Max(1, bitsPerPixel / 8);
             Span<byte> filter = stackalloc byte[1];
-            for (int y = 0; y < height; y++)
+            for (int r = 0; r < height; r++)
             {
+                long start = ((long)(y0 + r * dy) * header.Width + x0) * bytesOut;
                 pixels.ReadExactly(filter);
                 pixels.ReadExactly(current);
                 Unfilter(filter[0], current, previous, filterStep);
-                ConvertRow(current, map, (long)y * width * bytesOut, header, palette, format);
+                if (row == null)
+                    ConvertRow(current, map, start, width, header, palette, format);
+                else
+                {
+                    ConvertRow(current, row, 0, width, header, palette, format);
+                    for (int x = 0; x < width; x++)
+                        row.AsSpan(x * bytesOut, bytesOut).CopyTo(map.AsSpan(checked((int)(start + (long)x * dx * bytesOut))));
+                }
                 (previous, current) = (current, previous);
             }
-            return new MapImage(width, height, map, format, projection);
         }
 
         /// <summary>Undoes a row's filter (PNG's five), in place, given the row above.</summary>
@@ -209,9 +246,9 @@ namespace Platosphere.Core.Model.Import
         /// decoder does), or BGRA with opaque alpha. Bit depths under 8 are scaled to the full byte, and 16-bit
         /// channels rounded to 8 bits where the map holds 8.
         /// </summary>
-        private static void ConvertRow(byte[] row, byte[] map, long offset, Header header, byte[] palette, MapPixelFormat format)
+        private static void ConvertRow(byte[] row, byte[] map, long offset, int width, Header header, byte[] palette, MapPixelFormat format)
         {
-            int width = header.Width, depth = header.BitDepth, channels = header.Channels, type = header.ColourType;
+            int depth = header.BitDepth, channels = header.Channels, type = header.ColourType;
             Span<byte> target = map.AsSpan().Slice(checked((int)offset));
             if (depth == 16)
             {

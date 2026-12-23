@@ -25,9 +25,5 @@ Work still open. Decisions and finished work are in `worklog.md`.
 
 ## Smaller loose ends
 
-- **Interlaced PNGs:** Core's reader refuses them. The app still opens them through Windows' decoder, but a library
-  user can't.
-- **16-bit colour PNGs** round to 8 bits up to one level per channel differently from before Core read them. Only
-  worth knowing if a texture looks fractionally different.
 - **An occasional `PRI175` build error** (MakePri finding a resource file locked), seen right after editing app
   files; rebuilding fixes it. Not investigated.

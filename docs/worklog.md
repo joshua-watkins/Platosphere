@@ -3801,6 +3801,31 @@ and the Gui 22 also pass against the trimmed published app. On the trimmed app I
 Automation, what the Gui tests don't reach: the Export and About dialogs open with their contents, the Open file
 dialog appears and closes, and `--preview` renders Earth. The code uses no reflection-based serializers or
 lookups that trimming would break.
+
+## 93. Core reads interlaced PNGs; 16-bit colour rounding checked
+
+**Core's PNG reader now reads interlaced (Adam7) images**, so a program using Core can open every PNG, and the
+app no longer sends interlaced ones to Windows' decoder: every PNG goes through Core, as section 73 meant.
+
+- **How:** an interlaced image is seven smaller images (passes), each a sparser grid of the pixels. Each pass is
+  unfiltered row by row as a plain image is (a row's filter refers to the row above in the same pass), converted
+  to the map's format, and its pixels written to their places in the map. A plain image is the same code with one
+  pass of every pixel, so nothing about reading those changed. A pass with no pixels (an image narrower than 5 or
+  shorter than 5) has no data at all, as the standard says.
+- **Memory:** no more than before; each pass is decoded straight into the map, with one row's worth extra.
+- **Tests:** a test PNG writer now interlaces too, and nine images of different sizes (1 x 1 to 17 x 11, so that
+  some passes are empty) and formats (grey, colour, grey with alpha, colour with alpha, palette; 1, 4, 8 and 16
+  bits) read the same interlaced as not, as grey and as colour. In the app's tests, an interlaced PNG written by
+  Windows' own encoder reads with the right colours through Core.
+
+**16-bit colour rounding (the other loose end) needed no change.** Core turns a 16-bit channel into 8 bits as
+round(v x 255 / 65535), exactly; a new test checks all 65,536 values, and that each 8-bit level written as 16
+bits (level x 257) reads back as itself. What differed from before is Windows' decoder, which the app used until
+section 73: it came out one level higher for about half the values. So a 16-bit colour map may look a fraction
+different from how it looked in older builds, and now matches what Core gives any program.
+
+**Verified:** builds with no warnings but SharpGen's; Core 350 on each framework (10 new), Application 226 pass.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

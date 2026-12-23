@@ -392,8 +392,7 @@ namespace Platosphere.ViewModel
         /// <para>
         /// A PNG is read by Core's own reader (<see cref="PngReader"/>), as a program using Core would read it, so a
         /// world from the same maps is the same either way. It's also exact: Windows' decoder rounds about a quarter
-        /// of 16-bit grey values by one level, and takes twice as long over them. An interlaced PNG, which Core's
-        /// reader can't read, goes to Windows'.
+        /// of 16-bit grey values by one level, and takes twice as long over them. Interlaced PNGs included.
         /// </para>
         /// <para>
         /// Windows' decoder can't give grey pixels, so a greyscale map in any other format is decoded as colour and
@@ -404,15 +403,7 @@ namespace Platosphere.ViewModel
         public static async Task<MapImage> DecodeAsync(string path, bool greyscale, Core.Model.Projection.Projection projection)
         {
             if (await Task.Run(() => PngReader.IsPng(path)))
-            {
-                try
-                {
-                    return await Task.Run(() => PngReader.Read(path, greyscale, projection));
-                }
-                catch (NotSupportedException) // Interlaced.
-                {
-                }
-            }
+                return await Task.Run(() => PngReader.Read(path, greyscale, projection));
             StorageFile storageFile = await StorageFile.GetFileFromPathAsync(path);
             using IRandomAccessStream file = await storageFile.OpenAsync(FileAccessMode.Read);
             BitmapDecoder decoder = await BitmapDecoder.CreateAsync(file);

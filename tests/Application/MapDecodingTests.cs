@@ -93,12 +93,13 @@ namespace Platosphere.Application.Tests
         }
 
         [TestMethod]
-        public async Task AnInterlacedPng_IsReadByWindows()
+        public async Task AnInterlacedPng_IsReadByCore()
         {
             byte[] bgra = Colours();
             string path = await WindowsImage("interlaced.png", BitmapEncoder.PngEncoderId, bgra, interlaced: true);
-            Assert.ThrowsExactly<NotSupportedException>(() => PngReader.Read(path, greyscale: false), "Core's reader can't, so it's Windows' that reads it.");
+            Assert.AreEqual(1, File.ReadAllBytes(path)[28], "Windows' encoder wrote an Adam7 image.");
 
+            AssertColours(bgra, PngReader.Read(path, greyscale: false));
             AssertColours(bgra, await ProjectionPicker.DecodeAsync(path, greyscale: false, Projections.PlateCarree));
         }
 

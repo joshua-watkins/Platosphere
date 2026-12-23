@@ -17,45 +17,30 @@ namespace Platosphere.Core.Tests
     {
         /// <summary>
         /// A PNG image from its samples, pixel by pixel and channel by channel, written independently of the reader:
-        /// each row with a different filter in turn (all five), and the data split across two IDAT chunks.
+        /// each row with a different filter in turn (all five), and the data split across two IDAT chunks. Interlaced,
+        /// it's written as Adam7's seven passes, each a small image of its own.
         /// </summary>
         private static byte[] Png(int width, int height, int depth, int colourType, int[] samples, byte[] palette = null, byte interlace = 0)
         {
             int channels = colourType switch { 0 => 1, 2 => 3, 3 => 1, 4 => 2, _ => 4 };
-            int bitsPerPixel = channels * depth, stride = (width * bitsPerPixel + 7) / 8, step = Math.Max(1, bitsPerPixel / 8);
             Assert.HasCount(width * height * channels, samples);
+            (int X, int Y, int DX, int DY)[] passes = interlace == 0 ? new[] { (0, 0, 1, 1) }
+                : new[] { (0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2) };
 
             MemoryStream compressed = new MemoryStream();
             using (ZLibStream zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
-            {
-                byte[] previous = new byte[stride];
-                for (int y = 0; y < height; y++)
+                foreach ((int x0, int y0, int dx, int dy) in passes)
                 {
-                    byte[] row = new byte[stride];
-                    for (int s = 0; s < width * channels; s++)
-                    {
-                        int value = samples[y * width * channels + s];
-                        if (depth == 16)
-                            BinaryPrimitives.WriteUInt16BigEndian(row.AsSpan(2 * s), (ushort)value);
-                        else if (depth == 8)
-                            row[s] = (byte)value;
-                        else
-                            row[s * depth / 8] |= (byte)(value << (8 - depth - s * depth % 8));
-                    }
-                    int filter = y % 5;
-                    byte[] line = new byte[stride + 1];
-                    line[0] = (byte)filter;
-                    for (int i = 0; i < stride; i++)
-                    {
-                        int a = i >= step ? row[i - step] : 0, b = previous[i], c = i >= step ? previous[i - step] : 0;
-                        int p = a + b - c, pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
-                        int predicted = filter switch { 0 => 0, 1 => a, 2 => b, 3 => (a + b) / 2, _ => pa <= pb && pa <= pc ? a : pb <= pc ? b : c };
-                        line[i + 1] = (byte)(row[i] - predicted);
-                    }
-                    zlib.Write(line);
-                    previous = row;
+                    int passWidth = (width - x0 + dx - 1) / dx, passHeight = (height - y0 + dy - 1) / dy;
+                    if (passWidth <= 0 || passHeight <= 0)
+                        continue; // An empty pass has no rows, not even their filter bytes.
+                    int[] pass = new int[passWidth * passHeight * channels];
+                    for (int y = 0; y < passHeight; y++)
+                        for (int x = 0; x < passWidth; x++)
+                            for (int c = 0; c < channels; c++)
+                                pass[(y * passWidth + x) * channels + c] = samples[((y0 + y * dy) * width + x0 + x * dx) * channels + c];
+                    WriteRows(zlib, passWidth, passHeight, depth, channels, pass);
                 }
-            }
 
             MemoryStream png = new MemoryStream();
             png.Write(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A });
@@ -73,6 +58,39 @@ namespace Platosphere.Core.Tests
             Chunk(png, "IDAT", data[half..]);
             Chunk(png, "IEND", Array.Empty<byte>());
             return png.ToArray();
+        }
+
+        /// <summary>An image's rows (or a pass's), filtered in turn by each of the five filters.</summary>
+        private static void WriteRows(Stream zlib, int width, int height, int depth, int channels, int[] samples)
+        {
+            int bitsPerPixel = channels * depth, stride = (width * bitsPerPixel + 7) / 8, step = Math.Max(1, bitsPerPixel / 8);
+            byte[] previous = new byte[stride];
+            for (int y = 0; y < height; y++)
+            {
+                byte[] row = new byte[stride];
+                for (int s = 0; s < width * channels; s++)
+                {
+                    int value = samples[y * width * channels + s];
+                    if (depth == 16)
+                        BinaryPrimitives.WriteUInt16BigEndian(row.AsSpan(2 * s), (ushort)value);
+                    else if (depth == 8)
+                        row[s] = (byte)value;
+                    else
+                        row[s * depth / 8] |= (byte)(value << (8 - depth - s * depth % 8));
+                }
+                int filter = y % 5;
+                byte[] line = new byte[stride + 1];
+                line[0] = (byte)filter;
+                for (int i = 0; i < stride; i++)
+                {
+                    int a = i >= step ? row[i - step] : 0, b = previous[i], c = i >= step ? previous[i - step] : 0;
+                    int p = a + b - c, pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
+                    int predicted = filter switch { 0 => 0, 1 => a, 2 => b, 3 => (a + b) / 2, _ => pa <= pb && pa <= pc ? a : pb <= pc ? b : c };
+                    line[i + 1] = (byte)(row[i] - predicted);
+                }
+                zlib.Write(line);
+                previous = row;
+            }
         }
 
         private static void Chunk(Stream stream, string type, byte[] data)
@@ -232,8 +250,46 @@ namespace Platosphere.Core.Tests
             => Assert.AreSame(Projections.Mollweide, PngReader.Read(new MemoryStream(Png(2, 1, 8, 0, new[] { 1, 2 })), true, Projections.Mollweide).Projection);
 
         [TestMethod]
-        public void Interlaced_IsNotSupported()
-            => Assert.ThrowsExactly<NotSupportedException>(() => Read(Png(2, 2, 8, 0, new[] { 1, 2, 3, 4 }, interlace: 1), greyscale: true));
+        [DataRow(1, 1, 8, 0)] // Only the first pass has a pixel.
+        [DataRow(3, 2, 8, 0)] // Some passes are empty.
+        [DataRow(9, 9, 8, 0)]
+        [DataRow(17, 11, 16, 0)]
+        [DataRow(13, 10, 8, 2)]
+        [DataRow(10, 13, 16, 6)]
+        [DataRow(11, 9, 1, 0)] // Packed rows, each pass's own length.
+        [DataRow(7, 12, 4, 0)]
+        [DataRow(12, 5, 8, 4)]
+        public void Interlaced_ReadsAsTheSameImageNotInterlaced(int width, int height, int depth, int colourType)
+        {
+            int channels = colourType switch { 0 => 1, 2 => 3, 4 => 2, _ => 4 };
+            int[] samples = Samples(width * height * channels, (1 << depth) - 1, seed: width * height);
+            byte[] plain = Png(width, height, depth, colourType, samples), interlaced = Png(width, height, depth, colourType, samples, interlace: 1);
+
+            CollectionAssert.AreEqual(Greys(Read(plain, greyscale: true)), Greys(Read(interlaced, greyscale: true)));
+            CollectionAssert.AreEqual(Bgra(Read(plain, greyscale: false)), Bgra(Read(interlaced, greyscale: false)));
+        }
+
+        [TestMethod]
+        public void InterlacedPalette_LooksUpEachColour()
+        {
+            byte[] palette = { 255, 0, 0, 0, 255, 0, 0, 0, 255, 30, 60, 90 };
+            int[] samples = Samples(10 * 9, 3);
+            byte[] interlaced = Png(10, 9, 2, 3, samples, palette, interlace: 1);
+            CollectionAssert.AreEqual(Bgra(Read(Png(10, 9, 2, 3, samples, palette), greyscale: false)), Bgra(Read(interlaced, greyscale: false)));
+        }
+
+        [TestMethod]
+        public void SixteenBitColour_RoundsToTheNearestEightBitLevel()
+        {
+            // Every 16-bit value, as grey read as colour: each to the nearest of 0 to 255 on the same scale.
+            int[] samples = Enumerable.Range(0, 65536).ToArray();
+            byte[] bgra = Bgra(Read(Png(256, 256, 16, 0, samples), greyscale: false));
+            for (int v = 0; v < 65536; v++)
+                Assert.AreEqual((int)Math.Round(v * 255.0 / 65535, MidpointRounding.AwayFromZero), bgra[4 * v], $"value {v}");
+            // An 8-bit level written as 16 bits (v × 257, as image editors widen it) reads back as itself.
+            for (int level = 0; level < 256; level++)
+                Assert.AreEqual(level, bgra[4 * level * 257]);
+        }
 
         [TestMethod]
         public void NotAPng_IsInvalid()
