@@ -3857,6 +3857,16 @@ Setup.wixproj on Application.csproj in `Platosphere.slnx`), instead of running b
   it's unproven. The build dependency is harmless and stays. **To get past it:** build again; if it persists,
   delete `src\Application\obj\x64\Debug\net10.0-windows10.0.26100.0\win-x64\XamlSaveStateFile.xml`, which
   makes the XAML compiler start afresh.
+- **One thing that was wrong, now fixed (it may or may not be the cause):** the app compiled against two
+  different copies of Core, depending on how it was built. Built on its own or through a test project with
+  `-p:Platform=x64`, it passed x64 down to Core and Rendering, which built into `bin\x64\Debug`; in the solution,
+  which builds them as AnyCPU, it used `bin\Debug`. Both shared the one `obj\x64\Debug\...` folder, so the XAML
+  compiler's saved state (`XamlSaveStateFile.xml`) flipped between the two each time the kind of build changed,
+  which is just the sort of thing that makes it redo or skip work it shouldn't. The app's references to Core and
+  Rendering (and the Gui tests' to Core) now say `SetPlatform="Platform=AnyCPU"`, so every build uses
+  `bin\Debug`: checked by building the app alone and then the solution, and reading the saved state after each.
+  WMC0601 never came reliably, so this can't be shown to fix it. If it comes back, it's worth noting it.
+  The old `bin\x64\Debug` folders under `src\Core` and `src\Rendering` are no longer written and can be deleted.
 
 ## 95. Rename and Duplicate world
 

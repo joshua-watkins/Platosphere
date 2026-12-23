@@ -65,9 +65,14 @@
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
   </ItemGroup>
 
+  <!--
+    Core and Rendering are AnyCPU libraries, as the solution builds them. Without SetPlatform, building this project on
+    its own with -p:Platform=x64 (or through a test project) passes x64 down to them, so the app compiles against
+    bin\x64\Debug one time and bin\Debug the next, flipping the XAML compiler's saved references in the shared obj folder.
+  -->
   <ItemGroup>
-    <ProjectReference Include="..\Core\Core.csproj" />
-    <ProjectReference Include="..\Rendering\Rendering.csproj" />
+    <ProjectReference Include="..\Core\Core.csproj" SetPlatform="Platform=AnyCPU" />
+    <ProjectReference Include="..\Rendering\Rendering.csproj" SetPlatform="Platform=AnyCPU" />
   </ItemGroup>
 
 </Project>
