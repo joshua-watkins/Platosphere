@@ -46,6 +46,22 @@
             </Grid>
         </StackPanel>
 
+        <StackPanel Spacing="8" Visibility="{x:Bind Path=Settings.IsImage, Mode=OneWay}">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <NumberBox Header="Width (px)" AutomationProperties.AutomationId="ExportImageWidth" AutomationProperties.Name="Image width"
+                           Minimum="{x:Bind Path=Settings.MinImageSize}" Maximum="{x:Bind Path=Settings.MaxImageSize}" Value="{x:Bind Path=Settings.ImageWidth, Mode=TwoWay}"/>
+                <NumberBox Grid.Column="1" Header="Height (px)" AutomationProperties.AutomationId="ExportImageHeight" AutomationProperties.Name="Image height"
+                           Minimum="{x:Bind Path=Settings.MinImageSize}" Maximum="{x:Bind Path=Settings.MaxImageSize}" Value="{x:Bind Path=Settings.ImageHeight, Mode=TwoWay}"/>
+            </Grid>
+            <CheckBox Content="Transparent background" AutomationProperties.AutomationId="ExportTransparent"
+                      ToolTipService.ToolTip="Leave the space around the world transparent, to put the picture over something else"
+                      IsChecked="{x:Bind Path=Settings.IsTransparent, Mode=TwoWay}"/>
+        </StackPanel>
+
         <ComboBox Header="Size (vertices)" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="ExportHeightmapSize" AutomationProperties.Name="Heightmap size"
                   ItemsSource="{x:Bind Path=Settings.SizeNames}" SelectedItem="{x:Bind Path=Settings.HeightmapSize, Mode=TwoWay}"
                   Visibility="{x:Bind Path=Settings.IsUnreal, Mode=OneWay}"/>

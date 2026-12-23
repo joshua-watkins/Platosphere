@@ -3897,6 +3897,27 @@ scaling, has the background in the corner and the world in the middle, matches w
 the view's camera, follows the camera, and nothing is copied from a view of no size. The real clipboard isn't
 covered by a test, and I couldn't paste one with the screen locked: worth a try.
 
+## 97. Export as image
+
+**File > Export... has a new format, Image of the view (.png)**: the world as the view shows it, through the
+view's camera (where it looks, how close, and the tilt, relief and texture shown), at a size you choose.
+
+- **Options:** width and height in pixels, 1920 × 1080 to start, 16 to 8192 a side; and **Transparent
+  background**, off to start, which leaves the space around the world transparent (an RGBA PNG) instead of
+  the view's background colour (RGB). Each tab keeps its choices, as for the other formats.
+- **The shape:** the camera's view widens or narrows with the picture, as the view does when the window is
+  resized; a wider picture shows more to the sides, the world the same size.
+- **The limit** is 8192, not the 16,384 a graphics card can draw: at 16,384 the picture alone takes 1 GB
+  before it's written.
+- **How:** the view's renderer draws it off-screen, on the UI thread as the view itself draws, and the PNG is
+  written in the background. Like the other formats it needs a generated world; Copy view (section 96) works
+  before that too.
+- **In the list** after the SVG map, the other picture. Its file type in the save dialog is "PNG image".
+
+**Verified:** builds with no warnings; 3 new Application tests pass: the PNG is the chosen size, RGB or RGBA,
+with the background (blue or transparent) in its corner and the world in its middle; and the size stays in
+range, an empty box keeping the last value. The dialog's new options weren't looked at with the screen locked.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

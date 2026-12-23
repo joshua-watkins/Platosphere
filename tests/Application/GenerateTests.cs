@@ -319,6 +319,52 @@ namespace Platosphere.Application.Tests
                 StringAssert.Contains(File.ReadAllText(path), "\"uri\": \"world.bin\"");
         }
 
+        /// <summary>A PNG's width, height and colour type (2 RGB, 6 RGBA), from its header.</summary>
+        private static (int Width, int Height, int ColourType) PngHeader(string path)
+        {
+            byte[] data = File.ReadAllBytes(path);
+            return (System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(System.MemoryExtensions.AsSpan(data, 16)),
+                System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(System.MemoryExtensions.AsSpan(data, 20)), data[25]);
+        }
+
+        [TestMethod]
+        [DataRow(false, 2)]
+        [DataRow(true, 6)]
+        public async Task ExportAsync_Image_DrawsTheViewAtTheChosenSize(bool transparent, int colourType)
+        {
+            WorldTab tab = TabWithTopography(Geometry.Octahedron, 2);
+            tab.ViewBackground = new Vortice.Mathematics.Color4(0, 0, 1, 1);
+            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            tab.Camera = renderer.Camera;
+            tab.Renderer = renderer;
+            await tab.GenerateWorld.ExecuteAsync(renderer);
+            ExportSettings settings = new ExportSettings { Format = ExportFormat.Image, ImageWidth = 120, ImageHeight = 80, IsTransparent = transparent };
+
+            List<string> written = await tab.ExportAsync(settings, PathOf("world.png"));
+
+            CollectionAssert.AreEqual(new[] { PathOf("world.png") }, written);
+            Assert.AreEqual((120, 80, colourType), PngHeader(PathOf("world.png")));
+            MapImage image = Core.Model.Import.PngReader.Read(PathOf("world.png"), greyscale: false);
+            // The corner is the background: the view's blue, or nothing (transparent black, with RGBA above). The
+            // middle is the world, white without a vegetation map: it has red, which neither background has.
+            Assert.AreEqual(transparent ? 0 : 1, image.GetChannel(-179.9f, 89.9f, Map.Blue), 1e-6f);
+            Assert.AreEqual(0, image.GetChannel(-179.9f, 89.9f, Map.Red), 1e-6f);
+            Assert.IsGreaterThan(0.2f, image.GetChannel(0, 0, Map.Red), "the world, not the background");
+            Assert.AreEqual(ExportFormat.Image, tab.ExportSettings.Format);
+        }
+
+        [TestMethod]
+        public void ExportSettings_ImageSize_StaysInRange()
+        {
+            ExportSettings settings = new ExportSettings { ImageWidth = 1, ImageHeight = 100000 };
+            Assert.AreEqual((ExportSettings.MinImageSide, ExportSettings.MaxImageSide), settings.ImageSize);
+            settings.ImageWidth = double.NaN; // An empty box.
+            Assert.AreEqual(ExportSettings.MinImageSide, settings.ImageSize.Width);
+            settings.ImageWidth = 640.4;
+            Assert.AreEqual(640, settings.ImageSize.Width);
+            Assert.AreEqual(("PNG image", ".png"), new ExportSettings { Format = ExportFormat.Image }.FileType);
+        }
+
         [TestMethod]
         public async Task Main_Export_AsksForTheFormat_ThenWhere()
         {

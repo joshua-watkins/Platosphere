@@ -17,6 +17,7 @@ namespace Platosphere.ViewModel
         UnrealPng,
         UnrealRaw,
         Maps,
+        Image,
     }
 
     /// <summary>
@@ -32,6 +33,7 @@ namespace Platosphere.ViewModel
             (ExportFormat.Gltf, "glTF (.gltf, with its .bin and texture beside it)", "glTF", ".gltf"),
             (ExportFormat.Obj, "Wavefront OBJ (.obj)", "Wavefront Object", ".obj"),
             (ExportFormat.Svg, "SVG map (.svg)", "SVG map", ".svg"),
+            (ExportFormat.Image, "Image of the view (.png)", "PNG image", ".png"),
             (ExportFormat.UnrealPng, "Unreal heightmap, 16-bit PNG (.png)", "Unreal heightmap (16-bit PNG)", ".png"),
             (ExportFormat.UnrealRaw, "Unreal heightmap, raw 16-bit (.r16)", "Unreal heightmap (raw 16-bit)", ".r16"),
             (ExportFormat.Maps, "Maps (.pxw with its topography, bathymetry and vegetation PNGs, and the other map layers)", "World from maps", ".pxw"),
@@ -59,6 +61,7 @@ namespace Platosphere.ViewModel
                     OnPropertyChanged(nameof(FormatName));
                     OnPropertyChanged(nameof(IsSvg));
                     OnPropertyChanged(nameof(IsUnreal));
+                    OnPropertyChanged(nameof(IsImage));
                 }
             }
         }
@@ -87,6 +90,53 @@ namespace Platosphere.ViewModel
 
         public bool IsSvg => Format == ExportFormat.Svg;
         public bool IsUnreal => Format is ExportFormat.UnrealPng or ExportFormat.UnrealRaw;
+        public bool IsImage => Format == ExportFormat.Image;
+
+        #region Image
+
+        /// <summary>
+        /// The image's least and greatest width and height in pixels. Graphics cards draw up to 16,384, but at that
+        /// size the picture alone takes 1 GB; 8,192 is a large poster.
+        /// </summary>
+        public const int MinImageSide = 16, MaxImageSide = 8192;
+        public double MinImageSize => MinImageSide;
+        public double MaxImageSize => MaxImageSide;
+
+        private double imageWidth = 1920;
+        /// <summary>The image's width in pixels. The view's camera sees more to the sides in a wider image.</summary>
+        public double ImageWidth
+        {
+            get => imageWidth;
+            set => Set(ref imageWidth, Math.Round(Clamp(value, MinImageSide, MaxImageSide, imageWidth)), nameof(ImageWidth));
+        }
+
+        private double imageHeight = 1080;
+        /// <summary>The image's height in pixels.</summary>
+        public double ImageHeight
+        {
+            get => imageHeight;
+            set => Set(ref imageHeight, Math.Round(Clamp(value, MinImageSide, MaxImageSide, imageHeight)), nameof(ImageHeight));
+        }
+
+        /// <summary>The image's size in pixels.</summary>
+        public (int Width, int Height) ImageSize => ((int)ImageWidth, (int)ImageHeight);
+
+        private bool isTransparent;
+        /// <summary>True to leave the space around the world transparent, for putting it over something else; false for the view's background.</summary>
+        public bool IsTransparent
+        {
+            get => isTransparent;
+            set
+            {
+                if (value != isTransparent)
+                {
+                    isTransparent = value;
+                    OnPropertyChanged(nameof(IsTransparent));
+                }
+            }
+        }
+
+        #endregion
 
         #region SVG
 

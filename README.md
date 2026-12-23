@@ -130,7 +130,8 @@ the tab shows and what's saved in the world. The file keeps its own name (Save a
 the same settings, maps and view, and generates it if the original was generated. The copy hasn't been saved.
 
 **Edit > Copy view** (Ctrl+Shift+C) puts a picture of the view on the clipboard, as it's shown and at its size
-on screen, to paste into a document or an image editor.
+on screen, to paste into a document or an image editor. For a picture of a chosen size, or with a transparent
+background, use File > Export... and choose Image of the view.
 
 Shortcuts: Ctrl+N new tab, Ctrl+O open, Ctrl+S save, Ctrl+Shift+S save as,
 Ctrl+W close tab.
@@ -202,6 +203,8 @@ a format and its options, then where to write it:
   a graticule and the outline, traced from the generated mesh. It can be drawn in
   plate carrée, sinusoidal, Hammer, Mollweide or orthographic, centred on any
   longitude (and, for orthographic, latitude).
+- **Image of the view:** a PNG of the world as the view shows it, through its camera, at a size you choose
+  (16 to 8192 pixels a side; 1920 × 1080 to start), on the view's background or a transparent one.
 - **Unreal heightmap:** a 16-bit PNG or raw `.r16`, with a note of the scale.
 - **Maps** (procedural worlds only): the baked topography, bathymetry and
   vegetation maps as PNGs, with an `.pxw` that opens them as a world from maps.
@@ -260,6 +263,7 @@ within the usual range.
 | `.glb`, `.gltf` | **Export.** The generated mesh as glTF 2.0, as game engines expect it: metres, +Y to the north pole, normals, and the vegetation map as its texture (or, without one, vertex colours). A `.gltf` refers to a `.bin` and a `.png` of the same name beside it; a `.glb` holds everything. |
 | `.obj` | **Export.** The generated mesh as Wavefront OBJ: vertices in kilometres with +Z pointing to the north pole, each vertex's colour as three extra values after its position, and triangles wound counter-clockwise seen from outside. |
 | `.svg` | **Export.** A vector map traced from the generated mesh. Each layer (ocean, graticule, depth contours, height contours, coastline, outline) is its own group or path, styled by a `<style>` block an editor can change. |
+| `.png` | **Export.** An image of the view: 8-bit RGB, or RGBA with a transparent background. |
 | `.png`, `.r16` | **Export.** An Unreal Engine landscape heightmap: plate carrée, 16-bit, sea level at 32768, sized in whole 127-quad components (1017 × 509 up to 8129 × 4065). A `.txt` beside it gives the X, Y and Z scale for true proportions. |
 
 The generated mesh isn't saved with the world: it's rebuilt from the maps, and

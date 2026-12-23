@@ -1318,6 +1318,23 @@ namespace Platosphere.ViewModel
                     written.Add(notes);
                     break;
 
+                case ExportFormat.Image:
+                    // Drawn by the view's renderer, on this (the UI) thread as the view draws; only the PNG is
+                    // written in the background.
+                    Rendering.MeshRenderer view = Renderer ?? meshRenderer
+                        ?? throw new InvalidOperationException("The world is drawn by its view; show its tab, then export again.");
+                    (int imageWidth, int imageHeight) = settings.ImageSize;
+                    bool transparent = settings.IsTransparent;
+                    byte[] pixels = view.RenderToImage(imageWidth, imageHeight, transparent ? new Vortice.Mathematics.Color4(0, 0, 0, 0) : ViewBackground);
+                    await WriteFileAsync(path, stream =>
+                    {
+                        if (transparent)
+                            Core.Model.Export.PngWriter.WriteRgbaFromBgra(stream, pixels, imageWidth, imageHeight);
+                        else
+                            Core.Model.Export.PngWriter.WriteRgbFromBgra(stream, pixels, imageWidth, imageHeight);
+                    });
+                    break;
+
                 case ExportFormat.Maps:
                     BakedMaps maps = generatedMaps
                         ?? throw new InvalidOperationException("Only a procedural world can be exported as maps.");
