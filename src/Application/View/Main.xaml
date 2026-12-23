@@ -153,7 +153,8 @@
                 <MenuFlyoutSeparator/>
                 <MenuFlyoutItem Text="About Platosphere" Click="ShowAbout"/>
             </MenuBarItem>        </MenuBar>
-        <!-- Each tab has a close button, and + opens a New tab. Reordering is off: the tabs' order is OpenTabs'.
+        <!-- Each tab has a close button and a right-click menu (ShowTabMenu), and + opens a New tab. Reordering is
+             off: the tabs' order is OpenTabs'.
              TabView is top-aligned by default, which would cut the 3D view short at its content's height. -->
         <!-- With no tabs open, the start panel fills the window. -->
         <v:NewTab x:Name="HomePanel" Grid.Row="1" VM="{x:Bind Path=VM.Home}" Visibility="{x:Bind Path=VM.HasNoTabs, Mode=OneWay}"/>
@@ -163,7 +164,7 @@
                 <v:TabTemplateSelector>
                     <v:TabTemplateSelector.NewTabTemplate>
                         <DataTemplate x:DataType="vm:NewTab">
-                            <TabViewItem Header="{x:Bind Path=Title, Mode=OneWay}">
+                            <TabViewItem Header="{x:Bind Path=Title, Mode=OneWay}" Tag="{x:Bind}" ContextRequested="ShowTabMenu">
                                 <v:NewTab VM="{x:Bind}"/>
                             </TabViewItem>
                         </DataTemplate>
@@ -172,7 +173,7 @@
                         <DataTemplate x:DataType="vm:WorldTab">
                             <!-- A dot after the title marks unsaved changes, as in most editors. The tab's accessible
                                  name stays the title alone. -->
-                            <TabViewItem AutomationProperties.Name="{x:Bind Path=Title, Mode=OneWay}">
+                            <TabViewItem AutomationProperties.Name="{x:Bind Path=Title, Mode=OneWay}" Tag="{x:Bind}" ContextRequested="ShowTabMenu">
                                 <TabViewItem.Header>
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <TextBlock Text="{x:Bind Path=Title, Mode=OneWay}"/>

@@ -30,7 +30,55 @@ namespace Platosphere.ViewModel
             IsGreyscale = isGreyscale;
             PickSingleImage = new AsyncRelayCommand(LoadImage, "Couldn't load the image");
             PickTile = new AsyncRelayCommand<string>(LoadTileImage, null, "Couldn't load the tile");
+            RemoveMap = new RelayCommand(Remove, () => HasAnything);
+            ShowMapInFolder = new RelayCommand(() => ShowFileInFolder(ShownFilePath), () => ShownFilePath != null);
         }
+
+        #region Right-click menu
+
+        /// <summary>A map's own menu: Remove. Takes away the single image, or every tile when split. Undo brings it back.</summary>
+        public RelayCommand RemoveMap { get; }
+
+        /// <summary>A map's own menu: Open containing folder, for the single image's file or, split, the first tile's.</summary>
+        public RelayCommand ShowMapInFolder { get; }
+
+        /// <summary>Shows a file in File Explorer. Tests replace it.</summary>
+        public Action<string> ShowFileInFolder { get; set; } = Shell.ShowInFolder;
+
+        /// <summary>True when there's something to remove: what's shown, the single image or any tile.</summary>
+        private bool HasAnything => IsSplit ? tiles.Any(tile => tile != null) : singleMap != null || FilePath != null;
+
+        /// <summary>The file of what's shown: the single image's, or the first loaded tile's when split.</summary>
+        private string ShownFilePath => IsSplit ? tilePaths.FirstOrDefault(path => path != null) : FilePath;
+
+        private void Remove()
+        {
+            if (IsSplit)
+            {
+                for (int i = 0; i < tiles.Length; i++)
+                    (tiles[i], tilePaths[i], tilePreviews[i]) = (null, null, null);
+                foreach (string name in MapTiles.Names)
+                    OnPropertyChanged(name);
+                OnPropertyChanged(nameof(TilePaths));
+                OnTilesChanged();
+            }
+            else
+            {
+                singleMap = null;
+                FilePath = null;
+                Single = null;
+            }
+            UpdateMap();
+        }
+
+        /// <summary>What the menu offers changes with what's loaded, and with Split.</summary>
+        private void OnMenuChanged()
+        {
+            RemoveMap?.OnCanExecuteChanged();
+            ShowMapInFolder?.OnCanExecuteChanged();
+        }
+
+        #endregion
 
         public bool IsGreyscale { get; }
 
@@ -53,7 +101,11 @@ namespace Platosphere.ViewModel
             }
         }
 
-        private void UpdateMap() => Map = IsSplit ? (tiles.All(tile => tile != null) ? new TiledMap(MapTiles.Columns, MapTiles.Rows, tiles) : null) : singleMap;
+        private void UpdateMap()
+        {
+            Map = IsSplit ? (tiles.All(tile => tile != null) ? new TiledMap(MapTiles.Columns, MapTiles.Rows, tiles) : null) : singleMap;
+            OnMenuChanged();
+        }
 
         #region The single image
 

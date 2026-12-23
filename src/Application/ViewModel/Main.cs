@@ -77,7 +77,26 @@ namespace Platosphere.ViewModel
                 if (ActiveWorld.CaptureView() is (byte[] pixels, int width, int height))
                     await PutImageOnClipboard(pixels, width, height);
             }, () => HasActiveWorld, "Couldn't copy the view");
+            CloseOtherTabs = new AsyncRelayCommand<Tab>(async tab =>
+            {
+                foreach (Tab other in OpenTabs.Where(t => t != tab).ToList())
+                    if (!await CloseAsync(other))
+                        return; // Kept open to save it, or cancelled: the rest stay too, and it stays shown.
+                if (OpenTabs.Contains(tab))
+                    ActiveTab = tab;
+            }, tab => OpenTabs.Any(t => t != tab), "Couldn't close the tabs");
+            CopyPath = new RelayCommand<Tab>(tab => CopyText(((WorldTab)tab).SaveFilePath), HasFile);
+            ShowInFolder = new RelayCommand<Tab>(tab => ShowFileInFolder(((WorldTab)tab).SaveFilePath), HasFile);
+            OpenTabs.CollectionChanged += (sender, e) => CloseOtherTabs.OnCanExecuteChanged();
         }
+
+        private static bool HasFile(Tab tab) => tab is WorldTab { SaveFilePath: not null };
+
+        /// <summary>Puts text on the clipboard: a tab's Copy path. Tests replace it.</summary>
+        public Action<string> CopyText { get; set; } = Shell.CopyText;
+
+        /// <summary>Shows a file in File Explorer: a tab's Open containing folder. Tests replace it.</summary>
+        public Action<string> ShowFileInFolder { get; set; } = Shell.ShowInFolder;
 
         /// <summary>
         /// Puts a picture on the clipboard, for Edit > Copy view: 32-bit BGRA, top row first, opaque. Tests replace it,
@@ -527,6 +546,15 @@ namespace Platosphere.ViewModel
 
         /// <summary>World > Rename (F2), and a tab's own menu: shows the given world, or the active one, ready to type its name.</summary>
         public RelayCommand<Tab> RenameTab { get; private set; }
+
+        /// <summary>A tab's own menu: closes every other tab, offering to save each first, and stops at the first kept open.</summary>
+        public AsyncRelayCommand<Tab> CloseOtherTabs { get; private set; }
+
+        /// <summary>A tab's own menu: its world's file's full path, on the clipboard. Only for a world that's been saved.</summary>
+        public RelayCommand<Tab> CopyPath { get; private set; }
+
+        /// <summary>A tab's own menu: its world's file in File Explorer. Only for a world that's been saved.</summary>
+        public RelayCommand<Tab> ShowInFolder { get; private set; }
 
         /// <summary>Edit > Copy view (Ctrl+Shift+C): a picture of the active world's view, as shown, on the clipboard.</summary>
         public AsyncRelayCommand CopyView { get; private set; }

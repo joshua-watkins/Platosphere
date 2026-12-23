@@ -129,6 +129,10 @@ the tab shows and what's saved in the world. The file keeps its own name (Save a
 **World > Duplicate** (Ctrl+Shift+D) opens a copy of the world in a new tab beside it, named "… copy", with
 the same settings, maps and view, and generates it if the original was generated. The copy hasn't been saved.
 
+**Right-click a tab** for Close, Close others, Rename, Duplicate, Copy path and Open containing folder (the
+last two once the world has been saved). **Right-click a map** for Choose or Replace, Remove (the image, or
+every tile when split; Edit > Undo brings it back) and Open containing folder.
+
 **Edit > Copy view** (Ctrl+Shift+C) puts a picture of the view on the clipboard, as it's shown and at its size
 on screen, to paste into a document or an image editor. For a picture of a chosen size, or with a transparent
 background, use File > Export... and choose Image of the view.

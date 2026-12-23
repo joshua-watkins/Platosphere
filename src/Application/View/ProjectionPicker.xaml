@@ -43,6 +43,16 @@
         </Style>
     </UserControl.Resources>
     <Grid>
+        <!-- Right-clicking the map (or a tile) offers the same as clicking it, and what clicking can't do. -->
+        <Grid.ContextFlyout>
+            <MenuFlyout>
+                <MenuFlyoutItem Text="{x:Bind Path=ChooseText(VM.IsComplete), Mode=OneWay}" Command="{x:Bind Path=VM.PickSingleImage}"
+                                Visibility="{x:Bind Path=VM.IsSingle, Mode=OneWay}"/>
+                <MenuFlyoutItem Text="{x:Bind Path=RemoveText(VM.IsSplit), Mode=OneWay}" Command="{x:Bind Path=VM.RemoveMap}"/>
+                <MenuFlyoutSeparator/>
+                <MenuFlyoutItem Text="Open containing folder" Command="{x:Bind Path=VM.ShowMapInFolder}"/>
+            </MenuFlyout>
+        </Grid.ContextFlyout>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="*"/>

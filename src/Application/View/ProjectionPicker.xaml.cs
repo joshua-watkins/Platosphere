@@ -36,6 +36,12 @@ namespace Platosphere.View
         private Visibility ShowUnloadedTile(bool split, object preview) => split && preview == null ? Visibility.Visible : Visibility.Collapsed;
         private Visibility ShowLoadedTile(bool split, object preview) => split && preview != null ? Visibility.Visible : Visibility.Collapsed;
 
+        /// <summary>The right-click menu's first item: Choose until a map is loaded, then Replace. Split, a tile is clicked instead.</summary>
+        private string ChooseText(bool hasMap) => hasMap ? "Replace..." : "Choose...";
+
+        /// <summary>Remove takes away the image, or, split, every tile.</summary>
+        private string RemoveText(bool split) => split ? "Remove tiles" : "Remove";
+
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged(string propName)
         {

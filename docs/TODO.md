@@ -12,7 +12,6 @@ Work still open. Decisions and finished work are in `worklog.md`.
 - The settings panel toggle.
 - A theme choice.
 - A keyboard shortcuts list.
-- Right-click menus.
 
 ## Testing
 

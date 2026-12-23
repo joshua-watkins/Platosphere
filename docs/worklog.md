@@ -3918,6 +3918,40 @@ view's camera (where it looks, how close, and the tilt, relief and texture shown
 with the background (blue or transparent) in its corner and the world in its middle; and the size stays in
 range, an empty box keeping the last value. The dialog's new options weren't looked at with the screen locked.
 
+## 98. Right-click menus
+
+The two menus from the plan (section 44), with the same commands as the menu bar where there are any.
+
+**A tab:** Close, Close others, then (for a world) Rename, Duplicate, Copy path and Open containing folder. Each
+acts on the tab right-clicked, whether or not it's the one shown.
+
+- **Close others** offers to save each tab with changes, in order, as closing the window does, and stops at
+  the first one kept open (Cancel, or a cancelled Save As); the rest stay too. Afterwards the tab right-clicked
+  is shown.
+- **Copy path** and **Open containing folder** are for a world that's been saved; before that, they're
+  disabled. Open containing folder opens File Explorer with the file selected.
+- **Rename** was added to the plan's list, as it's the tab's name that changes. A New tab has only Close and
+  Close others.
+- **How:** the menu is made when it opens (`View.Main.ShowTabMenu`), so it reflects that moment; it opens for
+  the right mouse button, the menu key and Shift+F10 on a focused tab. Only on the tab itself: a right-click in
+  its page goes to what's there.
+
+**A map:** Choose... (Replace... once one is loaded), Remove, and Open containing folder.
+
+- **Remove** takes the map away, which wasn't possible before: the single image, or, split, every tile (one
+  tile is replaced by clicking it). It's one undo step, like choosing a map. Without topography, Generate is
+  disabled again. Choose/Replace is hidden when split, where each tile is clicked instead.
+- **Open containing folder** shows the image's file, or, split, the first tile's. A packaged world's maps are in
+  the folder they were extracted to.
+
+**Tests** replace the clipboard and File Explorer (`Main.CopyText`, `Main.ShowFileInFolder`,
+`ProjectionPicker.ShowFileInFolder`; the real ones are in `ViewModel\Shell.cs`).
+
+**Verified:** builds with no warnings; 6 new Application tests pass: Close others closing the rest and showing
+the tab, asking to save and stopping at Cancel; Copy path and Open containing folder only once saved; Remove
+for one image (and undoing it) and for tiles; Open containing folder for an image and a tile. The menus
+themselves weren't opened with the screen locked.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

@@ -68,6 +68,37 @@ namespace Platosphere.View
 
         private void AddTab(TabView sender, object args) => VM.NewTab.Execute();
 
+        /// <summary>
+        /// A tab's right-click menu (or the menu key, or Shift+F10, on a focused tab): Close, Close others, Rename,
+        /// Duplicate, Copy path and Open containing folder, each for that tab, whether or not it's the one shown.
+        /// Made fresh each time, so what's available is as of now. Only for the tab itself, not its content.
+        /// </summary>
+        private void ShowTabMenu(UIElement sender, ContextRequestedEventArgs args)
+        {
+            if (sender is not TabViewItem { Tag: Tab tab } item
+                || (item.Content is DependencyObject content && args.OriginalSource is DependencyObject source && IsWithin(source, content)))
+                return;
+            MenuFlyout menu = new MenuFlyout();
+            void Add(string text, System.Windows.Input.ICommand command)
+                => menu.Items.Add(new MenuFlyoutItem { Text = text, CommandParameter = tab, Command = command }); // The parameter first, so it's what's checked.
+            Add("Close", VM.CloseTab);
+            Add("Close others", VM.CloseOtherTabs);
+            if (tab is ViewModel.WorldTab)
+            {
+                menu.Items.Add(new MenuFlyoutSeparator());
+                Add("Rename", VM.RenameTab);
+                Add("Duplicate", VM.DuplicateTab);
+                menu.Items.Add(new MenuFlyoutSeparator());
+                Add("Copy path", VM.CopyPath);
+                Add("Open containing folder", VM.ShowInFolder);
+            }
+            if (args.TryGetPosition(item, out Point point))
+                menu.ShowAt(item, point);
+            else
+                menu.ShowAt(item);
+            args.Handled = true;
+        }
+
         /// <summary>File > Open recent: the start panel's list, numbered, then Clear recent list.</summary>
         private void FillOpenRecent()
         {
