@@ -3826,6 +3826,27 @@ different from how it looked in older builds, and now matches what Core gives an
 
 **Verified:** builds with no warnings but SharpGen's; Core 350 on each framework (10 new), Application 226 pass.
 
+## 94. The occasional build error in the app project (PRI175 and WMC0601)
+
+**The installer's build of the app now waits for the everyday build to finish** (a `BuildDependency` of
+Setup.wixproj on Application.csproj in `Platosphere.slnx`), instead of running beside it.
+
+- **What happened:** while working on section 93, three solution builds in a row failed in the app project with
+  the XAML compiler reporting a missing `obj\...\win-x64\App.xaml`. A one-at-a-time build (`-m:1`) passed, and
+  after it the ordinary parallel build passed again, as it always had.
+- **What the logs show:** in a solution build, the app is built twice at the same moment: the everyday build,
+  and the installer's self-contained, trimmed publish. They have separate output folders (section 92) but the
+  same project file, sources and restore files. The missing `App.xaml` belongs to the trimmed build, whose XAML
+  compiler copies every page into its folder; the everyday build, whose compiler copies only pages with
+  `x:Bind`, has never had one. So something crossed between the two builds while both ran. The `PRI175` error
+  (MakePri finding a resource file locked, section 87) came from the same project, in the step after the XAML
+  compiler, and is most likely the same overlap.
+- **Not proven:** I couldn't make it fail again, with or without the change, in seven more builds (touching a
+  page or a code file first). The change costs little: the installer's publish starts once the everyday app build
+  is done; solution builds with it took 1:00 to 1:10 here after a small change (the first, which rebuilt
+  everything, took 6 minutes). If either error
+  comes back, a build with `-m:1` gets past it, and it's worth noting what was edited just before.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since
