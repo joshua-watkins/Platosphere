@@ -4000,6 +4000,55 @@ digits, F keys, Esc, the = and - keys, the number pad, Windows), dropping a menu
 (menu order, empty menus left out, the view's list last). Walking the real menu bar needs the window, so it's
 not covered by a test, and I couldn't open the dialog with the screen locked.
 
+## 100. View > Settings panel and View > Theme
+
+The last two items of the menu plan (section 44).
+
+**View > Settings panel (Ctrl+B)** is a tick. Off, every world tab folds away its settings and the gap before
+them, so the view, its sliders and the legend have the whole tab; on, they come back.
+
+- **For every tab, and kept between runs** (`SettingsPanel=Hidden` in `preferences.txt`), as VS Code's side
+  bar is, rather than per world: it's about the window, not the world, so it isn't saved in world files.
+- **Rename (F2) shows the panel first**, since the Name box is in it.
+- The tick follows the preference however it changes (`Main.IsSettingsPanelShown`, raised from the
+  preferences' Changed event), so Ctrl+B and a click agree.
+
+**View > Theme** offers System, Light and Dark, kept as `Theme=` in `preferences.txt`. System, the default,
+is as before: light or dark as Windows is set.
+
+- **It changes at once**, without restarting: the window's page gets `RequestedTheme` Light or Dark (or Default
+  for System, which inherits the app's, which follows Windows). `Application.RequestedTheme` can only be set at
+  startup, which is why the theme goes on the page.
+- **What that needed:**
+  - Three places took colours from `Application.Current.Resources`: the caption buttons, the window title's
+    active and inactive colours, and the 3D view's background. That gives the app's theme, which follows
+    Windows whatever the page shows. `View.ThemeResources` looks a key up in the Solarized dictionary for the
+    theme an element shows instead.
+  - **Only the page is told when its theme changes.** The world tab's own `ActualThemeChanged` didn't come
+    when I switched the theme with the app running (the view's background stayed light while the rest went
+    dark), so the view listens to the page's.
+  - **Dialogs** (About, Keyboard shortcuts, Export, saving, errors) are given the page's theme when they open,
+    as a dialog doesn't take it by itself.
+  - **Menus needed nothing:** with Windows in dark mode and the app set to Light, the menus and submenus open
+    light.
+- **An unknown or damaged value** reads as System, and a panel value other than "Hidden" as shown, so a newer
+  copy's settings can't break an older one.
+
+**Verified:**
+
+- 15 new Application tests pass (275 in all): the preferences' defaults, keeping, reading back, and unknown
+  values; the main view model's toggle, theme, change notices, letting go of an old preferences object, and
+  Rename showing the panel.
+- **On screen, from screenshots,** with the app started on a scratch data folder and the menus driven by UI
+  Automation, not the mouse:
+  - Light with the panel hidden.
+  - Dark with View > Theme open.
+  - Light with the menu open, with Windows in dark mode.
+  - The About dialog in Light.
+  - Switching Light to Dark with the app running: everything changes, the view's background included (after
+    the fix above).
+  - Hiding the panel from the menu with the app running, which also saved the preference.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

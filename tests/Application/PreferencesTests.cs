@@ -73,6 +73,65 @@ namespace Platosphere.Application.Tests
         }
 
         [TestMethod]
+        public void TheSettingsPanel_IsShown_UntilHidden_AndIsKept()
+        {
+            Preferences preferences = new Preferences(PreferencesFile);
+            Assert.IsTrue(preferences.IsSettingsPanelShown);
+            int changes = 0;
+            preferences.Changed += (sender, e) => changes++;
+
+            preferences.IsSettingsPanelShown = false;
+            preferences.IsSettingsPanelShown = false;
+
+            Assert.AreEqual(1, changes, "only a change is announced");
+            Assert.IsFalse(new Preferences(PreferencesFile).IsSettingsPanelShown);
+            preferences.IsSettingsPanelShown = true;
+            Assert.IsTrue(new Preferences(PreferencesFile).IsSettingsPanelShown);
+        }
+
+        [TestMethod]
+        [DataRow("Shown", true)]
+        [DataRow("hidden", false)]
+        [DataRow("Sideways", true)]
+        [DataRow("", true)]
+        public void TheSettingsPanel_IsShownUnlessHidden(string saved, bool isShown)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(PreferencesFile));
+            File.WriteAllLines(PreferencesFile, new[] { "SettingsPanel=" + saved });
+            Assert.AreEqual(isShown, new Preferences(PreferencesFile).IsSettingsPanelShown);
+        }
+
+        [TestMethod]
+        public void TheTheme_IsWindows_UntilChosen_AndIsKept()
+        {
+            Preferences preferences = new Preferences(PreferencesFile);
+            Assert.AreEqual(AppTheme.System, preferences.Theme);
+            int changes = 0;
+            preferences.Changed += (sender, e) => changes++;
+
+            preferences.Theme = AppTheme.Light;
+            preferences.Theme = AppTheme.Light;
+            preferences.Theme = (AppTheme)7; // Not a theme: ignored.
+
+            Assert.AreEqual(1, changes, "only a change is announced");
+            Assert.AreEqual(AppTheme.Light, new Preferences(PreferencesFile).Theme);
+            CollectionAssert.Contains(File.ReadAllLines(PreferencesFile), "Theme=Light", "by name, not number");
+        }
+
+        [TestMethod]
+        [DataRow("Dark", AppTheme.Dark)]
+        [DataRow("light", AppTheme.Light)]
+        [DataRow("Solarized", AppTheme.System)]
+        [DataRow("7", AppTheme.System)]
+        [DataRow("", AppTheme.System)]
+        public void ASavedTheme_IsReadByName_AndAnUnknownOneIsWindows(string saved, AppTheme theme)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(PreferencesFile));
+            File.WriteAllLines(PreferencesFile, new[] { "Theme=" + saved });
+            Assert.AreEqual(theme, new Preferences(PreferencesFile).Theme);
+        }
+
+        [TestMethod]
         public void EveryIcon_HasItsFiles()
         {
             string assets = FindAssets();

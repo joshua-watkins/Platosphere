@@ -112,12 +112,21 @@
                 <ToggleMenuFlyoutItem Text="Show as texture" IsEnabled="{x:Bind Path=VM.HasActiveWorld, Mode=OneWay}"
                                       IsChecked="{x:Bind Path=VM.ActiveWorld.IsTextured, Mode=TwoWay, FallbackValue=False}"/>
                 <MenuFlyoutSeparator/>
-                <MenuFlyoutSubItem x:Name="AppIconMenu" Text="App icon"/>
+                <!-- For every world tab, and kept between runs. The tick follows the preference, however it's changed. -->
+                <ToggleMenuFlyoutItem Text="Settings panel" Command="{x:Bind Path=VM.ToggleSettingsPanel}"
+                                      IsChecked="{x:Bind Path=VM.IsSettingsPanelShown, Mode=OneWay}">
+                    <ToggleMenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="B"/>
+                    </ToggleMenuFlyoutItem.KeyboardAccelerators>
+                </ToggleMenuFlyoutItem>
                 <ToggleMenuFlyoutItem x:Name="FullScreenItem" Text="Full screen" Click="ToggleFullScreen">
                     <ToggleMenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="F11"/>
                     </ToggleMenuFlyoutItem.KeyboardAccelerators>
                 </ToggleMenuFlyoutItem>
+                <MenuFlyoutSeparator/>
+                <MenuFlyoutSubItem x:Name="ThemeMenu" Text="Theme"/>
+                <MenuFlyoutSubItem x:Name="AppIconMenu" Text="App icon"/>
             </MenuBarItem>
             <MenuBarItem Title="World">
                 <MenuFlyoutItem Text="Generate" Command="{x:Bind Path=VM.Generate}">

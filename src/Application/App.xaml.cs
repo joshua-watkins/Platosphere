@@ -183,6 +183,7 @@ namespace Platosphere
                     Content = new TextBlock() { Text = message,TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
                     CloseButtonText = "OK",
                     XamlRoot = MainWindow.Content.XamlRoot,
+                    RequestedTheme = MainWindow.MainPage.ActualTheme, // A dialog doesn't take the window's theme by itself.
                 };
                 await dialog.ShowAsync();
             }
@@ -208,6 +209,7 @@ namespace Platosphere
                 CloseButtonText = "Cancel",
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = MainWindow.Content.XamlRoot,
+                    RequestedTheme = MainWindow.MainPage.ActualTheme, // A dialog doesn't take the window's theme by itself.
             };
             return await dialog.ShowAsync() switch
             {
@@ -222,7 +224,7 @@ namespace Platosphere
         {
             if (MainWindow?.Content?.XamlRoot == null)
                 return false;
-            View.ExportDialog dialog = new View.ExportDialog(settings) { XamlRoot = MainWindow.Content.XamlRoot };
+            View.ExportDialog dialog = new View.ExportDialog(settings) { XamlRoot = MainWindow.Content.XamlRoot, RequestedTheme = MainWindow.MainPage.ActualTheme };
             return await dialog.ShowAsync() == ContentDialogResult.Primary;
         }
 

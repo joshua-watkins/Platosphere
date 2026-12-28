@@ -15,7 +15,12 @@ namespace Platosphere
             // The taskbar and Alt+Tab show the window's icon, which isn't taken from the .exe's by itself. It's the
             // one chosen in View > App icon; the .exe's own, which Explorer and shortcuts show, is always the logo.
             ShowAppIcon();
-            App.Preferences.Changed += (sender, e) => ShowAppIcon();
+            ShowTheme();
+            App.Preferences.Changed += (sender, e) =>
+            {
+                ShowAppIcon();
+                ShowTheme();
+            };
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(Page.TitleBar);
             AppWindow.Closing += ConfirmClose;
@@ -30,7 +35,7 @@ namespace Platosphere
         /// </summary>
         private void ColorCaptionButtons()
         {
-            Windows.UI.Color Color(string key) => ((Microsoft.UI.Xaml.Media.SolidColorBrush)Application.Current.Resources[key]).Color;
+            Windows.UI.Color Color(string key) => View.ThemeResources.Color(Page, key);
             Windows.UI.Color content = Color("PrimaryContentBrush"), emphasized = Color("EmphesizedContentBrush"), dim = Color("SecondaryContentBrush");
             Windows.UI.Color hover = content, pressed = content;
             hover.A = 0x26;
@@ -51,6 +56,12 @@ namespace Platosphere
             AppWindow.SetIcon(App.AppIconFile(App.Preferences.AppIcon));
             Page.ShowAppIcon(App.Preferences.AppIcon);
         }
+
+        /// <summary>
+        /// View > Theme: the page, and so everything in the window, in light or dark, or as Windows is set (the app's
+        /// own theme follows Windows). The page raises ActualThemeChanged, which recolours what isn't done by XAML.
+        /// </summary>
+        private void ShowTheme() => Page.RequestedTheme = View.ThemeResources.ToElementTheme(App.Preferences.Theme);
 
         public View.Main MainPage => Page;
 

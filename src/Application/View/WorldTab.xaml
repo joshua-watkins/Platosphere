@@ -13,8 +13,9 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="12"/>
-            <ColumnDefinition Width="268"/>
+            <!-- The settings panel and the gap before it: none when View > Settings panel is off (ShowSettingsPanel). -->
+            <ColumnDefinition x:Name="PanelGapColumn" Width="12"/>
+            <ColumnDefinition x:Name="PanelColumn" Width="268"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="20"/>
@@ -102,7 +103,8 @@
                    Minimum="{x:Bind Path=Renderer.Camera.MinRadius, Mode=OneWay}" Maximum="{x:Bind Path=Renderer.Camera.MaxRadius, Mode=OneWay}" Value="{x:Bind Path=Renderer.Camera.Radius, Mode=TwoWay}"/>
         <Slider Grid.Column="2" Grid.Row="2" Orientation="Vertical" Margin="0,4" HorizontalAlignment="Center" AutomationProperties.AutomationId="ViewDistance" ToolTipService.ToolTip="Distance of the camera from the centre of the world" Minimum="{x:Bind Path=Renderer.Camera.MinRadius, Mode=OneWay}" Maximum="{x:Bind Path=Renderer.Camera.MaxRadius, Mode=OneWay}" Value="{x:Bind Path=Renderer.Camera.Radius, Mode=TwoWay}"/>
         <!-- The settings scroll when the window is too short for them. -->
-        <ScrollViewer Grid.Column="4" Grid.Row="0" Grid.RowSpan="3" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="SettingsPanel" Grid.Column="4" Grid.Row="0" Grid.RowSpan="3" VerticalScrollBarVisibility="Auto"
+                      AutomationProperties.AutomationId="SettingsPanel">
             <StackPanel Margin="0,0,12,0" Spacing="4">
                 <StackPanel.Resources>
                     <!-- A box's own header lines up with the panel's other labels: indented, and as far from its box. -->

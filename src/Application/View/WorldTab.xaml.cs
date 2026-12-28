@@ -30,14 +30,57 @@ namespace Platosphere.View
             foreach (NumberBox box in new[] { AxisABox, AxisBBox, AxisCBox, HighestBox, DeepestBox })
                 box.NumberFormatter = Format(new IncrementNumberRounder() { Increment = 0.001 }, grouped: false);
             Renderer.SwapChainCreated += AttachSwapChain;
-            Windows.UI.Color color = ((SolidColorBrush)Application.Current.Resources["PrimaryBackgroundBrush"]).Color;
-            background = new Color4(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
+            UpdateBackground();
 
-            Loaded += (sender, e) => { isLoaded = true; UpdateRenderLoop(); };
-            Unloaded += (sender, e) => { isLoaded = false; UpdateRenderLoop(); };
+            // View > Theme sets the theme on the window's page, and only the page is told when it changes, not what's
+            // in it (seen: this control's own ActualThemeChanged didn't come), so the view listens to the page.
+            Loaded += (sender, e) =>
+            {
+                isLoaded = true;
+                UpdateRenderLoop();
+                themeRoot = XamlRoot?.Content as FrameworkElement;
+                if (themeRoot != null)
+                    themeRoot.ActualThemeChanged += UpdateBackground;
+                UpdateBackground(); // In the window, it has the window's theme.
+                ShowSettingsPanel();
+                App.Preferences.Changed += ShowSettingsPanel;
+            };
+            Unloaded += (sender, e) =>
+            {
+                isLoaded = false;
+                UpdateRenderLoop();
+                if (themeRoot != null)
+                    themeRoot.ActualThemeChanged -= UpdateBackground;
+                themeRoot = null;
+                App.Preferences.Changed -= ShowSettingsPanel;
+            };
         }
 
-        private readonly Color4 background;
+        /// <summary>The colour around the world: the theme's background, so the view is part of the window.</summary>
+        private Color4 background;
+
+        /// <summary>The window's content, which View > Theme sets the theme of, while this is in the window.</summary>
+        private FrameworkElement themeRoot;
+
+        private void UpdateBackground(FrameworkElement sender = null, object e = null)
+        {
+            Windows.UI.Color color = ThemeResources.Color(themeRoot ?? this, "PrimaryBackgroundBrush");
+            background = new Color4(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
+            if (vm != null)
+                vm.ViewBackground = background;
+        }
+
+        /// <summary>
+        /// View > Settings panel (Ctrl+B): the panel at the right, or none, so the view has the whole tab. For every tab,
+        /// as the preference is the app's.
+        /// </summary>
+        private void ShowSettingsPanel(object sender = null, EventArgs e = null)
+        {
+            bool isShown = App.Preferences.IsSettingsPanelShown;
+            SettingsPanel.Visibility = isShown ? Visibility.Visible : Visibility.Collapsed;
+            PanelGapColumn.Width = new GridLength(isShown ? 12 : 0);
+            PanelColumn.Width = new GridLength(isShown ? 268 : 0);
+        }
 
         /// <summary>A slider's value as its box shows it: rounded, with no trailing zeros, in the user's format.</summary>
         private static DecimalFormatter Format(INumberRounder rounder, bool grouped = true) => new DecimalFormatter()

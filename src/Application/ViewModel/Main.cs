@@ -69,7 +69,8 @@ namespace Platosphere.ViewModel
             DuplicateTab = new RelayCommand<Tab>(tab => Duplicate((WorldTab)(tab ?? ActiveTab)), tab => (tab ?? ActiveTab) is WorldTab);
             RenameTab = new RelayCommand<Tab>(tab =>
             {
-                ActiveTab = tab ?? ActiveTab; // So its Name box is on screen.
+                ActiveTab = tab ?? ActiveTab; // So its Name box is on screen,
+                IsSettingsPanelShown = true; // and the panel it's in.
                 ActiveWorld.RequestRename();
             }, tab => (tab ?? ActiveTab) is WorldTab);
             CopyView = new AsyncRelayCommand(async () =>
@@ -88,6 +89,7 @@ namespace Platosphere.ViewModel
             CopyPath = new RelayCommand<Tab>(tab => CopyText(((WorldTab)tab).SaveFilePath), HasFile);
             ShowInFolder = new RelayCommand<Tab>(tab => ShowFileInFolder(((WorldTab)tab).SaveFilePath), HasFile);
             OpenTabs.CollectionChanged += (sender, e) => CloseOtherTabs.OnCanExecuteChanged();
+            ToggleSettingsPanel = new RelayCommand(() => IsSettingsPanelShown = !IsSettingsPanelShown);
         }
 
         private static bool HasFile(Tab tab) => tab is WorldTab { SaveFilePath: not null };
@@ -570,6 +572,49 @@ namespace Platosphere.ViewModel
         public RelayCommand LookAtNorthPole { get; private set; }
         public RelayCommand LookAtSouthPole { get; private set; }
         public RelayCommand LookAtOrigin { get; private set; }
+
+        private Preferences preferences;
+        /// <summary>The app's own settings, kept between runs. By default the app's; tests give their own.</summary>
+        public Preferences Preferences
+        {
+            get
+            {
+                if (preferences == null)
+                    Preferences = App.Preferences;
+                return preferences;
+            }
+            set
+            {
+                if (preferences != null)
+                    preferences.Changed -= ReportPreferences;
+                preferences = value;
+                preferences.Changed += ReportPreferences;
+                ReportPreferences(this, EventArgs.Empty);
+            }
+        }
+
+        private void ReportPreferences(object sender, EventArgs e)
+        {
+            OnPropertyChanged(nameof(IsSettingsPanelShown));
+            OnPropertyChanged(nameof(Theme));
+        }
+
+        /// <summary>View > Settings panel: whether world tabs show their settings, for every tab, kept between runs.</summary>
+        public bool IsSettingsPanelShown
+        {
+            get => Preferences.IsSettingsPanelShown;
+            set => Preferences.IsSettingsPanelShown = value;
+        }
+
+        /// <summary>Shows or hides the settings panel (Ctrl+B): the whole window is then the view.</summary>
+        public RelayCommand ToggleSettingsPanel { get; }
+
+        /// <summary>View > Theme: Windows' light or dark mode, or one of them always, kept between runs.</summary>
+        public AppTheme Theme
+        {
+            get => Preferences.Theme;
+            set => Preferences.Theme = value;
+        }
 
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged(string propName)

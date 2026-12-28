@@ -23,7 +23,7 @@ namespace Platosphere.State
 
         public const string DefaultAppIcon = "Latitudes";
 
-        private const string AppIconKey = "AppIcon";
+        private const string AppIconKey = "AppIcon", SettingsPanelKey = "SettingsPanel", ThemeKey = "Theme";
 
         private readonly string file;
         private readonly Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -59,12 +59,44 @@ namespace Platosphere.State
             get => values.TryGetValue(AppIconKey, out string name) && AppIcons.Contains(name, StringComparer.Ordinal) ? name : DefaultAppIcon;
             set
             {
-                if (!AppIcons.Contains(value, StringComparer.Ordinal) || value == AppIcon)
-                    return;
-                values[AppIconKey] = value;
-                Save();
-                Changed?.Invoke(this, EventArgs.Empty);
+                if (AppIcons.Contains(value, StringComparer.Ordinal))
+                    Set(AppIconKey, value, AppIcon);
             }
+        }
+
+        /// <summary>
+        /// Whether world tabs show their settings panel, at the window's right (View > Settings panel). Shown unless
+        /// hidden: anything but "Hidden" reads as shown.
+        /// </summary>
+        public bool IsSettingsPanelShown
+        {
+            get => !(values.TryGetValue(SettingsPanelKey, out string shown) && shown.Equals("Hidden", StringComparison.OrdinalIgnoreCase));
+            set => Set(SettingsPanelKey, value ? "Shown" : "Hidden", IsSettingsPanelShown ? "Shown" : "Hidden");
+        }
+
+        /// <summary>
+        /// The app's colours (View > Theme): Windows' choice, or always light or dark. An unknown name reads as
+        /// <see cref="AppTheme.System"/>.
+        /// </summary>
+        public AppTheme Theme
+        {
+            get => values.TryGetValue(ThemeKey, out string name) && Enum.TryParse(name, ignoreCase: true, out AppTheme theme)
+                && Enum.IsDefined(theme) ? theme : AppTheme.System;
+            set
+            {
+                if (Enum.IsDefined(value))
+                    Set(ThemeKey, value.ToString(), Theme.ToString());
+            }
+        }
+
+        /// <summary>Keeps a new value, saves, and says so; nothing happens if it's the same as now.</summary>
+        private void Set(string key, string value, string current)
+        {
+            if (value == current)
+                return;
+            values[key] = value;
+            Save();
+            Changed?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>Writes the file, through a temporary one so it's never left half-written. A failure keeps them for this run.</summary>
@@ -81,5 +113,13 @@ namespace Platosphere.State
             {
             }
         }
+    }
+
+    /// <summary>The app's colours: Windows' light or dark mode, or one of them always.</summary>
+    public enum AppTheme
+    {
+        System,
+        Light,
+        Dark,
     }
 }

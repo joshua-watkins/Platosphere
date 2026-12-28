@@ -31,6 +31,8 @@ namespace Platosphere.View
                     item.KeyboardAccelerators.Add(new KeyboardAccelerator { Modifiers = VirtualKeyModifiers.Control, Key = key });
             VM.RecentWorlds.CollectionChanged += (sender, e) => FillOpenRecent();
             FillAppIconMenu();
+            FillThemeMenu();
+            ActualThemeChanged += (sender, e) => ShowActive(isWindowActive);
             FocusManager.GotFocus += TrackEditTarget;
             FillOpenRecent();
             Loaded += (sender, e) =>
@@ -61,9 +63,14 @@ namespace Platosphere.View
                     (int)Math.Round(bounds.Width * scale), (int)Math.Round(bounds.Height * scale))]);
         }
 
+        private bool isWindowActive = true;
+
         /// <summary>Dims the title, as Windows does, while the window isn't the active one.</summary>
         public void ShowActive(bool isActive)
-            => WindowTitle.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[isActive ? "PrimaryContentBrush" : "SecondaryContentBrush"];
+        {
+            isWindowActive = isActive;
+            WindowTitle.Foreground = (Microsoft.UI.Xaml.Media.Brush)ThemeResources.Get(this, isActive ? "PrimaryContentBrush" : "SecondaryContentBrush");
+        }
 
         private void CloseTab(TabView sender, TabViewTabCloseRequestedEventArgs args) => _ = VM.CloseTab.ExecuteAsync((Tab)args.Item);
 
@@ -192,6 +199,26 @@ namespace Platosphere.View
             }
         }
 
+        /// <summary>
+        /// View > Theme: System (as Windows is set), Light or Dark, kept as a preference. The window changes at once
+        /// (see MainWindow.ShowTheme); the tick follows the preference.
+        /// </summary>
+        private void FillThemeMenu()
+        {
+            foreach ((State.AppTheme theme, string text) in new[]
+                { (State.AppTheme.System, "System"), (State.AppTheme.Light, "Light"), (State.AppTheme.Dark, "Dark") })
+            {
+                RadioMenuFlyoutItem item = new RadioMenuFlyoutItem { Text = text, GroupName = "Theme", IsChecked = VM.Theme == theme };
+                item.Click += (sender, e) => VM.Theme = theme;
+                VM.PropertyChanged += (sender, e) =>
+                {
+                    if (e.PropertyName == nameof(ViewModel.Main.Theme))
+                        item.IsChecked = VM.Theme == theme;
+                };
+                ThemeMenu.Items.Add(item);
+            }
+        }
+
         /// <summary>Shows the chosen icon at the title bar's left: the logo, or a globe drawn from its SVG.</summary>
         public void ShowAppIcon(string name)
         {
@@ -238,7 +265,7 @@ namespace Platosphere.View
         {
             try
             {
-                await new KeyboardShortcutsDialog(KeyboardShortcuts.Groups(MenuShortcuts())) { XamlRoot = XamlRoot }.ShowAsync();
+                await new KeyboardShortcutsDialog(KeyboardShortcuts.Groups(MenuShortcuts())) { XamlRoot = XamlRoot, RequestedTheme = ActualTheme }.ShowAsync();
             }
             catch (Exception exception) // Such as another dialog already being open.
             {
@@ -276,7 +303,7 @@ namespace Platosphere.View
         {
             try
             {
-                await new AboutDialog { XamlRoot = XamlRoot }.ShowAsync();
+                await new AboutDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme }.ShowAsync();
             }
             catch (Exception exception) // Such as another dialog already being open.
             {

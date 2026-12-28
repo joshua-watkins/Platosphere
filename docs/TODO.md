@@ -7,11 +7,6 @@ Work still open. Decisions and finished work are in `worklog.md`.
 - **Publish Platosphere.Core to nuget.org.** Nothing has been pushed.
 - **Optional:** a public API baseline (`PublicApiAnalyzers`), to catch accidental API changes before 1.0.
 
-## App features (worklog section 50)
-
-- The settings panel toggle.
-- A theme choice.
-
 ## Testing
 
 - **The file dialogs** (Open, Save As, Export) have no automated tests: click through them by hand now and then.
