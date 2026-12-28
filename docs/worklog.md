@@ -4096,8 +4096,8 @@ internals are visible to it instead of to the Application tests.
   (173 KB trimmed) are gone and `Platosphere.Rendering.dll` grew from 32 KB to 73 KB, but
   `Platosphere.Rendering.pdb` grew from 17 KB to 452 KB, because the compiler embeds the 236 files CsWin32
   generates in it. So the app's folder is 0.3 MB larger (91.9 MB), while the x64 installer, compressed, is
-  0.1 MB smaller (40.1 MB). Leaving the PDBs out of the installer would save about 0.8 MB, at the cost of line
-  numbers in crash reports.
+  0.1 MB smaller (40.1 MB). The larger PDB doesn't reach users: `pub\App.wxs` leaves every `*.pdb` out of the
+  installer, as it has since the installer was made.
 - Rendering 42 on each framework, Application 233 (275 less the 42 moved), Core 350 on each framework, Gui 22.
 - **On screen,** on the real GPU: Balanced opens with its texture, relief shading and the dark background, as
   before.
