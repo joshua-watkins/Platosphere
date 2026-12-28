@@ -4049,6 +4049,79 @@ is as before: light or dark as Windows is set.
     the fix above).
   - Hiding the panel from the menu with the app running, which also saved the preference.
 
+## 101. The renderer without Vortice: CsWin32
+
+The renderer called Direct3D through Vortice (section 1). It now calls it through declarations that
+[CsWin32](https://github.com/microsoft/CsWin32) generates as the project builds, from the names listed in
+`src\Rendering\NativeMethods.txt`. You asked for fewer dependencies and for the trimming warning to go, and
+CsWin32 is a source generator: a build-time package (`PrivateAssets="all"`) that ships nothing with the app.
+
+**I tried a C++ renderer first.** A C++ DLL with a C interface and its own C++ tests worked, but you found the
+change too messy and I reverted it. It also meant building with Visual Studio's MSBuild instead of `dotnet build`,
+and a DLL per platform.
+
+**How it's called:**
+
+- **`allowMarshaling: false`** (`NativeMethods.json`): COM interfaces come out as structs that call through each
+  object's function table, with no runtime marshalling, so they're trim-safe. The renderer holds each object as
+  a pointer that owns one reference, and releases it itself (`Release`), as C++ does with `ComPtr`; `Dispose`
+  releases them all, as before.
+- **Internal:** everything CsWin32 generates is internal to Rendering (`"public": false`), so nothing of it leaks
+  into the app.
+- **Failures:** CsWin32's methods throw on a failed HRESULT, as Vortice's did. `Present` returns its HRESULT, so
+  a lost device is still caught and rebuilt.
+- **Shaders:** still compiled when the device is created, with Windows' own `D3DCompiler_47.dll`, as Vortice
+  did. Moving them to build time would have needed fxc and the Windows SDK to build.
+- **Windows only:** CsWin32 marks its APIs as Windows-only, which the platform analyzer (CA1416) then warns about
+  in a project targeting plain `net10.0`. The assembly is marked `SupportedOSPlatform("windows10.0")` instead,
+  and so is the test project.
+- **Interface IDs** are passed from the generated `IID_Guid` fields. CsWin32's generic `QueryInterface<T>` reads
+  them with `typeof(T).GUID`, by reflection; it works trimmed, but there's no need to depend on it.
+
+**The public interface hardly changed:** `UpdateFrame` and `RenderToImage` take the background as a
+`System.Numerics.Vector4` (red, green, blue, alpha) instead of Vortice's `Color4`. `SwapChain` is the
+IDXGISwapChain1 pointer, as a `nint`, which is all the app did with it (`SwapChainPanelNative`). An internal
+`SwapChainSize` is there for the tests. The About dialog no longer credits Vortice.
+
+**Tests:** the renderer's tests move from `tests\Application\RenderingTests.cs` to a new project,
+`tests\Rendering` (`Rendering.Tests.csproj`), unchanged apart from the colour type and the swap chain's size.
+They test the renderer without the app, on each framework Rendering targets (.NET 10 and 8). Rendering's
+internals are visible to it instead of to the Application tests.
+
+**Verified:**
+
+- The solution builds with no warnings for x64 and ARM64, the trimmed publish included: SharpGen's IL2104 is
+  gone. The installer's folder has no Vortice or SharpGen files.
+- **Size, hardly changed:** comparing Release publishes of before and after, the six Vortice and SharpGen DLLs
+  (173 KB trimmed) are gone and `Platosphere.Rendering.dll` grew from 32 KB to 73 KB, but
+  `Platosphere.Rendering.pdb` grew from 17 KB to 452 KB, because the compiler embeds the 236 files CsWin32
+  generates in it. So the app's folder is 0.3 MB larger (91.9 MB), while the x64 installer, compressed, is
+  0.1 MB smaller (40.1 MB). Leaving the PDBs out of the installer would save about 0.8 MB, at the cost of line
+  numbers in crash reports.
+- Rendering 42 on each framework, Application 233 (275 less the 42 moved), Core 350 on each framework, Gui 22.
+- **On screen,** on the real GPU: Balanced opens with its texture, relief shading and the dark background, as
+  before.
+- **Not tested:** rebuilding after a lost device, which can't be caused on demand; the code is the same as
+  before.
+
+**Building ARM64 with Visual Studio open on x64** failed with NETSDK1047, before this change too. A project has
+one `project.assets.json`, the runtime it was restored for followed the platform, and Visual Studio restores it
+again for its own platform as soon as it changes. The app and its tests now list both runtimes
+(`RuntimeIdentifiers`), so the file holds both whichever platform restored it. With Visual Studio open on x64,
+`dotnet build -p:Platform=ARM64` now succeeds straight away.
+
+**Trim warnings are errors.** With SharpGen's IL2104 gone, nothing is left that we accept, so:
+
+- `.editorconfig` raises the trim analyzer's category (`dotnet_analyzer_diagnostic.category-Trimming.severity =
+  error`), which covers its IL2xxx diagnostics in every build of the app, Core and Rendering. A throwaway
+  `Type.GetType(name)` in Rendering failed the build with IL2057.
+- `ILLinkTreatWarningsAsErrors` in Application.csproj does the same for the trimmer itself when the installer
+  publishes, which catches what the analyzer can't see, such as a whole assembly that isn't trim-safe.
+- CsWinRT1032, the WinRT interop's own trimming warning, is an error too. It appeared once the code moved to
+  collection expressions: `MapLayerNames` was `IReadOnlyList<string> = [...]`, a hidden compiler type that the
+  interop can't make WinUI's interface tables for at build time, and the list is a combo box's items. It's now
+  `(string[])[...]`, which the warning itself suggests.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

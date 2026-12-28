@@ -10,3 +10,12 @@ dotnet_diagnostic.CA1311.severity = error
 dotnet_diagnostic.CA1305.severity = error
 # CA1310: string comparisons (StartsWith, Compare, ...) that silently use the current culture.
 dotnet_diagnostic.CA1310.severity = error
+
+# Code that trimming would break is an error, not a warning: the installer's app is trimmed, and such code fails
+# only there, at run time. These are the trim analyzer's IL2xxx diagnostics in every build of the app, Core and
+# Rendering; the publish's own trimmer is set the same way in Application.csproj (ILLinkTreatWarningsAsErrors).
+dotnet_analyzer_diagnostic.category-Trimming.severity = error
+# CsWinRT1032: the WinRT interop's own trimming check. A collection expression for a read-only interface, such as
+# IReadOnlyList<string>, is a hidden compiler type that it can't make WinUI's interface tables for at build time.
+# Give it a concrete type instead: (string[])["A", "B"].
+dotnet_diagnostic.CsWinRT1032.severity = error

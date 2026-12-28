@@ -24,6 +24,7 @@
     <Platform Solution="*|x64" Project="x64" />
   </Project>
   <Project Path="tests/Core/Core.Tests.csproj" />
+  <Project Path="tests/Rendering/Rendering.Tests.csproj" />
   <Project Path="tests/Gui/Gui.Tests.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />
     <Platform Solution="*|x64" Project="x64" />

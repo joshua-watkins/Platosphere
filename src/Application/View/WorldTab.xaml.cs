@@ -7,7 +7,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Platosphere.Rendering;
-using Vortice.Mathematics;
 using Windows.Globalization.NumberFormatting;
 
 namespace Platosphere.View
@@ -39,8 +38,7 @@ namespace Platosphere.View
                 isLoaded = true;
                 UpdateRenderLoop();
                 themeRoot = XamlRoot?.Content as FrameworkElement;
-                if (themeRoot != null)
-                    themeRoot.ActualThemeChanged += UpdateBackground;
+                themeRoot?.ActualThemeChanged += UpdateBackground;
                 UpdateBackground(); // In the window, it has the window's theme.
                 ShowSettingsPanel();
                 App.Preferences.Changed += ShowSettingsPanel;
@@ -49,15 +47,17 @@ namespace Platosphere.View
             {
                 isLoaded = false;
                 UpdateRenderLoop();
-                if (themeRoot != null)
-                    themeRoot.ActualThemeChanged -= UpdateBackground;
+                themeRoot?.ActualThemeChanged -= UpdateBackground;
                 themeRoot = null;
                 App.Preferences.Changed -= ShowSettingsPanel;
             };
         }
 
-        /// <summary>The colour around the world: the theme's background, so the view is part of the window.</summary>
-        private Color4 background;
+        /// <summary>
+        /// The colour around the world (red, green, blue and alpha, from 0 to 1): the theme's background, so the view
+        /// is part of the window.
+        /// </summary>
+        private Vector4 background;
 
         /// <summary>The window's content, which View > Theme sets the theme of, while this is in the window.</summary>
         private FrameworkElement themeRoot;
@@ -65,9 +65,8 @@ namespace Platosphere.View
         private void UpdateBackground(FrameworkElement sender = null, object e = null)
         {
             Windows.UI.Color color = ThemeResources.Color(themeRoot ?? this, "PrimaryBackgroundBrush");
-            background = new Color4(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
-            if (vm != null)
-                vm.ViewBackground = background;
+            background = new Vector4(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
+            vm?.ViewBackground = background;
         }
 
         /// <summary>
@@ -83,7 +82,7 @@ namespace Platosphere.View
         }
 
         /// <summary>A slider's value as its box shows it: rounded, with no trailing zeros, in the user's format.</summary>
-        private static DecimalFormatter Format(INumberRounder rounder, bool grouped = true) => new DecimalFormatter()
+        private static DecimalFormatter Format(INumberRounder rounder, bool grouped = true) => new()
         {
             IntegerDigits = 1,
             FractionDigits = 0,
@@ -92,8 +91,7 @@ namespace Platosphere.View
         };
 
         /// <summary>The renderer knows nothing about XAML; this hands its swap chain to the panel.</summary>
-        private void AttachSwapChain(object sender, EventArgs e)
-            => SwapChainPanelNative.SetSwapChain(RenderPanel, Renderer.SwapChain.NativePointer);
+        private void AttachSwapChain(object sender, EventArgs e) => SwapChainPanelNative.SetSwapChain(RenderPanel, Renderer.SwapChain);
         private bool isLoaded, isRendering;
 
         /// <summary>

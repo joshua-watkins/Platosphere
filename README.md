@@ -339,14 +339,15 @@ dotnet pack src\Core\Core.csproj -c Release -o pub\packages
 dotnet test Platosphere.slnx -p:Platform=x64
 ```
 
-There are three test projects:
+There are four test projects:
 
 - **tests\Core:** the model, on each framework Core targets (.NET 10 and
   .NET 8). Nothing Windows-only.
+- **tests\Rendering:** the renderer and its camera, on each framework
+  Rendering targets. They draw off-screen with Windows' software renderer, so
+  they give the same pixels on every machine.
 - **tests\Application:** the app's view models (opening, saving, generating,
-  automatic resolution and closing tabs, without a window) and the renderer.
-  The renderer tests draw off-screen with Windows' software renderer, so they
-  give the same pixels on every machine.
+  automatic resolution and closing tabs, without a window).
 - **tests\Gui:** the app itself, local only. Each test starts the built app,
   drives it through UI Automation and checks what it shows. They open real
   windows, so they need a signed-in, unlocked desktop. On a build server
@@ -365,9 +366,9 @@ app keeps its list in `%LOCALAPPDATA%\Platosphere`, or in the folder the
 | --- | --- |
 | `src\Application` | The WinUI 3 app: views, view models, file dialogs. |
 | `src\Core` | The library, Platosphere.Core (a NuGet package), with no UI: map projections and sampling, the Platonic solids and their subdivision, world generation (`WorldGenerator`: from a seed or from maps, in one call), reading PNG maps (`PngReader`), the `.pxw` and `.ppw` formats, and the exports (glTF, OBJ, SVG and heightmaps). |
-| `src\Rendering` | The Direct3D 11 renderer (through Vortice), with no UI: it draws to a swap chain the app attaches to its window, or to an image. |
+| `src\Rendering` | The Direct3D 11 renderer, with no UI: it draws to a swap chain the app attaches to its window, or to an image. It calls Direct3D through declarations [CsWin32](https://github.com/microsoft/CsWin32) generates as it builds, from the names in `NativeMethods.txt`. |
 | `pub` | The WiX installer, `Setup.wixproj`. |
-| `tests\Core`, `tests\Application`, `tests\Gui` | The tests above. |
+| `tests\Core`, `tests\Rendering`, `tests\Application`, `tests\Gui` | The tests above. |
 | `Directory.Build.props` | The product's name, `SolutionName`, which every assembly and the installer are named after. |
 | `tools` | Scripts that generate files kept in the repository; run them again after changing what they read. |
 

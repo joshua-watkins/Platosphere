@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -70,8 +72,7 @@ namespace Platosphere.ViewModel
         /// <summary>One step of the history: the settings, and each picker as it was (its decoded maps included).</summary>
         private sealed record UndoState(SavedState Settings, ProjectionPicker.State Topography, ProjectionPicker.State Bathymetry, ProjectionPicker.State Vegetation);
 
-        private UndoState CaptureUndoState()
-            => new UndoState(CurrentState(), TopographyPicker.Capture(), BathymetryPicker.Capture(), VegetationPicker.Capture());
+        private UndoState CaptureUndoState() => new(CurrentState(), TopographyPicker.Capture(), BathymetryPicker.Capture(), VegetationPicker.Capture());
 
         /// <summary>The most steps kept. Each can hold maps that are no longer loaded, so the history isn't endless.</summary>
         public const int MaxUndoSteps = 100;
@@ -88,7 +89,7 @@ namespace Platosphere.ViewModel
         /// <summary>The clock steps are timed by. Tests set their own.</summary>
         public Func<DateTime> Now { get; set; } = () => DateTime.UtcNow;
 
-        private readonly List<UndoState> undo = new List<UndoState>(), redo = new List<UndoState>();
+        private readonly List<UndoState> undo = [], redo = [];
         /// <summary>The state as of the latest step, which the next change is compared with. Null while setting up.</summary>
         private UndoState current;
         private string lastStepSetting;
@@ -222,11 +223,10 @@ namespace Platosphere.ViewModel
         /// <summary>What a saved world records of one map. The tiles' paths are joined, so the record compares them by value.</summary>
         private sealed record MapState(string Path, Core.Model.Projection.Projection Projection, bool IsSplit, string Tiles)
         {
-            public static MapState Of(ProjectionPicker picker)
-                => new MapState(picker.FilePath, picker.Projection, picker.IsSplit, string.Join("\n", picker.TilePaths));
+            public static MapState Of(ProjectionPicker picker) => new(picker.FilePath, picker.Projection, picker.IsSplit, string.Join("\n", picker.TilePaths));
         }
 
-        private SavedState CurrentState() => new SavedState(string.IsNullOrEmpty(Name) ? null : Name, Geometry, Resolution,
+        private SavedState CurrentState() => new(string.IsNullOrEmpty(Name) ? null : Name, Geometry, Resolution,
             IsAutoResolution, Tilt, IsTopographyBrightHigh, IsBathymetryBrightDeep, EllipsoidName, Axes, Highest, Deepest,
             MapState.Of(TopographyPicker), MapState.Of(BathymetryPicker), MapState.Of(VegetationPicker), IsTextured, IsReliefShaded, ReliefExaggeration,
             Procedural, MapLayer);
@@ -309,7 +309,7 @@ namespace Platosphere.ViewModel
             ProceduralWorld made;
             Dictionary<MapLayer, Lazy<Texture>> layers;
             int generation = ++generationCount;
-            using CancellationTokenSource cancel = new CancellationTokenSource();
+            using CancellationTokenSource cancel = new();
             CancellationToken token = cancel.Token;
             generating?.Cancel(); // The command can't overlap itself, so there's never one; but if there were, it's overtaken.
             generating = cancel;
@@ -412,7 +412,7 @@ namespace Platosphere.ViewModel
             {
                 (int width, int height) = HeightGrid.SizeFor(widestMap, Rendering.Mesh.MaxTextureSize);
                 ushort[] grid = HeightGrid.Sample(elevation, width, height, -deepest, highest, cancellationToken);
-                return new Rendering.Relief(grid, width, height, -deepest, highest, new System.Numerics.Vector3(geoid.A, geoid.B, geoid.C));
+                return new Rendering.Relief(grid, width, height, -deepest, highest, new Vector3(geoid.A, geoid.B, geoid.C));
             }
         }
 
@@ -446,10 +446,10 @@ namespace Platosphere.ViewModel
 
         /// <summary>Corner colours for the preview, in turn: the first four are the original tetrahedron's.</summary>
         private static readonly float[][] PreviewPalette =
-        {
-            new[] { 1f, 1f, 1f }, new[] { 1f, 0f, 0f }, new[] { 0f, 1f, 0f }, new[] { 0f, 0f, 1f },
-            new[] { 1f, 1f, 0f }, new[] { 0f, 1f, 1f }, new[] { 1f, 0f, 1f },
-        };
+        [
+            [1f, 1f, 1f], [1f, 0f, 0f], [0f, 1f, 0f], [0f, 0f, 1f],
+            [1f, 1f, 0f], [0f, 1f, 1f], [1f, 0f, 1f],
+        ];
 
         /// <summary>
         /// The chosen geometry before subdivision (see <see cref="World.CreatePreview"/>), shown until a world is
@@ -740,7 +740,7 @@ namespace Platosphere.ViewModel
         public bool CanShadeRelief => true;
 
         /// <summary>The layers a procedural world's map can show, in <see cref="Core.Model.Procedural.MapLayer"/>'s order, as the list names them.</summary>
-        public IReadOnlyList<string> MapLayerNames { get; } = new[] { "Terrain", "Biomes", "Temperature", "Rainfall", "Ocean currents", "Clouds" };
+        public IReadOnlyList<string> MapLayerNames { get; } = (string[])["Terrain", "Biomes", "Temperature", "Rainfall", "Ocean currents", "Clouds"];
 
         private MapLayer mapLayer;
         /// <summary>
@@ -781,7 +781,7 @@ namespace Platosphere.ViewModel
         /// What the colours of the generated procedural world stand for: the layer shown, or the terrain's biomes when
         /// it's drawn a colour per vertex. Empty from maps, and until a procedural world is generated.
         /// </summary>
-        public System.Collections.ObjectModel.ObservableCollection<LegendItem> Legend { get; } = new System.Collections.ObjectModel.ObservableCollection<LegendItem>();
+        public ObservableCollection<LegendItem> Legend { get; } = [];
 
         public bool HasLegend => Legend.Count > 0;
 
@@ -915,7 +915,7 @@ namespace Platosphere.ViewModel
                     : WorldSetup.Load(stream, Path.GetDirectoryName(path));
             });
 
-            WorldTab tab = new WorldTab(setup.Geometry, setup.Procedural)
+            WorldTab tab = new(setup.Geometry, setup.Procedural)
             {
                 packageFolder = extractTo,
                 SaveFilePath = path,
@@ -945,7 +945,7 @@ namespace Platosphere.ViewModel
             tab.BathymetryPicker.IsSplit = setup.IsBathymetrySplit;
             tab.VegetationPicker.IsSplit = setup.IsVegetationSplit;
 
-            List<string> problems = new List<string>();
+            List<string> problems = [];
             async Task LoadMap(ProjectionPicker picker, string mapPath, string kind)
             {
                 if (mapPath == null)
@@ -993,7 +993,7 @@ namespace Platosphere.ViewModel
         /// </summary>
         public WorldTab Duplicate()
         {
-            WorldTab copy = new WorldTab(Geometry, Procedural);
+            WorldTab copy = new(Geometry, Procedural);
             copy.packageFolder = App.PackageWorkspace.Share(packageFolder);
             copy.Restore(CaptureUndoState());
             copy.Name = Title + " copy";
@@ -1064,10 +1064,10 @@ namespace Platosphere.ViewModel
                 return null;
             try
             {
-                Rendering.OrbitalCamera view = meshRenderer.Camera, picture = new Rendering.OrbitalCamera();
+                Rendering.OrbitalCamera view = meshRenderer.Camera, picture = new();
                 picture.SetRadiusRange(view.MinRadius, view.MaxRadius);
                 picture.Radius = view.MaxRadius; // Latitude and longitude start at 0.
-                return meshRenderer.RenderToImage(size, size, new Vortice.Mathematics.Color4(0, 0, 0, 0), picture);
+                return meshRenderer.RenderToImage(size, size, Vector4.Zero, picture);
             }
             catch (Exception e)
             {
@@ -1078,9 +1078,9 @@ namespace Platosphere.ViewModel
 
         /// <summary>
         /// The colour behind the world in the view, set by the view from the theme, so a picture of the view looks as
-        /// the view does. Opaque black until then.
+        /// the view does: red, green, blue and alpha, from 0 to 1. Opaque black until then.
         /// </summary>
-        public Vortice.Mathematics.Color4 ViewBackground { get; set; } = new Vortice.Mathematics.Color4(0, 0, 0, 1);
+        public Vector4 ViewBackground { get; set; } = new Vector4(0, 0, 0, 1);
 
         /// <summary>
         /// Edit > Copy view: the view as it's shown, at its size on screen in physical pixels, with its background:
@@ -1095,7 +1095,7 @@ namespace Platosphere.ViewModel
         }
 
         /// <summary>The setup this tab would save.</summary>
-        public WorldSetup ToSetup() => new WorldSetup()
+        public WorldSetup ToSetup() => new()
         {
             Name = Name ?? "",
             Geometry = Geometry,
@@ -1117,9 +1117,9 @@ namespace Platosphere.ViewModel
             IsTopographySplit = TopographyPicker.IsSplit,
             IsBathymetrySplit = BathymetryPicker.IsSplit,
             IsVegetationSplit = VegetationPicker.IsSplit,
-            TopographyTiles = TopographyPicker.TilePaths.ToArray(),
-            BathymetryTiles = BathymetryPicker.TilePaths.ToArray(),
-            VegetationTiles = VegetationPicker.TilePaths.ToArray(),
+            TopographyTiles = [.. TopographyPicker.TilePaths],
+            BathymetryTiles = [.. BathymetryPicker.TilePaths],
+            VegetationTiles = [.. VegetationPicker.TilePaths],
             IsTextured = IsTextured,
             IsReliefShaded = IsReliefShaded,
             ReliefExaggeration = ReliefExaggeration,
@@ -1176,8 +1176,7 @@ namespace Platosphere.ViewModel
         public void ResetView()
         {
             LookAt(0, 0);
-            if (Camera != null)
-                Camera.Radius = Camera.MaxRadius;
+            Camera?.Radius = Camera.MaxRadius;
         }
 
         /// <summary>Turns the camera to look straight down at a point, at the same distance.</summary>
@@ -1268,7 +1267,7 @@ namespace Platosphere.ViewModel
             World world = GeneratedWorld ?? throw new InvalidOperationException("Generate the world before exporting it.");
             string name = string.IsNullOrWhiteSpace(Name) ? Title : Name;
             string Beside(string extension) => Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + extension);
-            List<string> written = new List<string> { path };
+            List<string> written = [path];
             switch (settings.Format)
             {
                 case ExportFormat.Obj:
@@ -1325,7 +1324,7 @@ namespace Platosphere.ViewModel
                         ?? throw new InvalidOperationException("The world is drawn by its view; show its tab, then export again.");
                     (int imageWidth, int imageHeight) = settings.ImageSize;
                     bool transparent = settings.IsTransparent;
-                    byte[] pixels = view.RenderToImage(imageWidth, imageHeight, transparent ? new Vortice.Mathematics.Color4(0, 0, 0, 0) : ViewBackground);
+                    byte[] pixels = view.RenderToImage(imageWidth, imageHeight, transparent ? Vector4.Zero : ViewBackground);
                     await WriteFileAsync(path, stream =>
                     {
                         if (transparent)
@@ -1342,9 +1341,9 @@ namespace Platosphere.ViewModel
                     WorldSetup setup = generatedSetup;
                     // The other layers beside them, each baked now if it hasn't been shown.
                     Dictionary<MapLayer, Lazy<Texture>> layers = generatedLayers;
-                    written = (await Task.Run(() => maps.WriteWorld(path, setup,
+                    written = [.. (await Task.Run(() => maps.WriteWorld(path, setup,
                         layers?.Where(l => l.Key != MapLayer.Terrain).OrderBy(l => l.Key)
-                            .Select(l => KeyValuePair.Create(MapLayers.FileName(l.Key), l.Value.Value.Pixels))))).ToList();
+                            .Select(l => KeyValuePair.Create(MapLayers.FileName(l.Key), l.Value.Value.Pixels)))))];
                     break;
             }
             ExportSettings.Format = settings.Format;
@@ -1366,7 +1365,7 @@ namespace Platosphere.ViewModel
             for (int i = 0; i < sources.Length; i++)
                 Array.Copy(normals, 3 * sources[i], texturedNormals, 3 * i, 3);
             Texture pixels = texture.Value;
-            using MemoryStream png = new MemoryStream();
+            using MemoryStream png = new();
             Core.Model.Export.PngWriter.WriteRgbFromBgra(png, pixels.Pixels, pixels.Width, pixels.Height);
             return new Core.Model.Export.Gltf(name, vertices, texturedNormals, indices) { TextureCoordinates = coordinates, TexturePng = png.ToArray() };
         }
@@ -1380,7 +1379,7 @@ namespace Platosphere.ViewModel
             string temporary = path + ".tmp";
             try
             {
-                using (FileStream stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
+                using (FileStream stream = new(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
                     write(stream);
                 File.Move(temporary, path, overwrite: true);
             }
@@ -1410,7 +1409,7 @@ namespace Platosphere.ViewModel
         public ProjectionPicker VegetationPicker { get; } = new ProjectionPicker();
 
         /// <summary>The choices of <see cref="EllipsoidName"/>: the presets, then Custom.</summary>
-        public List<string> EllipsoidNames { get; } = ReferenceEllipsoids.All.Select(e => e.Name).Append(ReferenceEllipsoids.Custom).ToList();
+        public List<string> EllipsoidNames { get; } = [.. ReferenceEllipsoids.All.Select(e => e.Name), ReferenceEllipsoids.Custom];
 
         private string ellipsoidName = ReferenceEllipsoids.WGS84.Name;
         /// <summary>

@@ -25,7 +25,7 @@
         <StackPanel Spacing="4">
             <TextBlock Text="Built with" Style="{StaticResource BodyStrongTextBlockStyle}"/>
             <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource SecondaryContentBrush}"
-                       Text=".NET, the Windows App SDK and Vortice.Windows, each under the MIT licence."/>
+                       Text=".NET and the Windows App SDK, each under the MIT licence."/>
         </StackPanel>
         <HyperlinkButton Padding="0" AutomationProperties.AutomationId="AboutGitHub" Content="github.com/joshua-watkins/Platosphere"
                          NavigateUri="https://github.com/joshua-watkins/Platosphere"/>

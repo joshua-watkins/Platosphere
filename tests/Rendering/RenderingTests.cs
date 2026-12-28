@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Platosphere.Rendering;
-using Vortice.Mathematics;
 
-namespace Platosphere.Application.Tests
+namespace Platosphere.Rendering.Tests
 {
     /// <summary>
     /// Renders off-screen with the WARP software rasterizer, so results don't depend on the GPU, and checks where
@@ -15,9 +13,9 @@ namespace Platosphere.Application.Tests
     public class RenderingTests
     {
         private const int Size = 128;
-        private static readonly Color4 Black = new Color4(0, 0, 0, 1);
+        private static readonly Vector4 Black = new(0, 0, 0, 1);
 
-        private static MeshRenderer CreateRenderer() => new MeshRenderer(useSoftwareDevice: true);
+        private static MeshRenderer CreateRenderer() => new(useSoftwareDevice: true);
 
         /// <summary>
         /// A small square on the unit sphere centred at a latitude and longitude (degrees), wound the way World
@@ -26,23 +24,23 @@ namespace Platosphere.Application.Tests
         private static (float[] Vertices, int[] Indices) Patch(float latitude, float longitude, float halfSize = 0.15f)
         {
             float lat = MathF.PI * latitude / 180f, lon = MathF.PI * longitude / 180f;
-            Vector3 centre = new Vector3(MathF.Cos(lat) * MathF.Cos(lon), MathF.Cos(lat) * MathF.Sin(lon), MathF.Sin(lat));
-            Vector3 east = new Vector3(-MathF.Sin(lon), MathF.Cos(lon), 0);
+            Vector3 centre = new(MathF.Cos(lat) * MathF.Cos(lon), MathF.Cos(lat) * MathF.Sin(lon), MathF.Sin(lat));
+            Vector3 east = new(-MathF.Sin(lon), MathF.Cos(lon), 0);
             Vector3 north = Vector3.Cross(centre, east);
             Vector3[] corners =
-            {
+            [
                 centre + halfSize * (-east - north), centre + halfSize * (east - north),
                 centre + halfSize * (east + north), centre + halfSize * (-east + north),
-            };
+            ];
 
-            List<int> indices = new List<int>();
+            List<int> indices = [];
             foreach ((int a, int b, int c) in new[] { (0, 1, 2), (0, 2, 3) })
             {
                 Vector3 normal = Vector3.Cross(corners[b] - corners[a], corners[c] - corners[a]);
                 if (Vector3.Dot(normal, centre) < 0)
-                    indices.AddRange(new[] { a, b, c });
+                    indices.AddRange([a, b, c]);
                 else
-                    indices.AddRange(new[] { a, c, b });
+                    indices.AddRange([a, c, b]);
             }
 
             float[] vertices = new float[12];
@@ -230,7 +228,7 @@ namespace Platosphere.Application.Tests
         public void TexturedMeshShowsItsTexture()
         {
             (float[] vertices, int[] indices) = Patch(0, 0);
-            float[] coordinates = { 0, 1, 1, 1, 1, 0, 0, 0 };
+            float[] coordinates = [0, 1, 1, 1, 1, 0, 0, 0];
             byte[] green = new byte[2 * 2 * 4];
             for (int i = 0; i < green.Length; i += 4)
                 (green[i], green[i + 1], green[i + 2], green[i + 3]) = (0, 255, 0, 255);
@@ -358,7 +356,7 @@ namespace Platosphere.Application.Tests
         public void Relief_ShadesTexturesToo()
         {
             (float[] vertices, int[] indices) = Patch(0, 0);
-            float[] coordinates = { 0, 1, 1, 1, 1, 0, 0, 0 };
+            float[] coordinates = [0, 1, 1, 1, 1, 0, 0, 0];
             byte[] grey = new byte[2 * 2 * 4];
             Array.Fill(grey, (byte)128);
 
@@ -435,18 +433,17 @@ namespace Platosphere.Application.Tests
             renderer.Resize(100, 50, 1.5f, 1.5f);
             Assert.AreEqual(1, created);
             Assert.IsTrue(renderer.IsReady);
-            Assert.AreEqual(150u, renderer.SwapChain.Description1.Width);
-            Assert.AreEqual(75u, renderer.SwapChain.Description1.Height);
+            Assert.AreEqual((150, 75), renderer.SwapChainSize);
 
             renderer.Resize(200, 100, 1, 1);
             Assert.AreEqual(1, created, "Resizing reuses the swap chain.");
-            Assert.AreEqual(200u, renderer.SwapChain.Description1.Width);
+            Assert.AreEqual((200, 100), renderer.SwapChainSize);
         }
 
         [TestMethod]
         public void DefaultConstructorUsesTheGpuOrFallsBackToSoftware()
         {
-            using MeshRenderer renderer = new MeshRenderer();
+            using MeshRenderer renderer = new();
             Assert.AreNotEqual((byte)0, PixelAt(renderer.RenderToImage(Size, Size, Black), Size / 2, Size / 2).R);
         }
 
@@ -456,7 +453,7 @@ namespace Platosphere.Application.Tests
             using MeshRenderer renderer = CreateRenderer();
             renderer.Mesh = null;
 
-            byte[] image = renderer.RenderToImage(Size, Size, new Color4(0, 0, 1, 1));
+            byte[] image = renderer.RenderToImage(Size, Size, new Vector4(0, 0, 1, 1));
             Assert.AreEqual(((byte)255, (byte)0, (byte)0), PixelAt(image, Size / 2, Size / 2), "blue, in BGR order");
         }
 
@@ -500,20 +497,20 @@ namespace Platosphere.Application.Tests
             int created = 0;
             renderer.SwapChainCreated += (sender, e) => created++;
             renderer.Resize(100, 50, 1, 1);
-            Vortice.DXGI.IDXGISwapChain1 swapChain = renderer.SwapChain;
+            nint swapChain = renderer.SwapChain;
 
             renderer.Resize(100, 50, 1, 1);
 
             Assert.AreEqual(1, created);
-            Assert.AreSame(swapChain, renderer.SwapChain);
-            Assert.AreEqual(100u, renderer.SwapChain.Description1.Width);
+            Assert.AreEqual(swapChain, renderer.SwapChain);
+            Assert.AreEqual((100, 50), renderer.SwapChainSize);
         }
 
         [TestMethod]
         public void MeshFactoriesValidateTheirArrays()
         {
-            float[] vertices = { 0, 0, 0, 1, 0, 0, 0, 1, 0 };
-            int[] indices = { 0, 1, 2 };
+            float[] vertices = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+            int[] indices = [0, 1, 2];
             Assert.ThrowsExactly<ArgumentException>(() => Mesh.FromColors(vertices, new float[6], indices));
 
             byte[] pixels = new byte[2 * 2 * 4];
@@ -530,7 +527,7 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void CameraRadiusNeverGoesBelowTheMinimum()
         {
-            OrbitalCamera camera = new OrbitalCamera() { Radius = 10 };
+            OrbitalCamera camera = new() { Radius = 10 };
 
             camera.Radius = 1; // Below the default minimum of 2: ignored.
             Assert.AreEqual(10f, camera.Radius);
@@ -564,17 +561,17 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void MeshBoundingRadius_IsTheFurthestVertex()
         {
-            int[] indices = { 0, 1, 2 };
-            Assert.AreEqual(5f, Mesh.FromColors(new float[] { 3, 4, 0, -1, 0, 0, 0, 0, 2 }, new float[9], indices).BoundingRadius, 1e-6f);
-            Assert.AreEqual(13f, Mesh.FromCoordinates(new float[] { 0, 5, -12, 1, 0, 0, 0, 1, 0 }, new float[6], indices, new byte[4], 1, 1).BoundingRadius, 1e-6f);
+            int[] indices = [0, 1, 2];
+            Assert.AreEqual(5f, Mesh.FromColors([3, 4, 0, -1, 0, 0, 0, 0, 2], new float[9], indices).BoundingRadius, 1e-6f);
+            Assert.AreEqual(13f, Mesh.FromCoordinates([0, 5, -12, 1, 0, 0, 0, 1, 0], new float[6], indices, new byte[4], 1, 1).BoundingRadius, 1e-6f);
         }
 
         [TestMethod]
         public void SettingAMesh_KeepsTheCameraOutsideIt()
         {
             using MeshRenderer renderer = CreateRenderer();
-            int[] indices = { 0, 1, 2 };
-            Mesh planet = Mesh.FromColors(new float[] { 6400, 0, 0, 0, 6390, 0, 0, 0, 6380 }, new float[9], indices);
+            int[] indices = [0, 1, 2];
+            Mesh planet = Mesh.FromColors([6400, 0, 0, 0, 6390, 0, 0, 0, 6380], new float[9], indices);
 
             renderer.Camera.Radius = 4;
             renderer.Mesh = planet;
@@ -593,7 +590,7 @@ namespace Platosphere.Application.Tests
             Assert.AreEqual(renderer.Camera.MaxRadius, renderer.Camera.Radius, "further stops at the maximum");
 
             // A smaller mesh lowers the range and brings the camera within it.
-            renderer.Mesh = Mesh.FromColors(new float[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 }, new float[9], indices);
+            renderer.Mesh = Mesh.FromColors([1, 0, 0, 0, 1, 0, 0, 0, 1], new float[9], indices);
             Assert.AreEqual(1 + MeshRenderer.SurfaceClearance, renderer.Camera.MinRadius, 1e-6f);
             Assert.AreEqual(MeshRenderer.MaxDistance, renderer.Camera.MaxRadius, 1e-6f);
             Assert.AreEqual(MeshRenderer.MaxDistance, renderer.Camera.Radius, 1e-6f);
@@ -606,8 +603,11 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void CameraRadiusStopsAtTheMaximum_AndTheRangeCanMoveEitherWay()
         {
-            OrbitalCamera camera = new OrbitalCamera() { Radius = 10 };
-            camera.MaxRadius = 8;
+            OrbitalCamera camera = new()
+            {
+                Radius = 10,
+                MaxRadius = 8
+            };
             Assert.AreEqual(8f, camera.Radius, "lowering the maximum past the radius pulls the camera in");
             camera.Radius = 9;
             Assert.AreEqual(8f, camera.Radius);
@@ -640,8 +640,8 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void CameraReportsPropertyChangesOnce()
         {
-            OrbitalCamera camera = new OrbitalCamera();
-            System.Collections.Generic.List<string> changed = new System.Collections.Generic.List<string>();
+            OrbitalCamera camera = new();
+            List<string> changed = [];
             camera.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
 
             camera.Latitude = 30;

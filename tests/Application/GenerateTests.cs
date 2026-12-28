@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Platosphere.Core.Model;
@@ -26,7 +27,7 @@ namespace Platosphere.Application.Tests
 
         private static WorldTab TabWithTopography(Geometry geometry, int resolution)
         {
-            WorldTab tab = new WorldTab(geometry) { Resolution = resolution };
+            WorldTab tab = new(geometry) { Resolution = resolution };
             tab.TopographyPicker.UseMap(Flat(128, 128, 128), null);
             return tab;
         }
@@ -34,8 +35,8 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void LoadingTopographyEnablesGenerate()
         {
-            WorldTab tab = new WorldTab(Geometry.Cube);
-            List<string> changed = new List<string>();
+            WorldTab tab = new(Geometry.Cube);
+            List<string> changed = [];
             tab.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
             int canExecuteChanges = 0;
             tab.GenerateWorld.CanExecuteChanged += (sender, e) => canExecuteChanges++;
@@ -66,8 +67,8 @@ namespace Platosphere.Application.Tests
         {
             WorldTab tab = TabWithTopography(Geometry.Icosahedron, 3);
             tab.VegetationPicker.UseMap(Flat(0, 255, 0), null);
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
-            List<bool> generating = new List<bool>();
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
+            List<bool> generating = [];
             tab.PropertyChanged += (sender, e) => { if (e.PropertyName == nameof(WorldTab.IsGenerating)) generating.Add(tab.IsGenerating); };
 
             await tab.GenerateWorld.ExecuteAsync(renderer);
@@ -92,10 +93,10 @@ namespace Platosphere.Application.Tests
         [DataRow(false, 6378.137f)]
         public async Task Generate_ReadsTopographyBrightAsHigh_OrReversed(bool brightIsHigh, float equatorialRadius)
         {
-            WorldTab tab = new WorldTab(Geometry.Octahedron) { Resolution = 2, IsTopographyBrightHigh = brightIsHigh };
+            WorldTab tab = new(Geometry.Octahedron) { Resolution = 2, IsTopographyBrightHigh = brightIsHigh };
             Assert.IsTrue(new WorldTab(Geometry.Octahedron).IsTopographyBrightHigh, "bright is high unless changed");
             tab.TopographyPicker.UseMap(Flat(255, 255, 255), null); // White: the highest ground, or sea level reversed.
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
 
             await tab.GenerateWorld.ExecuteAsync(renderer);
 
@@ -107,7 +108,7 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void Ellipsoid_APresetSetsTheAxesAndHeights_AndOnlyCustomAxesCanBeTyped()
         {
-            WorldTab tab = new WorldTab(Geometry.Octahedron);
+            WorldTab tab = new(Geometry.Octahedron);
             Assert.AreEqual("WGS84", tab.EllipsoidName);
             Assert.IsFalse(tab.IsCustomEllipsoid);
 
@@ -133,9 +134,9 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public async Task Generate_BuildsOnTheChosenEllipsoid_WithItsHeights()
         {
-            WorldTab tab = new WorldTab(Geometry.Octahedron) { Resolution = 2, EllipsoidName = "Moon", Highest = 2 };
+            WorldTab tab = new(Geometry.Octahedron) { Resolution = 2, EllipsoidName = "Moon", Highest = 2 };
             tab.TopographyPicker.UseMap(Flat(255, 255, 255), null); // White: the highest ground everywhere.
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
 
             await tab.GenerateWorld.ExecuteAsync(renderer);
 
@@ -149,7 +150,7 @@ namespace Platosphere.Application.Tests
         public async Task Generate_UsesTheSettingsAtTheMomentItStarted()
         {
             WorldTab tab = TabWithTopography(Geometry.Tetrahedron, 2);
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
 
             Task generating = tab.GenerateWorld.ExecuteAsync(renderer);
             tab.Geometry = Geometry.Cube; // Changed in the UI while it runs.
@@ -167,7 +168,7 @@ namespace Platosphere.Application.Tests
             tab.VegetationPicker.UseMap(Flat(0, 255, 0), null);
             tab.IsTextured = true;
             await tab.Redrawing; // Nothing generated yet: nothing to redraw.
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
 
             await tab.GenerateWorld.ExecuteAsync(renderer);
 
@@ -175,7 +176,7 @@ namespace Platosphere.Application.Tests
             Assert.IsGreaterThan(World.MeshSize(Geometry.Icosahedron, 3).Vertices, (long)renderer.Mesh.VertexCount, "plus the seam and pole copies");
             World world = tab.GeneratedWorld;
 
-            List<bool> generating = new List<bool>();
+            List<bool> generating = [];
             tab.PropertyChanged += (sender, e) => { if (e.PropertyName == nameof(WorldTab.IsGenerating)) generating.Add(tab.IsGenerating); };
             tab.IsTextured = false;
             await tab.Redrawing;
@@ -194,7 +195,7 @@ namespace Platosphere.Application.Tests
         {
             WorldTab tab = TabWithTopography(Geometry.Octahedron, 2);
             tab.IsTextured = true;
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
 
             await tab.GenerateWorld.ExecuteAsync(renderer);
 
@@ -210,7 +211,7 @@ namespace Platosphere.Application.Tests
             byte[] pixels = new byte[16 * 8 * 4];
             tab.BathymetryPicker.UseMap(new MapImage(16, 8, pixels, Projections.PlateCarree), null);
             Assert.IsTrue(tab.IsReliefShaded);
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
 
             await tab.GenerateWorld.ExecuteAsync(renderer);
 
@@ -218,7 +219,7 @@ namespace Platosphere.Application.Tests
             Assert.IsNotNull(relief);
             Assert.AreEqual((16, 8), (relief.Width, relief.Height), "as detailed as the more detailed map");
             Assert.AreEqual((-8f, 8.848f), (relief.Minimum, relief.Maximum), "from the deepest to the highest a world can be");
-            Assert.AreEqual(new System.Numerics.Vector3(ReferenceEllipsoids.WGS84.Axes.A, ReferenceEllipsoids.WGS84.Axes.B, ReferenceEllipsoids.WGS84.Axes.C), relief.Radii);
+            Assert.AreEqual(new Vector3(ReferenceEllipsoids.WGS84.Axes.A, ReferenceEllipsoids.WGS84.Axes.B, ReferenceEllipsoids.WGS84.Axes.C), relief.Radii);
             // Grey topography (half of 8.848 km) and black bathymetry (bright is deep, so sea level).
             ushort expected = (ushort)System.MathF.Round((8.848f / 2 * 128 / 127.5f + 8) / 16.848f * 65535);
             Assert.AreEqual(expected, relief.Heights[0], 2.0);
@@ -230,7 +231,7 @@ namespace Platosphere.Application.Tests
             WorldTab tab = TabWithTopography(Geometry.Icosahedron, 2);
             tab.IsReliefShaded = false;
             await tab.Redrawing; // Nothing generated yet: nothing to redraw.
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
 
             await tab.GenerateWorld.ExecuteAsync(renderer);
             Assert.IsNull(renderer.Mesh.Relief);
@@ -255,7 +256,7 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void ReliefExaggeration_StartsAt10_WithinItsRange()
         {
-            WorldTab tab = new WorldTab(Geometry.Cube);
+            WorldTab tab = new(Geometry.Cube);
             Assert.AreEqual(10f, tab.ReliefExaggeration);
             Assert.AreEqual((1f, 50f), (tab.MinimumReliefExaggeration, tab.MaximumReliefExaggeration));
 
@@ -268,8 +269,8 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void LoadingVegetation_IsReported_SoTheTextureOptionCanBeEnabled()
         {
-            WorldTab tab = new WorldTab(Geometry.Cube);
-            List<string> changed = new List<string>();
+            WorldTab tab = new(Geometry.Cube);
+            List<string> changed = [];
             tab.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
 
             tab.VegetationPicker.UseMap(Flat(0, 255, 0), null);
@@ -281,7 +282,7 @@ namespace Platosphere.Application.Tests
         public async Task Export_WritesTheGeneratedWorld()
         {
             WorldTab tab = TabWithTopography(Geometry.Octahedron, 2);
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
             await tab.GenerateWorld.ExecuteAsync(renderer);
 
             await tab.ExportObjAsync(PathOf("world.obj"));
@@ -302,9 +303,9 @@ namespace Platosphere.Application.Tests
         {
             WorldTab tab = TabWithTopography(Geometry.Octahedron, 2);
             tab.VegetationPicker.UseMap(Flat(0, 255, 0), null); // So glTF has a texture.
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
             await tab.GenerateWorld.ExecuteAsync(renderer);
-            ExportSettings settings = new ExportSettings { Format = format, HeightmapSize = "1017 × 509" };
+            ExportSettings settings = new() { Format = format, HeightmapSize = "1017 × 509" };
             string path = PathOf(files[0]);
 
             List<string> written = await tab.ExportAsync(settings, path);
@@ -333,12 +334,12 @@ namespace Platosphere.Application.Tests
         public async Task ExportAsync_Image_DrawsTheViewAtTheChosenSize(bool transparent, int colourType)
         {
             WorldTab tab = TabWithTopography(Geometry.Octahedron, 2);
-            tab.ViewBackground = new Vortice.Mathematics.Color4(0, 0, 1, 1);
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            tab.ViewBackground = new Vector4(0, 0, 1, 1);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
             tab.Camera = renderer.Camera;
             tab.Renderer = renderer;
             await tab.GenerateWorld.ExecuteAsync(renderer);
-            ExportSettings settings = new ExportSettings { Format = ExportFormat.Image, ImageWidth = 120, ImageHeight = 80, IsTransparent = transparent };
+            ExportSettings settings = new() { Format = ExportFormat.Image, ImageWidth = 120, ImageHeight = 80, IsTransparent = transparent };
 
             List<string> written = await tab.ExportAsync(settings, PathOf("world.png"));
 
@@ -356,7 +357,7 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void ExportSettings_ImageSize_StaysInRange()
         {
-            ExportSettings settings = new ExportSettings { ImageWidth = 1, ImageHeight = 100000 };
+            ExportSettings settings = new() { ImageWidth = 1, ImageHeight = 100000 };
             Assert.AreEqual((ExportSettings.MinImageSide, ExportSettings.MaxImageSide), settings.ImageSize);
             settings.ImageWidth = double.NaN; // An empty box.
             Assert.AreEqual(ExportSettings.MinImageSide, settings.ImageSize.Width);
@@ -368,13 +369,13 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public async Task Main_Export_AsksForTheFormat_ThenWhere()
         {
-            Main main = new Main();
+            Main main = new();
             WorldTab tab = TabWithTopography(Geometry.Cube, 1);
             main.OpenTabs.Add(tab);
             main.ActiveTab = tab;
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
             await tab.GenerateWorld.ExecuteAsync(renderer);
-            List<string> asked = new List<string>();
+            List<string> asked = [];
             main.AskExportSettings = worldTab => { asked.Add("settings"); worldTab.ExportSettings.Format = ExportFormat.Svg; return Task.FromResult(true); };
             main.PickExportPath = worldTab => { asked.Add("path " + worldTab.ExportSettings.FileType.Extension); return Task.FromResult(PathOf("map.svg")); };
 
@@ -391,7 +392,7 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public async Task Main_ExportBecomesAvailableOnceTheActiveTabHasGenerated()
         {
-            Main main = new Main();
+            Main main = new();
             WorldTab tab = TabWithTopography(Geometry.Cube, 1);
             main.OpenTabs.Add(tab);
             main.ActiveTab = tab;
@@ -399,7 +400,7 @@ namespace Platosphere.Application.Tests
 
             int changes = 0;
             main.ExportTab.CanExecuteChanged += (sender, e) => changes++;
-            using MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            using MeshRenderer renderer = new(useSoftwareDevice: true);
             await tab.GenerateWorld.ExecuteAsync(renderer);
 
             Assert.IsTrue(main.ExportTab.CanExecute(null));
@@ -407,14 +408,16 @@ namespace Platosphere.Application.Tests
         }
 
         /// <summary>A blank map of the given width (and half the height), to give automatic resolution its detail.</summary>
-        private static MapImage Blank(int width)
-            => new MapImage(width, width / 2, new byte[width * (width / 2) * 4], Projections.PlateCarree);
+        private static MapImage Blank(int width) => new(width, width / 2, new byte[width * (width / 2) * 4], Projections.PlateCarree);
 
         [TestMethod]
         public void AutoResolution_FollowsTheMostDetailedMap()
         {
-            WorldTab tab = new WorldTab(Geometry.Icosahedron) { Resolution = 4 };
-            tab.IsAutoResolution = true;
+            WorldTab tab = new(Geometry.Icosahedron)
+            {
+                Resolution = 4,
+                IsAutoResolution = true
+            };
             Assert.AreEqual(4, tab.Resolution, "no maps yet: left as it was");
             Assert.IsFalse(tab.IsManualResolution);
 
@@ -435,11 +438,11 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void AutoResolution_AppliesWhenTurnedOn_AndTurningItOffKeepsTheLevel()
         {
-            WorldTab tab = new WorldTab(Geometry.Cube) { Resolution = 3 };
+            WorldTab tab = new(Geometry.Cube) { Resolution = 3 };
             tab.TopographyPicker.UseMap(Blank(1024), null);
             Assert.AreEqual(3, tab.Resolution, "manual: maps don't change it");
 
-            List<string> changed = new List<string>();
+            List<string> changed = [];
             tab.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
             tab.IsAutoResolution = true;
             int auto = World.AutoResolution(Geometry.Cube, 1024);
@@ -459,7 +462,7 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void SavedSetupRecordsTheMapsFile()
         {
-            WorldTab tab = new WorldTab(Geometry.Cube);
+            WorldTab tab = new(Geometry.Cube);
             tab.BathymetryPicker.UseMap(Flat(0, 0, 0), PathOf("deep.png"));
 
             Assert.AreEqual(PathOf("deep.png"), tab.ToSetup().BathymetryPath);

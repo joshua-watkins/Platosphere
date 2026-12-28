@@ -1,10 +1,10 @@
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Platosphere.Core.Model.World;
 using Platosphere.Rendering;
 using Platosphere.ViewModel;
-using Vortice.Mathematics;
 
 namespace Platosphere.Application.Tests
 {
@@ -12,21 +12,21 @@ namespace Platosphere.Application.Tests
     [TestClass]
     public class CopyViewTests
     {
-        private static readonly Color4 Blue = new Color4(0, 0, 1, 1);
+        private static readonly Vector4 Blue = new(0, 0, 1, 1);
 
         private sealed record Copied(byte[] Pixels, int Width, int Height);
 
         private static (Main Main, WorldTab Tab, MeshRenderer Renderer, System.Collections.Generic.List<Copied> Clipboard) Setup()
         {
-            System.Collections.Generic.List<Copied> clipboard = new System.Collections.Generic.List<Copied>();
-            Main main = new Main();
+            System.Collections.Generic.List<Copied> clipboard = [];
+            Main main = new();
             main.PutImageOnClipboard = (pixels, width, height) =>
             {
                 clipboard.Add(new Copied(pixels, width, height));
                 return Task.CompletedTask;
             };
-            WorldTab tab = new WorldTab(Geometry.Cube) { ViewBackground = Blue };
-            MeshRenderer renderer = new MeshRenderer(useSoftwareDevice: true);
+            WorldTab tab = new(Geometry.Cube) { ViewBackground = Blue };
+            MeshRenderer renderer = new(useSoftwareDevice: true);
             tab.Camera = renderer.Camera;
             tab.Renderer = renderer;
             main.OpenTabs.Add(tab);
@@ -82,11 +82,11 @@ namespace Platosphere.Application.Tests
         [TestMethod]
         public void CopyView_OnlyForAWorld()
         {
-            Main main = new Main();
+            Main main = new();
             Assert.IsFalse(main.CopyView.CanExecute(null));
             main.NewTab.Execute();
             Assert.IsFalse(main.CopyView.CanExecute(null));
-            WorldTab tab = new WorldTab(Geometry.Cube);
+            WorldTab tab = new(Geometry.Cube);
             main.OpenTabs.Add(tab);
             main.ActiveTab = tab;
             Assert.IsTrue(main.CopyView.CanExecute(null));

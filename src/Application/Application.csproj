@@ -12,6 +12,12 @@
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <!--
+      Restore for both platforms whichever is being built. There's one project.assets.json, and with only the current
+      platform's runtime in it, building one platform while Visual Studio has the solution open on the other fails
+      (NETSDK1047): Visual Studio restores the file again for its own platform.
+    -->
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <UseWinUI>true</UseWinUI>
     <!-- Unpackaged, with the Windows App SDK runtime bundled, so the app runs straight from bin\ without installing anything. -->
     <WindowsPackageType>None</WindowsPackageType>
@@ -29,8 +35,12 @@
       instead.
     -->
     <PublishTrimmed Condition="'$(SelfContained)' == 'true'">true</PublishTrimmed>
-    <!-- Every build, so code that trimming would break shows as warnings straight away. -->
+    <!--
+      Every build, so code that trimming would break shows straight away; .editorconfig makes what it finds errors.
+    -->
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <!-- And the publish's trimmer fails on any warning, such as an assembly that isn't trim-safe (IL2104). -->
+    <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
     <CsWinRTAotOptimizerEnabled>true</CsWinRTAotOptimizerEnabled>
   </PropertyGroup>
 
