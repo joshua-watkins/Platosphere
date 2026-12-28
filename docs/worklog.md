@@ -3867,6 +3867,11 @@ Setup.wixproj on Application.csproj in `Platosphere.slnx`), instead of running b
   `bin\Debug`: checked by building the app alone and then the solution, and reading the saved state after each.
   WMC0601 never came reliably, so this can't be shown to fix it. If it comes back, it's worth noting it.
   The old `bin\x64\Debug` folders under `src\Core` and `src\Rendering` are no longer written and can be deleted.
+- **Resolved (closed, not fixed in the build):** the project also stays open in Visual Studio, whose background
+  XAML compile writes to the same `obj` folder and which holds files there open, which fits both WMC0601 (a
+  page copy gone mid-build) and PRI175 (a locked file). The failures came while Visual Studio was in use during
+  command-line builds. Giving command-line builds their own `obj` and `bin` folders was considered and not
+  taken: it's an editor overlap, not a fault in the build. If either error shows up, build again.
 
 ## 95. Rename and Duplicate world
 
