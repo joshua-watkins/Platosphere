@@ -4122,6 +4122,30 @@ again for its own platform as soon as it changes. The app and its tests now list
   interop can't make WinUI's interface tables for at build time, and the list is a combo box's items. It's now
   `(string[])[...]`, which the warning itself suggests.
 
+## 102. The installer didn't build in Release from Visual Studio
+
+Rebuilding in Release from Visual Studio failed in Setup, with WMC1006 and CS0006: no `Platosphere.Core.dll` or
+`Platosphere.Rendering.dll` in their `bin\x64\Release\self-contained` folders.
+
+- **Cause:** Setup gives the app's self-contained build output folders of its own (section 92), as global
+  properties, which MSBuild passes on to the projects the app references. `dotnet build` then built Core and
+  Rendering again into such folders. Visual Studio builds only the solution's own configurations, not references,
+  so there the app looked for libraries that nothing had built.
+- **Debug had the same fault, hidden:** command-line builds had left libraries in the Debug folders, so Visual
+  Studio's Debug installer built, but with those old copies of Core and Rendering instead of the current ones.
+- **Fix:** the app's references to Core and Rendering drop those properties (`GlobalPropertiesToRemove` in
+  Application.csproj), so both builds of the app use the same `bin\Release` or `bin\Debug` libraries. The
+  `self-contained` folders under `src\Core\bin` and `src\Rendering\bin` are no longer written and can be deleted.
+- **Verified:** a Release x64 rebuild with Visual Studio's `devenv.com`, which failed the same way before, builds
+  everything, and the app it publishes for the installer starts. The Debug installer's build has the current
+  libraries. `dotnet build` for ARM64 Debug passes with no warnings. In Release: Core 350 and Rendering 42 on
+  each framework, Application 233. The Gui tests weren't run.
+- **WMC0601 (section 94) came back** in the everyday x64 Debug build, and this time building again didn't clear it.
+  It isn't from this change: the original Application.csproj failed the same way on the same `obj` folder. Every
+  page's edited copy was in `obj` except App.xaml's, which the compiler looked for without writing it again.
+  Deleting `XamlSaveStateFile.xml`, as section 94 says, fixed it, and the next build passed too. What removes
+  App.xaml's copy is still unknown.
+
 ## Considerations for your review (third round)
 
 1. **Show as texture uses the vegetation map**, the only colour map. Since

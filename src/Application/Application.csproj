@@ -79,10 +79,16 @@
     Core and Rendering are AnyCPU libraries, as the solution builds them. Without SetPlatform, building this project on
     its own with -p:Platform=x64 (or through a test project) passes x64 down to them, so the app compiles against
     bin\x64\Debug one time and bin\Debug the next, flipping the XAML compiler's saved references in the shared obj folder.
+
+    The installer gives the app output folders of its own (pub\Setup.wixproj), and those stop here for the same reason.
+    Passed on, they'd have the app look for the libraries in self-contained folders that Visual Studio never builds,
+    as it only builds the solution's own configurations: missing files, or old ones.
   -->
   <ItemGroup>
-    <ProjectReference Include="..\Core\Core.csproj" SetPlatform="Platform=AnyCPU" />
-    <ProjectReference Include="..\Rendering\Rendering.csproj" SetPlatform="Platform=AnyCPU" />
+    <ProjectReference Include="..\Core\Core.csproj" SetPlatform="Platform=AnyCPU"
+                      GlobalPropertiesToRemove="OutputPath;IntermediateOutputPath;SelfContained" />
+    <ProjectReference Include="..\Rendering\Rendering.csproj" SetPlatform="Platform=AnyCPU"
+                      GlobalPropertiesToRemove="OutputPath;IntermediateOutputPath;SelfContained" />
   </ItemGroup>
 
 </Project>
